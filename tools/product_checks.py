@@ -59,6 +59,18 @@ def sha256(path):
     return digest.hexdigest()
 
 
+def gm_build_identity(directory, expected_commit):
+    executable = directory / "DNF_GM.exe"
+    receipt_path = directory / "build-receipt.json"
+    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    actual = sha256(executable)
+    if (receipt["output_sha256"] != actual or receipt["source_dirty"]
+            or receipt["source_commit"] != expected_commit):
+        raise ValueError("GM build receipt does not match its binary and current clean source commit")
+    return {"sha256": actual, "source_commit": receipt["source_commit"], "receipt": str(receipt_path),
+            "source_binary": str(executable)}
+
+
 def run(argv, cwd, directory, env):
     started = time.monotonic()
     record = {"argv": argv, "cwd": str(cwd), "started_at": datetime.now(timezone.utc).isoformat()}
@@ -80,6 +92,7 @@ def main():
     parser.add_argument("--case-group", choices=("always", "manual", "all"), default="always")
     parser.add_argument("--collect", action="store_true", help="GM: successful collection exits zero; named checks still decide each case")
     parser.add_argument("--server-platform", choices=("windows", "linux"), default="windows")
+    parser.add_argument("--gm-build-dir", type=Path, help="verified independent GM build; overrides environment selection")
     args = parser.parse_args()
     workspace, directory = args.workspace.resolve(), args.observation_dir.resolve()
     directory.mkdir(parents=True, exist_ok=True)
@@ -107,9 +120,20 @@ def main():
         build.mkdir(parents=True, exist_ok=True)
         executable = build / "DNF_GM.exe"
         source_executable = Path(runtime["package"]) / "resources/DNF_GM.exe"
+        settings = json.loads((workspace / "x/dnf-tool/environment.json").read_text(encoding="utf-8-sig"))
+        gm_build = args.gm_build_dir or (Path(settings["gm_build"]) if settings.get("gm_build") else None)
+        if gm_build:
+            source = workspace / "src/dnf-gm"
+            if subprocess.check_output(["git", "-C", str(source), "status", "--porcelain"], text=True).strip():
+                raise ValueError("Build and verify the current clean GM source before selecting its independent binary")
+            expected_commit = subprocess.check_output(["git", "-C", str(source), "rev-parse", "HEAD"], text=True).strip()
+            facts["gm_binary"] = gm_build_identity(gm_build.resolve(strict=True), expected_commit)
+            source_executable = Path(facts["gm_binary"]["source_binary"])
+        else:
+            facts["gm_binary"] = {"source_binary": str(source_executable), "sha256": sha256(source_executable)}
         if not executable.is_file() or sha256(executable) != sha256(source_executable):
             shutil.copy2(source_executable, executable)
-        settings = json.loads((workspace / "x/dnf-tool/environment.json").read_text(encoding="utf-8-sig"))
+        facts["gm_binary"]["observed_binary"] = str(executable)
         dependencies = settings.get("python_dependency_paths", [])
         env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1", PYTHONDONTWRITEBYTECODE="1", DNF_GM_BUILD=str(build))
         env["PYTHONPATH"] = os.pathsep.join(dependencies + ([env["PYTHONPATH"]] if env.get("PYTHONPATH") else []))

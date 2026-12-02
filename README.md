@@ -18,6 +18,7 @@ python -B run.py run --batch build --profile windows
 python -B run.py run --batch windows-ui-smoke --profile windows
 python -B run.py run --batch gm-functional-regress --profile windows
 python -B run.py run --batch linux-gm-data-regress --profile windows
+python -B run.py run --batch linux-gm-ui-regress --profile windows
 python -B run.py run --batch linux-web-smoke --profile windows
 python -B run.py run --batch full
 python -B run.py run --case ENV-NATIVE-001
@@ -52,6 +53,10 @@ Windows 真实会话供多个批次复用：`tools/windows_session.py prepare --
 `linux-gm-data-regress` 共用一轮前置、GM GUI/数据库操作与还原，包含改名、克隆、邮件加载/失败/队列/切角色共 10 条既有用例，按 5 个子项分别判定。当前锁定夹具为离线最高角色44；工具核实所属数据库，预留旧用例需要的空编号并插入一封最小金币邮件，前置收据先保存原计数器、邮件完整字段及源角色数据指纹。结束正常还原；找不到用例等执行失败同样进入还原。恢复拒绝覆盖已变化的源数据、邮件或被其他动作推进的计数器，恢复失败时所有子项不能通过。此批次的 Windows 是 GUI 宿主，实际服务端为 Linux，Windows 服务端对照仍需另验。
 
 夹具也可单独调用 `tools/gm_data_fixture.py prepare|restore --workspace <工作区> --record <新收据或原收据> --server-platform linux`，prepare 另外显式传 `--charac-no 44 --reserve-through 9919`。`run` 另传 `--observation-dir` 和一个或多个 `--case-prefix`，完成准备、真实回归及还原。复用现有 Python 依赖，不更改产品数据库 schema。克隆回归在可选投递表缺失时使用原生 APC 表的非派生主键样本，实际无主键表仍有非空复制断言；可选 test_sooya 不存在时记录不适用，不创建该表。
+
+`linux-gm-ui-regress` 共用17条真实GUI/数据库用例，按8个子项核对布局、Tab顺序、日志、数据库口令控件、单实例、装备等级写入边界、三页非空列表与12轮连接。日志上限用明确标记的文件输入样本验证真实页面只显示最近5000行，样本结束清理，不能当作业务运行日志证据。缺少错误物品样本的模态循环仍单独待验，不因本批通过而宣称全部界面完成。
+
+GM可单独构建并验收：`product_checks.py gm-regress --gm-build-dir <构建目录>`，或在外部 `environment.json` 设置 `gm_build`。独立目录须含原构建入口生成的 `build-receipt.json`，实际二进制哈希、干净源码提交必须匹配，结果另存实际GM身份；既有整包身份仅表示配套资源来源。这样不必为GM的小修反复重建或改写旧整包。构建仍使用产品已有 `dnf-native/tools/build_gm.py --output <新目录>`，构建产物放工作区外部x目录。
 
 Linux 原服务端静态副本由 `tools/linux_session.py prepare --workspace /mnt/d/cache/dnf` 在现有 WSL 中准备，独立位置 `/root/dnf-tool/game-root`；`init-db` 仅初始化 `/root/dnf-tool/mysql/data` 空数据库，`status` 查看准备记录。它们复用本轮 Windows 静态输入，核对 ELF/PVF 身份，排除旧日志、PID 与 core dump，不覆盖 `/opt/dnfroot` 或旧数据库。这些准备操作没有启动服务，不是 Linux 运行验收。
 

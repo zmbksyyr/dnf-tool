@@ -9,7 +9,7 @@
 - 复用：既有运行实例与工具链先只读核验，运行与构建使用本轮目录。旧日志不当作本轮通过结果。
 - 已注意：Linux 的 Git LFS/工作区标记与 Windows 有差异，需核对资源实际哈希后分类；不能直接当作资源损坏。
 - 用户明确目标：robot 走跑接敌、攻击衔接；简单自有 HP/MP 损耗恢复。当前导航发送位置更新的代码需要实际验证动作衔接，资源实现仍包含大量客户端投影与校验，需结合运行简化。
-- 已落盘：104 项清单（7 项环境/源码/构建检查、3 项真实界面冒烟、79 项具体产品方向、14 项 GM 具体回归子项、1 项 Linux Web 异步反馈回归）；11个注册观测工具、21个批次。79 项父级产品检查仍为待逐项验收，新增子项不能直接代表父项全部通过；初步覆盖仍需随着实际页面和操作核查补足。
+- 已落盘：112 项清单（7 项环境/源码/构建检查、3 项真实界面冒烟、79 项具体产品方向、22 项 GM 具体回归子项、1 项 Linux Web 异步反馈回归）；12个注册观测工具、22个批次。79 项父级产品检查仍为待逐项验收，新增子项不能直接代表父项全部通过；初步覆盖仍需随着实际页面和操作核查补足。
 - 当前来源盘点：native 62 个测试入口、GM 111 个既有用例、robot 16 条 HTTP 路由/53 条指令/41 个静态 DOM ID/12 个弹窗入口。证据 `x/dnf-tool/runs/20261202T131802-d89b5f3a/`。
 - 固定资源两端实际哈希符合基底。Windows robot 的 49 个包测试完成，两个集成检查跳过，未视作业务通过。证据 `x/dnf-tool/runs/20261202T131826-2b0cff16/`。
 - 完整三项目 Windows 包从当前源码构建成功，97.185 秒；收据 `x/dnf-tool/runs/20261202T131913-033a5e2e/`，包在 `x/dnf-tool/products/windows/packages/20261202T131913-033a5e2e/`。
@@ -58,3 +58,10 @@
 - 主执行器`runs/20261202T174306-a0d662e6/`已真实完整复跑新`linux-gm-data-regress`：10条既有用例全通过、0失败、0跳过，5个清单子项PASS，夹具实际还原。Windows仅GUI宿主；Windows服务端对照和父项其他路径仍待验。源角色charac_info/inventory/charac_view指纹与原值一致，charac_info自增45、postal自增1均恢复。
 - 客户端输入继续改方法定位：找到LocalLow的DNF_TW.cfg但无键位配置，数据库member_key_option为空；真实鼠标打开游戏菜单及键盘设置，选中键位输入框后模拟J仍未改变键位，GetGUIThreadInfo确认主窗口active/focus/foreground一致。证据`sessions/client/keyboard-settings-real.png`、`keybinding-input-probe.png`、`input-gui-focus.json`；尚不能定位为服务端/robot问题，战斗仍未验收。已用窗口X关闭键盘设置，没有点击默认或保存；专属GameSettings的keys是插件热键，不能误当游戏自身移动键位。
 - 最新27项工具自检已在Windows/Linux均通过，104项清单校验通过；本轮没有因10条子项通过而提升79个父项。下一批继续客户端输入和真实战斗前置，并补GM其余GUI/数据库生命周期等尚无覆盖的既有用例。
+- GM界面及连接批次`sessions/linux/gm-ui-lifecycle-batch/facts.json`真实18条，16通过、0失败、2跳过（日志未达显示上限；无错误物品样本，故模态循环不完整），222.119秒。宠物1行、时装10行、任务1行均为非空数据，12轮交织刷新后仍匹配；连接/立即断开12轮通过，布局/Tab/口令交互/单实例等既有路径实际执行。
+- 主动发现日志摘要真实缺陷：`sessions/linux/gm-log-summary-before.json`页面及文件620行，摘要却报0；`gm-log-summary-regression-before`加入实际摘要断言后真实失败。根因为`vec_free`清零后仍取`ln.n`；GM提交6e136eb改用已保存nlines，最小一行产品修复。日志上限回归补明确标记的5005行输入样本，逐行比较真实页面最新5000行、顺序和截断边界，结束精确去除本轮块并保留真实追加。首次上限回归因夹具额外空行与旧过滤计数不一致失败，产品显示5000行和顺序本已正确；cd1ffdf改按物理行数断言并避免额外空行，未把此工具问题记作第二个产品缺陷。
+- GM独立构建`products/windows/gm-log-summary-final-build/`对应cd1ffdf，SHA112bb7a5ed83ba209766347c37e4d3bd4af080e22bfafb898b83a9475ad4f2a2。外部environment.json选择此构建供后续验收；适配器核对收据/哈希/当前干净提交，并另存实际GM身份，配套旧整包未被修改。`sessions/linux/gm-log-summary-regression-final/facts.json`两条真实日志用例全部pass、0skip；旧回归失败与首次夹具失败均保留。
+- 新增`linux-gm-ui-regress`主批次，以8个子项共用17条用例，主执行器`runs/20261202T180325-74769544/`已终态：17条全pass、0skip、8个子项PASS。独立GM构建身份的错误哈希、旧提交和dirty收据拒绝检查已加入；当前28项工具自检双端通过，112项清单校验通过。Windows服务端对应覆盖及最终整包仍待完成。
+- 独立DirectInput诊断继续缩小输入差异：后台非独占、前台非独占、前台独占消费者均实际读到J按下128、释放0，未修改DNF进程；前台诊断先前未获焦点的Acquire拒绝也保留，未拿失败前置作结论。结果`sessions/client/directinput-probe.json`、`directinput-probe-foreground-attached.json`、`directinput-probe-exclusive-attached.json`。这仍不是DNF内部输入已生效的证据，战斗保持待验。
+- 随后客户端出现真实操作效果：既有key工具发送P出现PVP加载提示，右方向0.7秒后角色实际右移且背景变化，证据`sessions/client/input-after-focus-cycle.png`、`movement-after-device-focus-cycle.png`。最小恢复方式及根因尚未确认；P是PVP键，不能作为组队入口。ENV-007更新为已观察到客户端效果、可复现恢复仍待确认，真实组队/战斗仍未验收。
+- 桌面审阅稿更新v6，保留历史版本；按共用场景穿插验收、逐批沉淀工具，最终固定版本整体验收。继续执行时已重新核实Linux game2767、robot12504/Web12564及所属客户端15136真实存活，未重建已有环境。

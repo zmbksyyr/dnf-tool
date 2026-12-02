@@ -1,5 +1,85 @@
 [
   {
+    "id": "GM-LINUX-UI-LAYOUT-REG-001", "project": ["dnf-gm"],
+    "title": "GM 现有布局、控件边界、分栏与文字容纳",
+    "profiles": ["windows"], "mode": "automated", "parent_cases": ["GM-UI-001"],
+    "expected": "真实窗口中PVF标签对齐、GM控件不越界或重叠、分栏和角色卡对齐、顶部按钮完整容纳文字；仅覆盖这7条布局用例",
+    "checks": [
+      {"tool":"linux-gm-ui-regress","kind":"json_equals","pointer":"/cases/ui.align_pvf/status","expected":"pass"},
+      {"tool":"linux-gm-ui-regress","kind":"json_equals","pointer":"/cases/ui.geom_bounds/status","expected":"pass"},
+      {"tool":"linux-gm-ui-regress","kind":"json_equals","pointer":"/cases/ui.geom_lanes/status","expected":"pass"},
+      {"tool":"linux-gm-ui-regress","kind":"json_equals","pointer":"/cases/ui.left_layout/status","expected":"pass"},
+      {"tool":"linux-gm-ui-regress","kind":"json_equals","pointer":"/cases/ui.left_widgets/status","expected":"pass"},
+      {"tool":"linux-gm-ui-regress","kind":"json_equals","pointer":"/cases/ui.top_row/status","expected":"pass"},
+      {"tool":"linux-gm-ui-regress","kind":"json_equals","pointer":"/cases/ui.top_fit/status","expected":"pass"}
+    ]
+  },
+  {
+    "id": "GM-LINUX-UI-TAB-REG-001", "project": ["dnf-gm"],
+    "title": "GM 与发放页 Tab 顺序符合实际布局",
+    "profiles": ["windows"], "mode": "automated", "parent_cases": ["GM-UI-001", "GM-GRANT-001"],
+    "expected": "两页真实控件的Tab位次与视觉顺序一致，同卡连续且不跨卡打断",
+    "checks": [
+      {"tool":"linux-gm-ui-regress","kind":"json_equals","pointer":"/cases/ui.tab_gm/status","expected":"pass"},
+      {"tool":"linux-gm-ui-regress","kind":"json_equals","pointer":"/cases/ui.tab_grant/status","expected":"pass"}
+    ]
+  },
+  {
+    "id": "GM-LINUX-UI-LOG-REG-001", "project": ["dnf-gm"],
+    "title": "GM 日志倒序、真实行数摘要与5000行上限",
+    "profiles": ["windows"], "mode": "automated", "parent_cases": ["GM-UI-001"],
+    "expected": "正常摘要匹配实际文件行数；明确标记的日志输入夹具超过上限时，真实页面仅按倒序显示最新5000行并说明截断，结束删除本轮样本且保留真实追加日志",
+    "checks": [
+      {"tool":"linux-gm-ui-regress","kind":"json_equals","pointer":"/cases/ui.log_reverse/status","expected":"pass"},
+      {"tool":"linux-gm-ui-regress","kind":"json_equals","pointer":"/cases/ui.log_cap/status","expected":"pass"}
+    ]
+  },
+  {
+    "id": "GM-LINUX-UI-PASSWORD-REG-001", "project": ["dnf-gm"],
+    "title": "GM 数据库口令控件的当前交互约定",
+    "profiles": ["windows"], "mode": "automated", "parent_cases": ["GM-UI-001", "GM-CONNECT-001"],
+    "expected": "控件符合项目现有可编辑下拉及显示约定，读入原设置、可手填和选项选择，最终回填原值；不输出私有口令，不代表账号改密功能通过",
+    "checks": [{"tool":"linux-gm-ui-regress","kind":"json_equals","pointer":"/cases/ui.pwd/status","expected":"pass"}]
+  },
+  {
+    "id": "GM-LINUX-UI-INSTANCE-REG-001", "project": ["dnf-gm"],
+    "title": "GM 同产物单实例行为",
+    "profiles": ["windows"], "mode": "automated", "parent_cases": ["GM-UI-001"],
+    "expected": "已有GM运行时再次启动按现有单实例约定退出，原窗口进程保持可用",
+    "checks": [{"tool":"linux-gm-ui-regress","kind":"json_equals","pointer":"/cases/ui.single_instance/status","expected":"pass"}]
+  },
+  {
+    "id": "GM-LINUX-EQUIP-LEVEL-REG-001", "project": ["dnf-gm"],
+    "title": "Linux 角色解锁装备等级的写入边界",
+    "profiles": ["windows"], "mode": "automated", "parent_cases": ["GM-SLOTS-001"],
+    "expected": "真实GUI解锁只更新装备等级上限，保留标签角色和支援技能，源行按快照恢复",
+    "checks": [
+      {"tool":"linux-gm-ui-regress","kind":"json_equals","pointer":"/runtime/platform","expected":"linux"},
+      {"tool":"linux-gm-ui-regress","kind":"json_equals","pointer":"/cases/db.unlock_equip/status","expected":"pass"}
+    ]
+  },
+  {
+    "id": "GM-LINUX-LISTS-REG-001", "project": ["dnf-gm"],
+    "title": "Linux 宠物、时装与任务列表加载和交织刷新",
+    "profiles": ["windows"], "mode": "automated", "parent_cases": ["GM-PET-001", "GM-AVATAR-001", "GM-QUEST-DATA-001"],
+    "expected": "三页首次加载与12轮刷新/切页后的行数匹配实际数据库，任务列表期间不掉为空；不代表三页所有编辑入口通过",
+    "checks": [
+      {"tool":"linux-gm-ui-regress","kind":"json_equals","pointer":"/runtime/platform","expected":"linux"},
+      {"tool":"linux-gm-ui-regress","kind":"json_equals","pointer":"/cases/db.lists_load/status","expected":"pass"},
+      {"tool":"linux-gm-ui-regress","kind":"json_equals","pointer":"/cases/db.lists_refresh/status","expected":"pass"}
+    ]
+  },
+  {
+    "id": "GM-LINUX-CONNECTION-CYCLE-REG-001", "project": ["dnf-gm"],
+    "title": "GM 对 Linux 数据库连接与立即断开12轮",
+    "profiles": ["windows"], "mode": "automated", "parent_cases": ["GM-CONNECT-001"],
+    "expected": "真实连接/立即断开12轮不崩溃，连接状态、按钮和日志完成收敛；不代替其他长任务停机或断线恢复路径",
+    "checks": [
+      {"tool":"linux-gm-ui-regress","kind":"json_equals","pointer":"/runtime/platform","expected":"linux"},
+      {"tool":"linux-gm-ui-regress","kind":"json_equals","pointer":"/cases/db.conn_stress/status","expected":"pass"}
+    ]
+  },
+  {
     "id": "GM-LINUX-RENAME-REG-001", "project": ["dnf-gm"],
     "title": "Linux 服务端上的真实改名拒绝、回填与成功对照",
     "profiles": ["windows"], "mode": "automated",

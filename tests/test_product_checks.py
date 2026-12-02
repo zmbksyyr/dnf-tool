@@ -1,4 +1,5 @@
 import importlib.util
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -12,6 +13,29 @@ spec.loader.exec_module(checks)
 
 
 class GMReportTests(unittest.TestCase):
+    def test_independent_build_rejects_stale_commit_dirty_source_or_replaced_binary(self):
+        location = ROOT.parent.parent / "x/dnf-tool/tests"
+        location.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=location) as temporary:
+            directory = Path(temporary)
+            binary = directory / "DNF_GM.exe"
+            binary.write_bytes(b"compiled fixture")
+            receipt = {"output_sha256": checks.sha256(binary), "source_commit": "current", "source_dirty": False}
+            receipt_path = directory / "build-receipt.json"
+            receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
+            self.assertEqual(checks.gm_build_identity(directory, "current")["source_commit"], "current")
+            with self.assertRaises(ValueError):
+                checks.gm_build_identity(directory, "stale")
+            receipt["source_dirty"] = True
+            receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                checks.gm_build_identity(directory, "current")
+            receipt["source_dirty"] = False
+            receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
+            binary.write_bytes(b"unrelated binary")
+            with self.assertRaises(ValueError):
+                checks.gm_build_identity(directory, "current")
+
     def test_missing_or_truncated_results_never_complete_a_collection(self):
         output = "gm.a pass\n合计 1：pass 1 · fail 0 · skip 0\n"
         self.assertFalse(checks.gm_report(output, ["gm.a", "gm.b"], 0)["collection_complete"])

@@ -9,7 +9,7 @@
 - 复用：既有运行实例与工具链先只读核验，运行与构建使用本轮目录。旧日志不当作本轮通过结果。
 - 已注意：Linux 的 Git LFS/工作区标记与 Windows 有差异，需核对资源实际哈希后分类；不能直接当作资源损坏。
 - 用户明确目标：robot 走跑接敌、攻击衔接；简单自有 HP/MP 损耗恢复。当前导航发送位置更新的代码需要实际验证动作衔接，资源实现仍包含大量客户端投影与校验，需结合运行简化。
-- 已落盘：97 项清单（7 项环境/源码/构建检查、2 项真实界面冒烟、79 项具体产品方向、9 项 GM 具体回归子项）；18 个批次。79 项父级产品检查仍为待逐项验收，新增子项不能直接代表父项全部通过；初步覆盖仍需随着实际页面和操作核查补足。
+- 已落盘：98 项清单（7 项环境/源码/构建检查、3 项真实界面冒烟、79 项具体产品方向、9 项 GM 具体回归子项）；9个注册观测工具、19个批次。79 项父级产品检查仍为待逐项验收，新增子项不能直接代表父项全部通过；初步覆盖仍需随着实际页面和操作核查补足。
 - 当前来源盘点：native 62 个测试入口、GM 111 个既有用例、robot 16 条 HTTP 路由/53 条指令/41 个静态 DOM ID/12 个弹窗入口。证据 `x/dnf-tool/runs/20261202T131802-d89b5f3a/`。
 - 固定资源两端实际哈希符合基底。Windows robot 的 49 个包测试完成，两个集成检查跳过，未视作业务通过。证据 `x/dnf-tool/runs/20261202T131826-2b0cff16/`。
 - 完整三项目 Windows 包从当前源码构建成功，97.185 秒；收据 `x/dnf-tool/runs/20261202T131913-033a5e2e/`，包在 `x/dnf-tool/products/windows/packages/20261202T131913-033a5e2e/`。
@@ -31,4 +31,17 @@
 - Windows 当前已正常停止，Linux 正在实际运行。首轮基准缺账号、旧 PID、缺共享内存挂载已定位修正；TSS 崩溃 core 栈保存 `sessions/linux/game-first-core-gdb.txt`。失败启动的 monitor 正常 SIGTERM 超过 120 秒后核实所属副本再清理，留有 `first-start-monitor-stop.json`。当前 game 新 PID 2452、新日志偏移 18522、登录状态初始化成功，详情 `sessions/linux/state.json`；这些不等于全功能通过。
 - Linux 服务端上的 Windows GM 五个代表用例实际通过（60.589 秒），证据 `sessions/linux/gm-role-batch/facts.json`；与 Windows 使用同一 GM 二进制，后续仍需完整双端覆盖。
 - 客户端新对照：Windows 1 级角色同样断连；Linux 同账号 1 级角色亦入场断开，服务端记录码 36。截图 `sessions/client/low-level-entry-result.png`、`linux-low-level-entry-result.png`，非仅高等级及 Windows 独有；继续定位原校验与数据/协议，未当作 native 根因。
-- 下一步：定位 Linux 原 ELF 断开码 36 的触发栈，处理实际输入或产品根因；补足 GM 可恢复夹具及其他 Web 功能，继续 robot 接敌与资源实战。当前尚未完成三个项目整体验收。
+- 入场阻塞取得实证：`sessions/linux/inventory-reject-captured-gdb.txt` 捕获角色21普通背包第3槽、错误5494；`verify-item-disassembly.txt` 表明此错误为 `find_item` 返回空。背包两项690426041/690426044均不在同PVF物品目录中，且原始锁定数据库快照已有这些字节，非本轮GM写入引入。
+- 新增 `tools/inventory_fixture.py`：核实专属Linux数据库身份、修改前要求所属服务均停止；显式指定槽位和预期ID，拒绝删除PVF已知物品；检查压缩封装，只清除指定槽并保存原始压缩字节、前后哈希及还原入口。实际应用仅角色21第3、4槽，记录 `fixtures/inventory/charac21-invalid-items.json`；其他角色和原始来源未改。restore命令尚未实际执行，不将其标作还原功能验收通过。
+- Linux原服务端重启game2767后，同账号角色21真实进入城镇，装备/背包及邮件窗口可见；证据 `sessions/client/entry-after-fixture-repair.json`、`linux-after-inventory-repair-result.png`。Windows相同数据修复和复验仍待完成；未提升登录父项状态。
+- 停止异常再次保留：monitor2333超过120秒，诊断栈 `monitor-stop-repeat-gdb.txt` 为pthread_join等待网络线程；detach后退出，第二次stop-services完成，本次未发送SIGKILL。`monitor-stop-repeat-result.json` 记录事实，不能宣传正常停止已通过。
+- 修复工具运行记录选择：整套重启后不再优先使用旧game单独启动记录；双向顺序均有回归检查。Linux运行事实带数据库调整记录，防止把修改夹具后的数据误称为原始快照。
+- 修复客户端退出取图竞态：隐藏不再使用的登录器，取图前核实进程、窗口类别和前台归属，取图后复核窗口及焦点；退出或停止不再沿用旧图片和PID。首次捕获到登录器的图片移至外部private目录，不作为验收引用。
+- 工具新增压缩格式、错误目标、有效物品保护和未选槽字节保持的回归；22项自检在Windows/Linux均通过，97项清单校验通过。
+- Linux robot已在独立 `/root/dnf-tool/robot-runtime` 真实启动，二进制SHA `1543c1c75b7e7ce9fc257f4e91b1652ea6612e3318c4eff66f1e11067d8e6b56`、源码7658fea；主进程2893、sink2894、Web子进程2922。prepare从空目录建立配置，产品自行生成资源/模板/密钥，有界stdout；原/root/robot、/root/config未改。首次工具节名错误及拒绝日志保留，已修正工具。
+- Windows不能通过localhost访问WSL的8111/8112，直连已核实WSL地址可用；Web观察增加所属Linux进程和产物身份，保留实际服务端平台。`linux-web-smoke` 主执行器实跑1项通过，`runs/20261202T162542-674ee699/`；十个只读弹窗、鉴权和语言切换有实际结果，未视作保存/业务全通过。
+- Web实际保存手动模式、目标20，配置与内核均读回通过，证据 `sessions/linux/web-manual-config/`。初始自动模式目标0的手动上线失败保留为夹具条件，未猜成网络或产品根因。
+- Linux假人账号17000000、角色1已真实在线。首次异步操作日志确认1项成功，但观察脚本错误理解operationStatus列表而中途异常，独立状态读回证明在线；该次脚本异常不算完整批次通过。工具修复后，`web-targeted-logout`定向1个在线目标，异步operation完整计数和离线状态通过；`web-online-one-final`真实Web重新上线1个、操作完整计数和在线状态均通过，当前假人保持在线供后续战斗使用。
+- 新发现Web反馈缺陷ISSUE-005：失败异步任务依然提示“上线成功”，成功提交与最终结果未区分。工具不依赖toast判通过，按新操作ID、requested/accepted/confirmed/failed及实时状态共同判断；此前全列表下线43项中1失败，仅在线数归零不能作为完整操作通过，首次局部pass已在问题记录中限定。
+- 新增防止done但部分失败、缺确认计数、旧操作结果冒充新操作的回归；当前24项自检在Windows/Linux均通过，98项清单校验通过。Linux维护运行脚本仍未配置，未宣称该功能可用。
+- 下一步：优先修复Web异步结果反馈并复验；复用当前Linux城镇客户端、在线假人和服务端开展组队、自然接敌与简单资源实战；穿插GM夹具及其他Web功能，切换Windows时应用相同数据调整并复验入场。当前尚未完成三个项目整体验收。

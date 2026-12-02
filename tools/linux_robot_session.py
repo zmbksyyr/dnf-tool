@@ -1,0 +1,168 @@
+"""Reuse an isolated Linux Robot and fresh categorized config beside the original ELF baseline."""
+import argparse
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import shutil
+import signal
+import socket
+import subprocess
+import time
+import urllib.request
+
+from linux_session import runtime_facts
+from runtime_context import file_hash
+from windows_session import read_ini
+
+
+def save(path, state):
+    path.write_text(json.dumps(state, indent=2), encoding="utf-8")
+
+
+def processes(executable):
+    rows = []
+    for entry in Path("/proc").iterdir():
+        if not entry.name.isdecimal():
+            continue
+        try:
+            if (entry / "exe").resolve(strict=True) == executable:
+                rows.append({"pid": int(entry.name), "argv": [part.decode() for part in
+                             (entry / "cmdline").read_bytes().split(b"\0") if part]})
+        except (OSError, RuntimeError):
+            continue
+    return rows
+
+
+def status(workspace, state):
+    runtime = runtime_facts(workspace, json.loads(
+        (workspace / "x/dnf-tool/sessions/linux/state.json").read_text(encoding="utf-8")))
+    executable = Path(state["executable"])
+    if file_hash(executable) != state["sha256"]:
+        raise ValueError("Owned Robot executable identity changed")
+    rows = processes(executable)
+    main = [row for row in rows if row["argv"][1:] == ["--config-dir", state["config"]]]
+    facts = {"platform": "linux", "sha256": state["sha256"], "source_commit": state["source_commit"],
+             "executable": str(executable), "config": state["config"], "processes": rows,
+             "main_pid": main[0]["pid"] if len(main) == 1 else None, "server_runtime": runtime,
+             "checked_at": datetime.now(timezone.utc).isoformat(), "ready": False}
+    facts["host_addresses"] = subprocess.check_output(["hostname", "-I"], text=True).split()
+    if len(main) == 1 and main[0]["pid"] == state.get("pid"):
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        try:
+            with opener.open("http://127.0.0.1:8112", timeout=3) as response:
+                facts["web_http"] = response.status
+            with socket.create_connection(("127.0.0.1", 8111), timeout=3):
+                facts["robot_api_listening"] = True
+            facts["ready"] = facts["web_http"] == 200
+        except OSError:
+            pass
+    return facts
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=("prepare", "start", "status", "stop"))
+    parser.add_argument("--workspace", required=True, type=Path)
+    args = parser.parse_args()
+    if os.name != "posix" or os.geteuid() != 0:
+        raise ValueError("Use the existing root Linux environment")
+    workspace = args.workspace.resolve()
+    evidence = workspace / "x/dnf-tool/sessions/linux/robot"
+    evidence.mkdir(parents=True, exist_ok=True)
+    state_path = evidence / "state.json"
+    root = Path("/root/dnf-tool/robot-runtime")
+    executable = root / "robot"
+    config = root / "config"
+    if args.action == "prepare":
+        if state_path.exists() or root.exists():
+            raise ValueError("Robot already prepared; inspect and reuse it")
+        server = json.loads((evidence.parent / "state.json").read_text(encoding="utf-8"))
+        runtime_facts(workspace, server)
+        build = workspace / "x/dnf-tool/products/linux/robot-build"
+        receipt = json.loads((build / "facts.json").read_text(encoding="utf-8"))
+        if not receipt["passed"] or file_hash(build / "robot") != receipt["sha256"]:
+            raise ValueError("Linux Robot build identity is not established")
+        source = workspace / "src/dnf-robot"
+        commit = subprocess.check_output(["git", "-C", str(source), "rev-parse", "HEAD"], text=True).strip()
+        if subprocess.check_output(["git", "-C", str(source), "status", "--porcelain"], text=True).strip():
+            raise ValueError("Verify the Robot build against a clean source checkout")
+        (config / "conf").mkdir(parents=True)
+        shutil.copy2(build / "robot", executable)
+        executable.chmod(0o755)
+        # Connection inputs are explicitly selected from this paired fixture;
+        # generated templates, keys, state and exports start fresh.
+        cfg = read_ini(workspace / "x/dnf-tool/sessions/windows/instance/robot/conf/config.ini")
+        cfg["Robot"]["DfGameR"] = str(Path(server["root"]) / "home/neople/game/df_game_r")
+        cfg["Robot"]["RobotConnectIp"] = "127.0.0.1"
+        cfg["Services"]["Root"] = str(Path(server["root"]) / "home/neople")
+        cfg["Services"]["RunScript"] = str(root / "run-services")
+        with (config / "conf/config.ini").open("w", encoding="utf-8") as stream:
+            cfg.write(stream)
+        (config / "conf/config.ini").chmod(0o600)
+        rc = read_ini(source / "internal/bootstrap/runtime/defaults/robot_config.ini")
+        rc["auto"]["auto_target_online_count"] = "0"
+        rc["auto"]["auto_actions"] = "false"
+        with (config / "conf/robot_config.ini").open("w", encoding="utf-8") as stream:
+            rc.write(stream)
+        state = {"phase": "prepared", "prepared_at": datetime.now(timezone.utc).isoformat(),
+                 "executable": str(executable), "config": str(config), "sha256": receipt["sha256"],
+                 "source_commit": commit, "initial_scheduler_target": 0,
+                 "scope": "Fresh isolated Robot fixture; maintenance run script not prepared or accepted"}
+        save(state_path, state)
+        print(json.dumps(state, indent=2))
+        return 0
+    state = json.loads(state_path.read_text(encoding="utf-8"))
+    if state["executable"] != str(executable) or state["config"] != str(config):
+        raise ValueError("Unexpected Robot session location")
+    if args.action == "start":
+        if processes(executable):
+            raise ValueError("Owned Robot processes already exist; do not restart them")
+        runtime_facts(workspace, json.loads((evidence.parent / "state.json").read_text(encoding="utf-8")))
+        for port in (8111, 8112):
+            with socket.socket() as probe:
+                probe.bind(("0.0.0.0", port))
+        (config / "logs").mkdir(exist_ok=True)
+        with (config / "logs/start_error.private.log").open("ab") as errors:
+            robot = subprocess.Popen([str(executable), "--config-dir", str(config)], cwd=root,
+                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
+            sink = subprocess.Popen([str(executable), "--bounded-log-sink", str(config / "logs/stdout.log")],
+                                    stdin=robot.stdout, stdout=subprocess.DEVNULL, stderr=errors,
+                                    cwd=root, start_new_session=True)
+            robot.stdout.close()
+        state.update(phase="starting", pid=robot.pid, sink_pid=sink.pid,
+                     started_at=datetime.now(timezone.utc).isoformat())
+        save(state_path, state)
+        profile = json.loads((workspace / "src/dnf-tool/acceptance-profile.json").read_text(encoding="utf-8"))
+        deadline = time.monotonic() + profile["startup_timeout_seconds"]
+        while time.monotonic() < deadline:
+            if robot.poll() is not None:
+                raise RuntimeError("Owned Robot exited; inspect private runtime logs")
+            facts = status(workspace, state)
+            if facts["ready"]:
+                state.update(phase="running", ready_at=datetime.now(timezone.utc).isoformat())
+                save(state_path, state)
+                break
+            time.sleep(0.5)
+        else:
+            raise TimeoutError("Owned Robot is still starting; inspect it before taking another action")
+    elif args.action == "stop":
+        rows = processes(executable)
+        for row in rows:
+            if row["pid"] == state.get("pid") and row["argv"][1:] == ["--config-dir", str(config)]:
+                os.kill(row["pid"], signal.SIGTERM)
+        deadline = time.monotonic() + 120
+        while processes(executable) and time.monotonic() < deadline:
+            time.sleep(0.2)
+        if processes(executable):
+            raise TimeoutError("Owned Robot has not stopped; inspect remaining processes")
+        state.update(phase="stopped", stopped_at=datetime.now(timezone.utc).isoformat())
+        save(state_path, state)
+    facts = status(workspace, state)
+    save(evidence / "runtime.json", facts)
+    print(json.dumps(facts, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

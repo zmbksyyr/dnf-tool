@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 import sys
 import subprocess
+import ipaddress
+import urllib.request
 
 
 def file_hash(path):
@@ -53,4 +55,35 @@ def runtime_session(workspace, platform="windows"):
     facts.update(instance=state["instance"], package=str(package),
                  binaries={name: file_hash(package / name) for name in
                            ("resources/DNF_GM.exe", "resources/DNFLogin.exe")})
+    return facts
+
+
+def robot_runtime_session(workspace, platform="windows"):
+    facts = runtime_session(workspace, platform)
+    facts["web_url"] = "http://127.0.0.1:8112"
+    if platform == "linux":
+        value = workspace.as_posix()
+        linux_workspace = "/mnt/" + value[0].lower() + value[2:]
+        command = ["wsl.exe", "-d", "dnf-linux", "--", "python3", "-B",
+                   linux_workspace + "/src/dnf-tool/tools/linux_robot_session.py", "status", "--workspace", linux_workspace]
+        result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True, timeout=30)
+        robot = json.loads(result.stdout.decode("utf-8"))
+        if not robot["ready"]:
+            raise ValueError("The owned Linux Robot is not ready")
+        facts["robot"] = robot
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        for value in ["127.0.0.1", *robot["host_addresses"]]:
+            address = ipaddress.ip_address(value)
+            if address.version != 4 or not address.is_private:
+                continue
+            url = f"http://{address}:8112"
+            try:
+                with opener.open(url, timeout=3) as response:
+                    if response.status == 200:
+                        facts["web_url"] = url
+                        break
+            except OSError:
+                continue
+        else:
+            raise ValueError("The owned Linux Robot Web cannot be reached from Windows")
     return facts

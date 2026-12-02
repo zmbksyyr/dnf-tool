@@ -8,7 +8,7 @@ import sys
 import time
 
 from browser_cdp import Browser
-from runtime_context import windows_session
+from runtime_context import robot_runtime_session
 
 
 def main():
@@ -19,14 +19,18 @@ def main():
     parser.add_argument("--password", default=os.environ.get("DNF_TOOL_WEB_PASSWORD", "twadmin"),
                         help="public default only; private passwords belong in DNF_TOOL_WEB_PASSWORD")
     parser.add_argument("--owned-windows-session", action="store_true")
+    parser.add_argument("--server-platform", choices=("windows", "linux"))
     args = parser.parse_args()
     directory = args.observation_dir.resolve()
     directory.mkdir(parents=True, exist_ok=True)
     facts = {"started_at": datetime.now(timezone.utc).isoformat(), "checks": {}, "dialogs": [], "passed": False}
-    if args.owned_windows_session:
+    if args.owned_windows_session or args.server_platform:
         if args.url.rstrip("/") != "http://127.0.0.1:8112":
-            raise ValueError("Owned Windows session has the fixed local Web address")
-        facts["runtime"] = windows_session(args.workspace)
+            raise ValueError("Owned session has the fixed local Web address")
+        if args.owned_windows_session and args.server_platform == "linux":
+            raise ValueError("Select exactly one owned platform")
+        facts["runtime"] = robot_runtime_session(args.workspace, args.server_platform or "windows")
+        args.url = facts["runtime"]["web_url"]
     browser = Browser(args.workspace / "x/dnf-tool/browser-profile")
     try:
         browser.call("Network.clearBrowserCookies")
@@ -91,11 +95,15 @@ def main():
         dom = browser.evaluate("(()=>{let n=document.documentElement.cloneNode(true);n.querySelectorAll('input').forEach(x=>x.removeAttribute('value'));return n.outerHTML})()")
         (directory / "rendered.html").write_text(dom, encoding="utf-8")
         facts["passed"] = all(facts["checks"].values())
+    except Exception as error:
+        facts["error"] = str(error)
     finally:
         browser.close()
         facts["finished_at"] = datetime.now(timezone.utc).isoformat()
         (directory / "web-result.json").write_text(json.dumps(facts, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps({"passed": facts["passed"], "checks": facts["checks"],
+                      "error": facts.get("error"),
+                      "server_platform": facts.get("runtime", {}).get("platform"),
                       "dialogs_checked": len(facts["dialogs"]), "evidence": str(directory / "web-result.json")}, ensure_ascii=False, indent=2))
     return 0 if facts["passed"] else 1
 

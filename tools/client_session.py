@@ -178,7 +178,11 @@ def main():
             gui.user.SendMessageW(gui.user.GetDlgItem(window, identifier), 0x000C, 0, ctypes.addressof(buffer))
         gui.click(window, 1009)
         pids = gui.wait_for(owned_pids, "owned supplied game client", 45)
+        # The launcher contains private connection fields. It is no longer
+        # needed for observation once the owned game process has started.
+        gui.user.ShowWindow(window, 0)
         state.update(phase="running", game_pids=pids)
+        state.pop("stopped_at", None)
         save(state_path, state)
     elif args.action == "stop":
         for pid in owned_pids():
@@ -188,9 +192,16 @@ def main():
         for window in gui.windows(state.get("launcher_pid", 0), "DNFLoginWndClass"):
             gui.user.PostMessageW(window, 0x0010, 0, 0)
         state.update(phase="stopped", stopped_at=datetime.now(timezone.utc).isoformat(), game_pids=[])
+        for key in ("windows_now", "screenshot", "screenshot_error"):
+            state.pop(key, None)
         save(state_path, state)
     else:
         pids = owned_pids()
+        state["game_pids"] = pids
+        if not pids:
+            state["phase"] = "exited"
+        for key in ("screenshot", "screenshot_error"):
+            state.pop(key, None)
         windows = [(pid, window) for pid in pids for window in gui.windows(pid) if gui.user.IsWindowVisible(window)]
         # A loading client can block WM_GETTEXT. Class/owner enumeration does
         # not synchronously call its window procedure.
@@ -250,7 +261,21 @@ def main():
                 time.sleep(0.2)
             try:
                 from PIL import ImageGrab
+                gui.user.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+                gui.user.IsWindow.argtypes = [wintypes.HWND]
+                owner = wintypes.DWORD()
+                gui.user.GetWindowThreadProcessId(window, ctypes.byref(owner))
+                if (not gui.user.IsWindow(window) or owner.value not in owned_pids()
+                        or gui.class_name(window) != "地下城与勇士"):
+                    state.pop("screenshot", None)
+                    raise OSError("Owned game window exited before capture")
+                gui.user.GetForegroundWindow.restype = wintypes.HWND
+                if gui.user.GetForegroundWindow() != window:
+                    state.pop("screenshot", None)
+                    raise OSError("Owned game window is not in the foreground")
                 image = ImageGrab.grab(bbox=(rect.left, rect.top, rect.right, rect.bottom))
+                if not gui.user.IsWindow(window) or gui.user.GetForegroundWindow() != window:
+                    raise OSError("Owned game window lost focus during capture")
                 filename = "client-current.png"
                 if args.label:
                     if not re.fullmatch(r"[A-Za-z0-9._-]+", args.label):
@@ -260,10 +285,13 @@ def main():
                 state["screenshot"] = str(root / filename)
             except (ImportError, OSError) as error:
                 state["screenshot_error"] = str(error)
+                state["game_pids"] = owned_pids()
+                if not state["game_pids"]:
+                    state.update(phase="exited", windows_now=[])
         elif args.action != "status":
             raise ValueError("No visible owned game window")
         save(state_path, state)
-    print(json.dumps({key: state[key] for key in ("phase", "account", "launcher_pid", "game_pids", "windows_now", "screenshot")
+    print(json.dumps({key: state[key] for key in ("phase", "account", "launcher_pid", "game_pids", "windows_now", "screenshot", "screenshot_error")
                       if key in state}, ensure_ascii=False, indent=2))
     return 0
 

@@ -114,11 +114,13 @@ class Browser:
         return result.get("result", {}).get("value")
 
     def navigate(self, url):
-        self.call("Page.navigate", {"url": url})
+        result = self.call("Page.navigate", {"url": url})
+        if result.get("errorText"):
+            raise RuntimeError("Browser navigation failed: " + result["errorText"])
         deadline = time.monotonic() + 20
         while time.monotonic() < deadline:
             try:
-                if self.evaluate("document.readyState === 'complete' && location.href !== 'about:blank'"):
+                if self.evaluate("document.readyState === 'complete' && location.href.startsWith('http') && location.href !== 'about:blank'"):
                     return
             except RuntimeError:
                 pass

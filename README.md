@@ -17,6 +17,7 @@ python -B run.py run --batch source-baseline --jobs 2
 python -B run.py run --batch build --profile windows
 python -B run.py run --batch windows-ui-smoke --profile windows
 python -B run.py run --batch gm-functional-regress --profile windows
+python -B run.py run --batch linux-web-smoke --profile windows
 python -B run.py run --batch full
 python -B run.py run --case ENV-NATIVE-001
 ```
@@ -52,6 +53,12 @@ Linux 原服务端静态副本由 `tools/linux_session.py prepare --workspace /m
 `tools/database_snapshot.py export` 在 Windows 独立实例运行时锁定导出业务库；正常停服后 `export-access` 临时在 3307 打开同一私有数据库，保存 4 个应用账号的认证哈希与原有权限，随后正常关闭，不导出维护账号。上述命令均需 `--workspace <工作区>`；SQL 和详细错误仅写入外部 private 文件，禁止打印或提交。Linux `start-db` 后依次执行 `restore-linux`、`restore-access-linux`，再 `start-services`。副本内挂载 proc/tmpfs 并直接执行 ELF；`runtime` 核对本轮实际进程、哈希、新日志初始化及连接，`stop-services`/`stop` 正常停止。`start-game` 仅在已确认旧 game 消失后用于已有场景诊断。端口切换前必须确认另一端正常退出，不能把启动动作本身算初始化成功。
 
 Windows 客户端与 GM 可加 `--server-platform linux`，通过独立 Linux 运行身份核对后操作该服务端；GM 仍在 Windows 运行。`client_session.py` 将实际服务端身份写入会话。`product_checks.py` 的顶层 `platform` 为驱动宿主，`runtime.platform` 为实际服务端，二者不同不能混淆。该路径目前可直接调用，尚未将全部 Linux 功能接入主执行器。
+
+`tools/inventory_fixture.py inspect|repair|restore` 处理已实证的专属 Linux 测试库存问题。各命令需 `--workspace` 和仓库外 `--record`；inspect/repair 还需 `--charac-no`，repair 必须逐个指定 `--remove <槽位>:<预期物品ID>`。修改要求所属服务已停止，仅操作独立数据库；拒绝移除当前 PVF 目录中的有效物品，核对原始字段后才替换，并保存精确原始字节供 restore 使用。运行事实记录这些数据库调整，双端对照需应用同一调整或恢复一致基线。此工具不绕过原服务端校验，也不自动清理角色背包。
+
+Linux robot 通过 WSL 调用 `tools/linux_robot_session.py prepare|start|status|stop --workspace /mnt/d/cache/dnf`，固定独立目录 `/root/dnf-tool/robot-runtime`，不操作既有 `/root/robot` 或 `/root/config`。prepare 选用已核验构建及本轮连接输入，生成全新配置，初始手动模式、目标0；运行时由产品生成资源、模板、密钥和状态，并使用有界 stdout sink。维护启停脚本尚未配置，不因此宣称维护功能可用。start/status 核对实际进程、产物哈希、Web/API及所属服务端；失败保留现场，不自动重启。
+
+`robot_web_session.py` 可加 `--server-platform linux`。`manual-config --target 20` 通过真实 Web 保存手动模式并读回配置与内核状态；online/logout 验证异步状态，logout 仅针对本批当前在线记录。`online --synchronous` 只用于通过直接API诊断已结束的失败动作，不能代替真实异步按钮验收。Linux Web 的宿主驱动仍为 Windows：工具先核实所属 Linux robot，再选择 Windows 可达的 localhost/WSL 地址；不修改系统端口转发。`linux-web-smoke` 共用一次浏览器检查；包含的具体子项不代表父级全功能通过。
 
 `windows-ui-smoke` 要求上述会话已启动且 game 已初始化。它使用实际 Edge 浏览器与 GM 窗口，记录所属实例及二进制哈希，不创建整套新环境。此批次目前仅接入 Windows 目标，Linux 目标尚未完成实际会话适配。Web 私有密码使用 `DNF_TOOL_WEB_PASSWORD`，不要写入清单或命令参数。GM 截图为方便保留的真实证据；不强制其他项目截图。
 

@@ -137,14 +137,21 @@ def start_game(workspace, state, state_path):
     save_state(state_path, state)
 
 
+def game_launch_record(state):
+    candidates = [dict(row, at=state["started_at"]) for row in state.get("services", []) if row["name"] == "game"]
+    candidates.extend(state.get("game_attempts", []))
+    if not candidates:
+        raise ValueError("No owned game launch has been recorded")
+    return max(candidates, key=lambda row: row["at"])
+
+
 def runtime_facts(workspace, state):
     root = isolated_root(state["root"])
     game = str(root / "home/neople/game/df_game_r")
     matches = [p for p in owned_services(root) if p["exe"] == game]
     if len(matches) != 1:
         raise ValueError("An actual owned Linux game process is required")
-    attempt = state.get("game_attempts", [])[-1] if state.get("game_attempts") else next(
-        row for row in state["services"] if row["name"] == "game")
+    attempt = game_launch_record(state)
     pid = attempt.get("pid", attempt.get("launch_pid"))
     if matches[0]["pid"] != pid:
         raise ValueError("Game PID differs from the recorded launch")
@@ -159,6 +166,7 @@ def runtime_facts(workspace, state):
     return {"platform": "linux", "server_root": str(root), "game_pid": pid,
             "game_sha256": actual, "pvf_sha256": state["pvf_sha256"],
             "snapshot_sha256": state["mysql"]["snapshot_sha256"],
+            "database_adjustments": state.get("database_adjustments", []),
             "initialization_marker": "Init Login State Success", "log_offset": attempt["log_offset"],
             "checked_at": datetime.now(timezone.utc).isoformat(),
             "scope": "Fresh game initialization and ownership only; business functions require actual operations"}

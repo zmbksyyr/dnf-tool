@@ -80,6 +80,7 @@ def main():
     parser.add_argument("--text")
     parser.add_argument("--clear", action="store_true")
     parser.add_argument("--label")
+    parser.add_argument("--window", choices=("main", "chat"), default="main", help="Owned game window or its external chat")
     parser.add_argument("--server-platform", choices=("windows", "linux"), default="windows")
     args = parser.parse_args()
     workspace = args.workspace.resolve()
@@ -208,7 +209,8 @@ def main():
         state["windows_now"] = [{"pid": pid, "hwnd": window, "class": gui.class_name(window)}
                                 for pid, window in windows]
         state["checked_at"] = datetime.now(timezone.utc).isoformat()
-        window = next((window for _, window in windows if gui.class_name(window) == "地下城与勇士"), None)
+        selected_class = "DNF_WND_CHAT" if args.window == "chat" else "地下城与勇士"
+        window = next((window for _, window in windows if gui.class_name(window) == selected_class), None)
         if window:
             gui.user.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
             rect = wintypes.RECT()
@@ -255,7 +257,7 @@ def main():
                     time.sleep(0.06)
             if args.action in ("key", "type", "click"):
                 with (root / "input-history.jsonl").open("a", encoding="utf-8") as stream:
-                    record = {"at": state["checked_at"], "action": args.action, "hwnd": window,
+                    record = {"at": state["checked_at"], "action": args.action, "hwnd": window, "window": args.window,
                               "key": args.key, "hold": args.hold, "text": args.text, "x": args.x, "y": args.y}
                     stream.write(json.dumps(record, ensure_ascii=False) + "\n")
                 time.sleep(0.2)
@@ -266,7 +268,7 @@ def main():
                 owner = wintypes.DWORD()
                 gui.user.GetWindowThreadProcessId(window, ctypes.byref(owner))
                 if (not gui.user.IsWindow(window) or owner.value not in owned_pids()
-                        or gui.class_name(window) != "地下城与勇士"):
+                        or gui.class_name(window) != selected_class):
                     state.pop("screenshot", None)
                     raise OSError("Owned game window exited before capture")
                 gui.user.GetForegroundWindow.restype = wintypes.HWND

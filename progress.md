@@ -9,7 +9,7 @@
 - 复用：既有运行实例与工具链先只读核验，运行与构建使用本轮目录。旧日志不当作本轮通过结果。
 - 已注意：Linux 的 Git LFS/工作区标记与 Windows 有差异，需核对资源实际哈希后分类；不能直接当作资源损坏。
 - 用户明确目标：robot 走跑接敌、攻击衔接；简单自有 HP/MP 损耗恢复。当前导航发送位置更新的代码需要实际验证动作衔接，资源实现仍包含大量客户端投影与校验，需结合运行简化。
-- 已落盘：98 项清单（7 项环境/源码/构建检查、3 项真实界面冒烟、79 项具体产品方向、9 项 GM 具体回归子项）；9个注册观测工具、19个批次。79 项父级产品检查仍为待逐项验收，新增子项不能直接代表父项全部通过；初步覆盖仍需随着实际页面和操作核查补足。
+- 已落盘：99 项清单（7 项环境/源码/构建检查、3 项真实界面冒烟、79 项具体产品方向、9 项 GM 具体回归子项、1 项 Linux Web 异步反馈回归）；10个注册观测工具、20个批次。79 项父级产品检查仍为待逐项验收，新增子项不能直接代表父项全部通过；初步覆盖仍需随着实际页面和操作核查补足。
 - 当前来源盘点：native 62 个测试入口、GM 111 个既有用例、robot 16 条 HTTP 路由/53 条指令/41 个静态 DOM ID/12 个弹窗入口。证据 `x/dnf-tool/runs/20261202T131802-d89b5f3a/`。
 - 固定资源两端实际哈希符合基底。Windows robot 的 49 个包测试完成，两个集成检查跳过，未视作业务通过。证据 `x/dnf-tool/runs/20261202T131826-2b0cff16/`。
 - 完整三项目 Windows 包从当前源码构建成功，97.185 秒；收据 `x/dnf-tool/runs/20261202T131913-033a5e2e/`，包在 `x/dnf-tool/products/windows/packages/20261202T131913-033a5e2e/`。
@@ -44,4 +44,10 @@
 - Linux假人账号17000000、角色1已真实在线。首次异步操作日志确认1项成功，但观察脚本错误理解operationStatus列表而中途异常，独立状态读回证明在线；该次脚本异常不算完整批次通过。工具修复后，`web-targeted-logout`定向1个在线目标，异步operation完整计数和离线状态通过；`web-online-one-final`真实Web重新上线1个、操作完整计数和在线状态均通过，当前假人保持在线供后续战斗使用。
 - 新发现Web反馈缺陷ISSUE-005：失败异步任务依然提示“上线成功”，成功提交与最终结果未区分。工具不依赖toast判通过，按新操作ID、requested/accepted/confirmed/failed及实时状态共同判断；此前全列表下线43项中1失败，仅在线数归零不能作为完整操作通过，首次局部pass已在问题记录中限定。
 - 新增防止done但部分失败、缺确认计数、旧操作结果冒充新操作的回归；当前24项自检在Windows/Linux均通过，98项清单校验通过。Linux维护运行脚本仍未配置，未宣称该功能可用。
-- 下一步：优先修复Web异步结果反馈并复验；复用当前Linux城镇客户端、在线假人和服务端开展组队、自然接敌与简单资源实战；穿插GM夹具及其他Web功能，切换Windows时应用相同数据调整并复验入场。当前尚未完成三个项目整体验收。
+- robot 新提交：597ae8a 修复异步提交立即报成功、部分失败被记done；c8feb58按完整程序路径识别Linux拍卖/点券进程并仅停止目标PID；0778e5e保留中文失败提示中的原始错误详情。最新双端源码全量通过，两个集成项仍跳过；证据 `sessions/windows/robot-web-bilingual-source-tests/`、`sessions/linux/robot-web-bilingual-source-tests/`。未将源码测试视为实际战斗或市场全功能通过。
+- Linux真实Web反馈：`runs/20261202T171940-b8727f31/` 主批次1项PASS，包含上线1个成功、离线退会失败、中文失败详情；提交先显示处理中，页面释放，最终反馈匹配本轮ID、完整计数及实际在线状态。部分失败后端回归通过，但真实混合场景及Windows目标仍待验。最初混合场景夹具误以为手动名额受target限制，实际会独立创建manual actor；旧失败保留，改用确定的离线退会失败，不靠错误预期判产品失败。
+- 新版Linux robot实际运行源码0778e5e、SHA `47d8418679760b029c0f7d0e3c8c499c037bef3747c16c49c2b07578dfe26f7e`，主进程12504、sink12505、Web12564。`linux_robot_session deploy`验证构建收据及干净提交，正常停完后完整备份旧程序/配置/身份并新建配置，不迁移旧文件。运行中部署拒绝有实际证据 `sessions/linux/robot-feedback-deploy-guard/`；备份还原仍未验收。重启端口预检遇TIME_WAIT误判，已由实际无监听/无进程和可重用绑定定位修正，证据 `sessions/linux/robot-deploy-port-recheck.json`。
+- 最新运行配置已通过真实Web保存手动模式、target20；Party技能开关开启并读回，账号范围保留，证据 `sessions/linux/web-new-build-manual-twenty/`、`web-new-build-party-skills/`。保留UID17000000/CID1在线供后续场景。维护run-services仍未准备，不宣称维护可用。Windows本轮robot二进制已构建在 `products/windows/robot-web-market-final-build/`，尚未切换Windows实际运行。
+- Linux首次全量源码9个市场用例失败已证实受同名真实拍卖进程影响，产品用basename识别并可能pkill所有同名服务；路径与PID修复后，真实OS子进程回归验证两个同名程序的识别、符号链接和定向停止，另一个保持存活，全量恢复通过。首轮失败 `sessions/linux/robot-web-feedback-source-tests/` 保留，未为测试通过停止真实基准服务；game2767仍在运行。
+- 战斗前置仍卡在客户端输入：真实客户端15136在城镇，鼠标关闭界面有效，独立聊天窗口可观测；SendInput按下/释放已由Windows状态确认，客户端未出现预期移动/聊天。证据 `sessions/client/keyboard-delivery-probe.json` 及对应图像；未推断为robot或native缺陷。Unicode输入实验未取得效果，未保留为工具能力。下一步改变输入定位方法，并穿插GM可恢复夹具与其他Web功能，不能重复同一按键猜测或把发出输入当成实战通过。
+- 当前24项工具自检在Windows/Linux均通过，99项清单校验通过。下一轮接续客户端输入及真实组队/战斗，补GM缺前置项；切换Windows时同步库存调整并复验入场及Web反馈。三个项目整体验收尚未完成，79个父项状态未提升。

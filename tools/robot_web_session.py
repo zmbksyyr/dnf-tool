@@ -33,12 +33,13 @@ def operation_success(operation, requested):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("status", "online", "logout", "manual-config"))
+    parser.add_argument("action", choices=("status", "online", "logout", "manual-config", "feedback", "party-config"))
     parser.add_argument("--workspace", required=True, type=Path)
     parser.add_argument("--observation-dir", required=True, type=Path)
     parser.add_argument("--count", type=int, default=5)
     parser.add_argument("--server-platform", choices=("windows", "linux"), default="windows")
     parser.add_argument("--target", type=int)
+    parser.add_argument("--party-skills", choices=("on", "off"))
     parser.add_argument("--synchronous", action="store_true", help="Use direct online API only to diagnose a completed failed Web action")
     args = parser.parse_args()
     profile = json.loads((args.workspace / "src/dnf-tool/acceptance-profile.json").read_text(encoding="utf-8"))
@@ -46,6 +47,8 @@ def main():
         parser.error("count must stay within the current manual Robot profile")
     if args.action == "manual-config" and (args.target is None or not 1 <= args.target <= profile["scheduler_target_count"]):
         parser.error("manual-config requires a target within the scheduler profile")
+    if args.action == "party-config" and args.party_skills is None:
+        parser.error("party-config requires --party-skills on or off")
     runtime = robot_runtime_session(args.workspace, args.server_platform)
     directory = args.observation_dir.resolve()
     directory.mkdir(parents=True, exist_ok=True)
@@ -68,7 +71,104 @@ def main():
             return browser.evaluate("api('operationStatus').then(resultOf)")
 
         facts["before"] = status()
-        if args.action == "manual-config":
+        if args.action == "party-config":
+            facts["party_before"] = browser.evaluate("fetch('/api/party-compat').then(r=>r.json())")
+            browser.evaluate("document.getElementById('partyCompatButton').click();true")
+            wait(browser, "!busy&&!!document.getElementById('partySkillEnabled')")
+            enabled = args.party_skills == "on"
+            browser.evaluate("document.getElementById('partySkillEnabled').checked=" + str(enabled).lower() + ";document.querySelector('#modalFoot button.primary').click();true")
+            wait(browser, "!busy")
+            facts["party_after"] = browser.evaluate("fetch('/api/party-compat').then(r=>r.json())")
+            before, after = facts["party_before"].get("result", {}), facts["party_after"].get("result", {})
+            facts["checks"]["party_enabled"] = (facts["party_after"].get("ok") is True and after.get("enabled") is True
+                                                and after.get("desired_enabled") is True and after.get("state") == "on")
+            facts["checks"]["skill_setting_saved"] = after.get("skill_enabled") is enabled
+            facts["checks"]["account_range_preserved"] = all(after.get(key) == before.get(key) for key in ("account_start", "account_end"))
+            facts["after"] = status()
+        elif args.action == "feedback":
+            facts["config_before"] = browser.evaluate("api('robotConfigGet').then(resultOf)")
+            config = facts["config_before"].get("config", {})
+            if facts["before"].get("running") != 0 or config.get("auto_actions") is not False:
+                raise ValueError("Feedback batch needs zero online Robots in manual mode")
+            client_state = args.workspace / "x/dnf-tool/sessions/client/state.json"
+            player_uid = int(json.loads(client_state.read_text(encoding="utf-8")).get("account", 0)) if client_state.exists() else 0
+            facts["scenarios"] = []
+
+            def action_feedback(label, submit, requested, failed, command="robotsOnlineAsync", action="Online"):
+                previous_id = max((row["id"] for row in operations()), default=0)
+                browser.evaluate("window.dnfToolToastEvents=[];window.dnfToolToastObserver?.disconnect();window.dnfToolToastObserver=new MutationObserver(()=>{const value=document.getElementById('toast').textContent;if(window.dnfToolToastEvents.at(-1)?.text!==value)window.dnfToolToastEvents.push({text:value,at_ms:performance.now(),busy})});window.dnfToolToastObserver.observe(document.getElementById('toast'),{childList:true,subtree:true,characterData:true});true")
+                submit()
+                wait(browser, "!busy")
+                scenario = {"name": label, "requested": requested, "expected_failed": failed,
+                            "submission_toast": browser.evaluate("document.getElementById('toast').textContent"),
+                            "page_released": browser.evaluate("!busy&&!document.querySelector('[onclick=\"openOnlineDialog()\"]').disabled")}
+                facts["scenarios"].append(scenario)
+                deadline = time.monotonic() + 90
+                operation = {}
+                while time.monotonic() < deadline:
+                    operation = operation_result(operations(), command, previous_id)
+                    if operation.get("state") in ("done", "failed"):
+                        break
+                    time.sleep(0.5)
+                scenario["operation"] = operation
+                expected = browser.evaluate("i18nFormat('result.failed',{action:i18nText(" + json.dumps(action) + "),error:" + json.dumps(operation.get("error", "")) + "})") if failed else browser.evaluate("i18nFormat('result.ok',{action:i18nText(" + json.dumps(action) + ")})")
+                wait(browser, "document.getElementById('toast').textContent===" + json.dumps(expected), timeout=8)
+                scenario["final_toast"] = browser.evaluate("document.getElementById('toast').textContent")
+                scenario["toast_events"] = browser.evaluate("window.dnfToolToastEvents")
+                scenario["after"] = status()
+                counts = {key: int(value) for key, value in re.findall(r"\b(requested|accepted|confirmed|failed)=(\d+)\b", operation.get("summary", ""))}
+                pending = browser.evaluate("i18nFormat('result.pending',{action:i18nText(" + json.dumps(action) + ")})")
+                scenario["checks"] = {
+                    "submitted_without_false_success": bool(scenario["toast_events"]) and scenario["toast_events"][0]["text"] == pending,
+                    "page_released": scenario["page_released"],
+                    "task_outcome": (operation_success(operation, requested) if not failed else
+                                     operation.get("state") == "failed" and bool(operation.get("error"))
+                                     and counts == {"requested": requested, "accepted": requested - failed,
+                                                    "confirmed": requested - failed, "failed": failed}),
+                    "final_feedback": scenario["final_toast"] == expected,
+                    "online_preserved": scenario["after"].get("running") == 1,
+                }
+                for key, value in scenario["checks"].items():
+                    facts["checks"][label + "." + key] = value
+                return scenario
+
+            def online_one():
+                browser.evaluate("toggleAll(false);openOnlineDialog();document.getElementById('onlineCount').value=1;document.querySelector('#modalFoot button.primary').click();true")
+
+            success = action_feedback("success", online_one, 1, 0)
+            online = [row for row in success["after"].get("robots", []) if row.get("online")]
+            if len(online) != 1 or online[0]["uid"] == player_uid:
+                raise ValueError("Expected one owned online Robot for negative feedback scenarios")
+            active_uid = online[0]["uid"]
+            wait(browser, "api('robotsStatus',{count:1000}).then(resultOf).then(s=>s.robots.some(row=>row.uid===" + str(active_uid) + "&&row.actor_state==='running'))")
+            browser.evaluate("refreshRobots().then(()=>true)")
+            offline_uid = next((row["uid"] for row in success["after"].get("robots", [])
+                                if row["uid"] != player_uid and not row.get("online") and not row.get("actor_attached")
+                                and 17000000 <= row["uid"] <= 17000999), None)
+            if offline_uid is None:
+                raise ValueError("No independent owned offline Robot fixture for negative feedback")
+            facts["targets"] = {"active": active_uid, "offline": offline_uid}
+
+            def leave_offline():
+                browser.evaluate("toggleAll(false);const row=[...document.querySelectorAll('#tbl tbody tr')].find(r=>r.children[1].textContent===" + json.dumps(str(offline_uid)) + ");if(!row)throw new Error('Robot row missing');row.querySelector('input').click();document.querySelector('[onclick=\"runAction(\\'robotsLeaveGuildAsync\\')\"]').click();true")
+
+            action_feedback("failure", leave_offline, 1, 1, "robotsLeaveGuildAsync", "Leave guild")
+            original_language = browser.evaluate("currentLanguage")
+            if original_language == "en":
+                def switch_language(language):
+                    browser.evaluate("window.dnfToolLanguageReload=true;toggleLanguage();true")
+                    wait(browser, "!window.dnfToolLanguageReload&&typeof currentLanguage!=='undefined'&&currentLanguage==="
+                         + json.dumps(language) + "&&!!document.getElementById('tbl')&&!busy")
+
+                switch_language("zh")
+                try:
+                    action_feedback("failure_zh", leave_offline, 1, 1, "robotsLeaveGuildAsync", "Leave guild")
+                finally:
+                    switch_language(original_language)
+            facts["scope"] = "Real Online success and offline Leave guild failure; partial-failure operation covered by source regression, mixed real batch still pending"
+            facts["after"] = status()
+            browser.evaluate("window.dnfToolToastObserver?.disconnect();toggleAll(false);true")
+        elif args.action == "manual-config":
             facts["config_before"] = browser.evaluate("api('robotConfigGet').then(resultOf)")
             browser.evaluate("openAutoDialog().then(()=>true)")
             browser.evaluate(f"document.getElementById('autoEnabled').checked=false;document.getElementById('autoTarget').value={args.target};true")

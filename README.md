@@ -92,6 +92,12 @@ Linux robot 通过 WSL 调用 `tools/linux_robot_session.py prepare|start|status
 
 ## 推进原则
 
+`linux_robot_session.py deploy --workspace /mnt/d/cache/dnf --build-dir <本轮Linux构建目录>` 仅更新已正常停止的独立副本。收据须对应当前干净Robot提交；完整备份旧程序、配置和会话身份（保留最近三份），创建全新分类配置，不自动迁移旧配置。`start`/`stop` 普通重启继续保留当前配置。运行中部署拒绝及真实停止、部署、启动已有实测；备份恢复仍需单独验收。
+
+`robot_web_session.py feedback`（同样传workspace、observation-dir及server-platform）要求手动模式且无在线假人，通过真实按钮完成上线1个成功、离线假人退会失败，核对提交提示、页面释放、最终任务结果和在线状态，并保留一个在线假人。`linux-web-feedback --profile windows` 是其主执行器批次；Windows是浏览器宿主，目标为Linux。实际混合部分失败尚未由此验收，后端回归单独覆盖其计数与失败状态。
+
+`robot_web_session.py party-config --party-skills on|off` 通过真实 Party 弹窗保存技能开关并读回兼容状态，保留账号范围；不代表组队或技能实战通过。`client_session.py --window chat` 可单独操作/观察所属客户端的外置聊天窗口，默认仍选主窗口。输入工具只证明尝试了操作，需根据真实客户端反馈判断；当前客户端的模拟按键未产生预期移动，诊断见问题记录ENV-007。
+
 先在真实场景中形成具体清单和工具，按批次逐步验收。已有单次脚本先审阅、提炼并参数化，再按需接入；不批量搬入历史产物。
 
 每批尽量同时或依次覆盖多个项目、多层或多个功能，复用环境。发现影响交付的真实缺陷后修复并回归相关批次；额外功能与无必要改造不自动纳入。Web 本身、Web 各功能与内核均须覆盖。native 兼容性以 Linux 表现为基准。

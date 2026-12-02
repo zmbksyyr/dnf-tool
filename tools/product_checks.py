@@ -167,6 +167,8 @@ def main():
             cache.mkdir(parents=True, exist_ok=True)
             env["GOCACHE"] = str(cache)
             if args.operation == "robot-build":
+                facts["source_commit"] = subprocess.check_output(["git", "-C", str(robot), "rev-parse", "HEAD"], text=True).strip()
+                facts["source_dirty"] = bool(subprocess.check_output(["git", "-C", str(robot), "status", "--porcelain"], text=True).strip())
                 binary = directory / ("robot.exe" if host == "windows" else "robot")
                 argv = [go, "build", "-p", "4", "-trimpath", "-o", str(binary), "./cmd/robot"]
             else:

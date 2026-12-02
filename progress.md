@@ -9,7 +9,7 @@
 - 复用：既有运行实例与工具链先只读核验，运行与构建使用本轮目录。旧日志不当作本轮通过结果。
 - 已注意：Linux 的 Git LFS/工作区标记与 Windows 有差异，需核对资源实际哈希后分类；不能直接当作资源损坏。
 - 用户明确目标：robot 走跑接敌、攻击衔接；简单自有 HP/MP 损耗恢复。当前导航发送位置更新的代码需要实际验证动作衔接，资源实现仍包含大量客户端投影与校验，需结合运行简化。
-- 已落盘：99 项清单（7 项环境/源码/构建检查、3 项真实界面冒烟、79 项具体产品方向、9 项 GM 具体回归子项、1 项 Linux Web 异步反馈回归）；10个注册观测工具、20个批次。79 项父级产品检查仍为待逐项验收，新增子项不能直接代表父项全部通过；初步覆盖仍需随着实际页面和操作核查补足。
+- 已落盘：104 项清单（7 项环境/源码/构建检查、3 项真实界面冒烟、79 项具体产品方向、14 项 GM 具体回归子项、1 项 Linux Web 异步反馈回归）；11个注册观测工具、21个批次。79 项父级产品检查仍为待逐项验收，新增子项不能直接代表父项全部通过；初步覆盖仍需随着实际页面和操作核查补足。
 - 当前来源盘点：native 62 个测试入口、GM 111 个既有用例、robot 16 条 HTTP 路由/53 条指令/41 个静态 DOM ID/12 个弹窗入口。证据 `x/dnf-tool/runs/20261202T131802-d89b5f3a/`。
 - 固定资源两端实际哈希符合基底。Windows robot 的 49 个包测试完成，两个集成检查跳过，未视作业务通过。证据 `x/dnf-tool/runs/20261202T131826-2b0cff16/`。
 - 完整三项目 Windows 包从当前源码构建成功，97.185 秒；收据 `x/dnf-tool/runs/20261202T131913-033a5e2e/`，包在 `x/dnf-tool/products/windows/packages/20261202T131913-033a5e2e/`。
@@ -51,3 +51,10 @@
 - Linux首次全量源码9个市场用例失败已证实受同名真实拍卖进程影响，产品用basename识别并可能pkill所有同名服务；路径与PID修复后，真实OS子进程回归验证两个同名程序的识别、符号链接和定向停止，另一个保持存活，全量恢复通过。首轮失败 `sessions/linux/robot-web-feedback-source-tests/` 保留，未为测试通过停止真实基准服务；game2767仍在运行。
 - 战斗前置仍卡在客户端输入：真实客户端15136在城镇，鼠标关闭界面有效，独立聊天窗口可观测；SendInput按下/释放已由Windows状态确认，客户端未出现预期移动/聊天。证据 `sessions/client/keyboard-delivery-probe.json` 及对应图像；未推断为robot或native缺陷。Unicode输入实验未取得效果，未保留为工具能力。下一步改变输入定位方法，并穿插GM可恢复夹具与其他Web功能，不能重复同一按键猜测或把发出输入当成实战通过。
 - 当前24项工具自检在Windows/Linux均通过，99项清单校验通过。下一轮接续客户端输入及真实组队/战斗，补GM缺前置项；切换Windows时同步库存调整并复验入场及Web反馈。三个项目整体验收尚未完成，79个父项状态未提升。
+- 桌面审阅稿更新为v5，核对当前版本与已完成Web修复，并明确当前阻塞时继续独立验收；本轮接续实测，未按计划文件自动重建环境。
+- GM此前10条跳过用例已在Linux真实服务端全部实跑：改名重名拒绝/回填正对照、邮件加载/失败保留/切页/队列满拒绝删除/在飞查询切角共8条，110.729秒，`sessions/linux/gm-fixture-mail-character/facts.json`；克隆与无主键复制2条，29.385秒，`sessions/linux/gm-clone-real-schema/facts.json`。原测试快照缺可选投递表和test_sooya，GM提交15f83eb改为实际表结构验收：原生APC表真实非派生主键样本不复制、user_items_work真实无主键样本复制，保留关键表、中文名、槽位同步及清理校验，不为用例造业务表。
+- 新增可复用`gm_data_fixture.py prepare|restore|run`，先保存收据，再预留旧用例需要的空编号及最小邮件；只允许所属独立数据库及离线最高角色，恢复核对源数据指纹、完整邮件字段和计数器，拒绝覆盖其他操作的新数据。首次临时表未限定schema报1046，发生在持久数据变更前，修正后实际准备/还原完成；`fixtures/gm/linux-mail-character-batch.json`为restored。保护测试3条通过。
+- `sessions/linux/gm-fixture-failed-selection/`实际故意选择不存在用例，批次失败、没有伪造case结果，finally仍成功还原；收据restored。这是工具失败收尾验证，不是产品失败。
+- 主执行器`runs/20261202T174306-a0d662e6/`已真实完整复跑新`linux-gm-data-regress`：10条既有用例全通过、0失败、0跳过，5个清单子项PASS，夹具实际还原。Windows仅GUI宿主；Windows服务端对照和父项其他路径仍待验。源角色charac_info/inventory/charac_view指纹与原值一致，charac_info自增45、postal自增1均恢复。
+- 客户端输入继续改方法定位：找到LocalLow的DNF_TW.cfg但无键位配置，数据库member_key_option为空；真实鼠标打开游戏菜单及键盘设置，选中键位输入框后模拟J仍未改变键位，GetGUIThreadInfo确认主窗口active/focus/foreground一致。证据`sessions/client/keyboard-settings-real.png`、`keybinding-input-probe.png`、`input-gui-focus.json`；尚不能定位为服务端/robot问题，战斗仍未验收。已用窗口X关闭键盘设置，没有点击默认或保存；专属GameSettings的keys是插件热键，不能误当游戏自身移动键位。
+- 最新27项工具自检已在Windows/Linux均通过，104项清单校验通过；本轮没有因10条子项通过而提升79个父项。下一批继续客户端输入和真实战斗前置，并补GM其余GUI/数据库生命周期等尚无覆盖的既有用例。

@@ -1,5 +1,70 @@
 [
   {
+    "id": "GM-LINUX-RENAME-REG-001", "project": ["dnf-gm"],
+    "title": "Linux 服务端上的真实改名拒绝、回填与成功对照",
+    "profiles": ["windows"], "mode": "automated",
+    "parent_cases": ["GM-RENAME-001", "GM-UI-001"],
+    "expected": "Windows GM 连接独立 Linux 数据库，两条真实 GUI 改名用例通过；临时角色、邮件和计数器完成还原。宿主平台不代表 Windows 服务端已验收",
+    "checks": [
+      {"tool":"linux-gm-data-regress","kind":"json_equals","pointer":"/runtime/platform","expected":"linux"},
+      {"tool":"linux-gm-data-regress","kind":"json_equals","pointer":"/fixture_restored","expected":true},
+      {"tool":"linux-gm-data-regress","kind":"json_equals","pointer":"/cases/char.rename_dup/status","expected":"pass"},
+      {"tool":"linux-gm-data-regress","kind":"json_equals","pointer":"/cases/char.rename_reject/status","expected":"pass"}
+    ]
+  },
+  {
+    "id": "GM-LINUX-CLONE-REG-001", "project": ["dnf-gm"],
+    "title": "Linux 实际表结构下克隆、槽位同步与主键策略",
+    "profiles": ["windows"], "mode": "automated",
+    "parent_cases": ["GM-CLONE-001"],
+    "expected": "真实克隆生成新角色及中文派生名，关键表与角色槽位一致，无主键真实样本复制，不透明主键真实样本不复制；可选表按实际存在情况记录，全部测试数据还原",
+    "checks": [
+      {"tool":"linux-gm-data-regress","kind":"json_equals","pointer":"/runtime/platform","expected":"linux"},
+      {"tool":"linux-gm-data-regress","kind":"json_equals","pointer":"/fixture_restored","expected":true},
+      {"tool":"linux-gm-data-regress","kind":"json_equals","pointer":"/cases/char.clone/status","expected":"pass"},
+      {"tool":"linux-gm-data-regress","kind":"json_equals","pointer":"/cases/char.clone_nopk/status","expected":"pass"}
+    ]
+  },
+  {
+    "id": "GM-LINUX-MAIL-LIST-REG-001", "project": ["dnf-gm"],
+    "title": "Linux 邮件列表加载、失败保留与查询期间切页",
+    "profiles": ["windows"], "mode": "automated",
+    "parent_cases": ["GM-MAIL-001", "GM-UI-001"],
+    "expected": "非空真实邮件列表匹配数据库；查询失败保留旧列表并可刷新恢复；查询期间切页不清空列表或崩溃，结束还原夹具",
+    "checks": [
+      {"tool":"linux-gm-data-regress","kind":"json_equals","pointer":"/runtime/platform","expected":"linux"},
+      {"tool":"linux-gm-data-regress","kind":"json_equals","pointer":"/fixture_restored","expected":true},
+      {"tool":"linux-gm-data-regress","kind":"json_equals","pointer":"/cases/mail.list_load/status","expected":"pass"},
+      {"tool":"linux-gm-data-regress","kind":"json_equals","pointer":"/cases/mail.list_fail_keeps/status","expected":"pass"},
+      {"tool":"linux-gm-data-regress","kind":"json_equals","pointer":"/cases/mail.list_switch/status","expected":"pass"}
+    ]
+  },
+  {
+    "id": "GM-LINUX-MAIL-QUEUE-REG-001", "project": ["dnf-gm"],
+    "title": "Linux 邮件删除在队列满时正确拒绝",
+    "profiles": ["windows"], "mode": "automated",
+    "parent_cases": ["GM-MAIL-001"],
+    "expected": "真实动作队列排满后确认删除，不清空列表、不提交删除、不改变邮件标记或货币；测试数据及编号还原",
+    "checks": [
+      {"tool":"linux-gm-data-regress","kind":"json_equals","pointer":"/runtime/platform","expected":"linux"},
+      {"tool":"linux-gm-data-regress","kind":"json_equals","pointer":"/fixture_restored","expected":true},
+      {"tool":"linux-gm-data-regress","kind":"json_equals","pointer":"/cases/mail.del_queue_full/status","expected":"pass"}
+    ]
+  },
+  {
+    "id": "GM-LINUX-MAIL-SWAP-REG-001", "project": ["dnf-gm"],
+    "title": "Linux 邮件查询未完成时切角色的归属隔离",
+    "profiles": ["windows"], "mode": "automated",
+    "parent_cases": ["GM-MAIL-001", "GM-UI-001"],
+    "expected": "数据库锁证实旧查询仍在飞时发起切角，旧邮件不挂到新角色，新角色重新拉取空列表，切回原角色恢复非空列表；结束还原临时角色及夹具",
+    "checks": [
+      {"tool":"linux-gm-data-regress","kind":"json_equals","pointer":"/runtime/platform","expected":"linux"},
+      {"tool":"linux-gm-data-regress","kind":"json_equals","pointer":"/fixture_restored","expected":true},
+      {"tool":"linux-gm-data-regress","kind":"json_equals","pointer":"/cases/mail.swap_inflight/status","expected":"pass"},
+      {"tool":"linux-gm-data-regress","kind":"json_equals","pointer":"/cases/mail.swap_guard/status","expected":"pass"}
+    ]
+  },
+  {
     "id": "GM-WRITE-REG-001", "project": ["dnf-gm"],
     "title": "离线金币失焦写入与写入失败后的回填",
     "profiles": ["windows"], "mode": "automated",

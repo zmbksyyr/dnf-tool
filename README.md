@@ -2,7 +2,7 @@
 
 逐步积累三个 DNF 项目的验收清单、工具和批次，供日后快速整体验收。Python 3.10+，初版仅依赖标准库。
 
-当前已实现只读环境检查与执行框架；产品功能均为待细化、待接入项。环境检查通过不代表产品验收通过，当前清单也不是完整功能清单。
+当前已接入环境/来源盘点、资源身份、robot 源码测试与完整 Windows 构建；产品运行功能逐项接入中。环境检查、源码测试和构建通过均不代表产品功能验收通过。
 
 ## 使用
 
@@ -12,6 +12,10 @@
 python -B run.py list
 python -B run.py validate
 python -B run.py run --batch environment --jobs 2
+python -B run.py run --batch discovery --profile windows
+python -B run.py run --batch source-baseline --jobs 2
+python -B run.py run --batch build --profile windows
+python -B run.py run --batch windows-ui-smoke --profile windows
 python -B run.py run --batch full
 python -B run.py run --case ENV-NATIVE-001
 ```
@@ -29,6 +33,14 @@ python -B run.py run --case ENV-NATIVE-001
 - `cases`：稳定编号、所属项目、层次、平台、通过条件、检查及 Linux 基准对照字段。盘点现有功能时逐步增加具体项；`planned` 不会自动通过。
 - `tools`：可复用观测或操作命令，使用参数数组。标准输出可以提供 JSON 事实，错误和诊断写标准错误。环境相关参数由执行器传入。
 - `batches`：选择共用环境的一组验收项。执行器按需选择工具；同一工具每个平台每轮只执行一次，其结果可以支持多项验收。
+
+具体产品功能在 `coverage.json`，由 `case_files` 合并加载并统一校验。运行保存展开后的完整清单与来源哈希，不依赖外部清单才能查看本轮结果。`issues.json` 关联真实问题及复验；`acceptance-profile.json` 固定本轮规模和时限，`progress.md` 记录当前推进位置。
+
+本机路径放在仓库外 `x/dnf-tool/environment.json`；Windows 构建使用 `native_local` 指向已核验的 LLVM/Zydis 缓存，也可传 `DNF_NATIVE_LOCAL`。原有产品构建入口仍各自负责构建，适配器保留子命令原始输出与收据。Go 检查仅代表源码层次，跳过的集成项单独列出。
+
+Windows 真实会话供多个批次复用：`tools/windows_session.py prepare --workspace <工作区> --source <只读来源实例> --package <本轮构建包>`，随后以相同 `--workspace` 调用 `start`、`status`、`stop`。所有命令前加 `python -B`。准备一次独立数据副本，后续批次复用；停止通过所属控制器正常退出并恢复此前实例选择。`repair-fixture` 仅用于停止状态下修补早期工具准备的副本。
+
+`windows-ui-smoke` 要求上述会话已启动且 game 已初始化。它使用实际 Edge 浏览器与 GM 窗口，记录所属实例及二进制哈希，不创建整套新环境。此批次目前仅接入 Windows 目标，Linux 目标尚未完成实际会话适配。Web 私有密码使用 `DNF_TOOL_WEB_PASSWORD`，不要写入清单或命令参数。GM 截图为方便保留的真实证据；不强制其他项目截图。
 
 新增自动验收项示例（工具 `inventory` 已存在）：
 
@@ -48,7 +60,7 @@ python -B run.py run --case ENV-NATIVE-001
 
 检查支持 `json_equals`（JSON pointer）、`stdout_contains` 和 `returncode`。普通事实检查要求命令正常退出；需要验证失败操作时，显式检查预期退出码。`compare` 声明需要按同一 JSON pointer 比较的 Linux、Windows 事实；应选择稳定且有实际含义的字段，避免把路径、时间戳等直接比较。
 
-命令可使用 `{python}`、`{workspace}`、`{tool_root}`。`stage` 数字小的先执行；同阶段只有显式 `parallel_safe: true` 的工具才参与 `--jobs` 并行，其余顺序执行。改变状态的准备、操作和读回放在适当阶段，避免读到过早状态。
+命令可使用 `{python}`、`{workspace}`、`{tool_root}`、`{platform}`、`{observation_dir}`，最后一项是本轮本工具的独立输出目录。`stage` 数字小的先执行；同阶段只有显式 `parallel_safe: true` 的工具才参与 `--jobs` 并行，其余顺序执行。改变状态的准备、操作和读回放在适当阶段，避免读到过早状态。
 
 同一观测方法需要在操作前后各执行一次时，定义两个调用编号与阶段，复用同一脚本；结果只在同一次调用的验收项之间共享，避免把操作前的快照用于操作后的判定。
 

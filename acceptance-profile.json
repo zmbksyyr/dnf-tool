@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "platform_order": ["windows", "linux"],
+  "shared_fixed_ports": true,
+  "interactive_clients": 1,
+  "manual_robot_count": 5,
+  "scheduler_target_count": 20,
+  "scheduler_observation_seconds": 120,
+  "continuous_observation_seconds": 600,
+  "combat_observation_seconds": 180,
+  "startup_timeout_seconds": 180,
+  "shutdown_timeout_seconds": 120,
+  "restart_cycles": 2,
+  "comparison": "same ELF/PVF, comparable configuration and initial data; Linux is the native compatibility baseline",
+  "scope": "Initial bounded functional acceptance. Increase only to diagnose a demonstrated failure or with a recorded scope reason; this does not assert a capacity limit."
+}

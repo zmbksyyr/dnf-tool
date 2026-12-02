@@ -1,0 +1,6 @@
+[
+  {"id":"ISSUE-001","project":["dnf-robot"],"cases":["ROBOT-MOVE-001"],"status":"investigating","kind":"user-reported-defect","summary":"主动接敌位移表现为漂移，需实际复现并核对走跑动作与位置包衔接","evidence":"用户反馈；当前 party_dungeon_navigation.go 的发送路径已定位，尚未形成新运行结论"},
+  {"id":"ISSUE-002","project":["dnf-robot"],"cases":["ROBOT-RESOURCE-001"],"status":"confirmed-contract-mismatch","kind":"required-product-change","summary":"资源逻辑仍含大量客户端投影，现有测试禁止自动 HP/MP 恢复，与用户简单损耗恢复目标冲突","evidence":"internal/protocol/dnf/party_resource_simulation_test.go:TestObservedResourcesAreAuthoritativeAndNoSyntheticRecovery；实际行为仍待本轮运行"},
+  {"id":"ENV-001","project":["dnf-native"],"cases":["NATIVE-RESOURCES-001"],"status":"content-verified","kind":"environment-difference","summary":"WSL Git 将两个 LFS ZIP 标为修改，但两端实际大小、SHA-256 均符合固定基底","evidence":"x/dnf-tool/runs/20261202T131826-2b0cff16/result.json"},
+  {"id":"ENV-002","project":["dnf-robot"],"cases":["ROBOT-SOURCE-001"],"status":"resolved-and-retested","kind":"environment-toolchain","summary":"Linux 改用 /usr/local/go/bin/go，并在 ext4 创建权限测试临时文件；49 个包源码测试通过，2 个集成检查跳过","evidence":"x/dnf-tool/runs/20261202T132716-87faaff0/result.json"}
+]

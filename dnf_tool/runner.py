@@ -46,6 +46,16 @@ def pointer(document, path):
 
 def load_catalog(path):
     catalog = json.loads(path.read_text(encoding="utf-8-sig"))
+    source_files = catalog.pop("case_files", [])
+    if not isinstance(source_files, list) or any(not isinstance(name, str) for name in source_files):
+        raise ValueError("case_files 必须为文件名数组")
+    for name in source_files:
+        data = (path.parent / name).read_bytes()
+        additional = json.loads(data.decode("utf-8-sig"))
+        if not isinstance(additional, list):
+            raise ValueError(f"{name}: 必须为验收项数组")
+        catalog.setdefault("cases", []).extend(additional)
+        catalog.setdefault("catalog_sources", {})[name] = hashlib.sha256(data).hexdigest()
     if catalog.get("version") != 1:
         raise ValueError("不支持的清单版本")
     for section in ("profiles", "tools", "batches"):
@@ -131,7 +141,7 @@ def linux_path(path):
     raise ValueError(f"无法推导 WSL 路径: {path}")
 
 
-def command_for(tool, profile, workspace, distro, linux_workspace=None):
+def command_for(tool, profile, workspace, distro, linux_workspace=None, observation_dir=None):
     host = "windows" if os.name == "nt" else "linux"
     remote = host == "windows" and profile["os"] == "linux"
     if profile["os"] != host and not remote:
@@ -140,7 +150,10 @@ def command_for(tool, profile, workspace, distro, linux_workspace=None):
         "python": "python3" if remote else sys.executable,
         "tool_root": linux_path(ROOT) if remote else str(ROOT),
         "workspace": (linux_workspace or linux_path(workspace)) if remote else str(workspace),
+        "platform": profile["os"],
     }
+    if observation_dir is not None:
+        variables["observation_dir"] = linux_path(observation_dir) if remote else str(observation_dir)
 
     def expand(value):
         for key, replacement in variables.items():
@@ -184,7 +197,7 @@ def execute_tool(name, tool, profile_name, profile, workspace, run_dir, distro, 
     stdout_path.touch()
     stderr_path.touch()
     try:
-        command = command_for(tool, profile, workspace, distro, linux_workspace)
+        command = command_for(tool, profile, workspace, distro, linux_workspace, directory)
         if command is None:
             result.update(status="UNAVAILABLE", reason="当前宿主不支持此平台执行")
         else:

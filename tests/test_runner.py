@@ -143,6 +143,32 @@ class RunnerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             select_cases(self.catalog, "all", ["UNKNOWN"])
 
+    def test_observation_directory_is_passed_without_shell_and_keeps_output_external(self):
+        self.catalog["tools"]["probe"]["argv"] = [
+            sys.executable, "-c", "import json,pathlib,sys; p=pathlib.Path(sys.argv[1]); "
+            "(p/'extra.json').write_text('{}'); print(json.dumps({'ready':p.is_dir()}))", "{observation_dir}"]
+        code, directory, _ = self.execute()
+        self.assertEqual(code, 0)
+        self.assertTrue((directory / HOST / "probe" / "extra.json").is_file())
+
+    def test_case_files_are_expanded_validated_and_snapshot_is_self_contained(self):
+        extra = self.case("EXTRA-001")
+        catalog = copy.deepcopy(self.catalog)
+        catalog["case_files"] = ["extra.json"]
+        path = self.workspace / "catalog.json"
+        path.write_text(json.dumps(catalog), encoding="utf-8")
+        (self.workspace / "extra.json").write_text(json.dumps([extra]), encoding="utf-8")
+        loaded = load_catalog(path)
+        self.assertEqual(len(loaded["cases"]), 3)
+        self.assertNotIn("case_files", loaded)
+        self.assertIn("extra.json", loaded["catalog_sources"])
+        snapshot = self.workspace / "snapshot.json"
+        snapshot.write_text(json.dumps(loaded), encoding="utf-8")
+        self.assertEqual(load_catalog(snapshot)["cases"], loaded["cases"])
+        (self.workspace / "extra.json").write_text(json.dumps([self.case("CASE-001")]), encoding="utf-8")
+        with self.assertRaises(ValueError):
+            load_catalog(path)
+
 
 if __name__ == "__main__":
     unittest.main()

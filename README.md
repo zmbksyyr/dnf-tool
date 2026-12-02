@@ -19,7 +19,9 @@ python -B run.py run --batch windows-ui-smoke --profile windows
 python -B run.py run --batch gm-functional-regress --profile windows
 python -B run.py run --batch linux-gm-data-regress --profile windows
 python -B run.py run --batch linux-gm-ui-regress --profile windows
+python -B run.py run --batch linux-gm-management-regress --profile windows
 python -B run.py run --batch linux-web-smoke --profile windows
+python -B run.py run --batch linux-web-feedback --profile windows
 python -B run.py run --batch full
 python -B run.py run --case ENV-NATIVE-001
 ```
@@ -55,6 +57,8 @@ Windows 真实会话供多个批次复用：`tools/windows_session.py prepare --
 夹具也可单独调用 `tools/gm_data_fixture.py prepare|restore --workspace <工作区> --record <新收据或原收据> --server-platform linux`，prepare 另外显式传 `--charac-no 44 --reserve-through 9919`。`run` 另传 `--observation-dir` 和一个或多个 `--case-prefix`，完成准备、真实回归及还原。复用现有 Python 依赖，不更改产品数据库 schema。克隆回归在可选投递表缺失时使用原生 APC 表的非派生主键样本，实际无主键表仍有非空复制断言；可选 test_sooya 不存在时记录不适用，不创建该表。
 
 `linux-gm-ui-regress` 共用17条真实GUI/数据库用例，按8个子项核对布局、Tab顺序、日志、数据库口令控件、单实例、装备等级写入边界、三页非空列表与12轮连接。日志上限用明确标记的文件输入样本验证真实页面只显示最近5000行，样本结束清理，不能当作业务运行日志证据。缺少错误物品样本的模态循环仍单独待验，不因本批通过而宣称全部界面完成。
+
+`linux-gm-management-regress` 共用7条真实GUI/数据用例，按5个子项验证五类物品浏览和关键词筛选、职业/等级写入拒绝及回填、中文文本邮件发送及重拉、封停页清单与查询失败恢复。用例核对测试触发器清理、原字段/计数器不变、测试邮件删除后整表指纹；清单保留每项的准确覆盖范围，不代表附件领取、实际封停/解封或各父项全部通过。
 
 GM可单独构建并验收：`product_checks.py gm-regress --gm-build-dir <构建目录>`，或在外部 `environment.json` 设置 `gm_build`。独立目录须含原构建入口生成的 `build-receipt.json`，实际二进制哈希、干净源码提交必须匹配，结果另存实际GM身份；既有整包身份仅表示配套资源来源。这样不必为GM的小修反复重建或改写旧整包。构建仍使用产品已有 `dnf-native/tools/build_gm.py --output <新目录>`，构建产物放工作区外部x目录。
 
@@ -104,7 +108,9 @@ Linux robot 通过 WSL 调用 `tools/linux_robot_session.py prepare|start|status
 
 `linux_robot_session.py deploy --workspace /mnt/d/cache/dnf --build-dir <本轮Linux构建目录>` 仅更新已正常停止的独立副本。收据须对应当前干净Robot提交；完整备份旧程序、配置和会话身份（保留最近三份），创建全新分类配置，不自动迁移旧配置。`start`/`stop` 普通重启继续保留当前配置。运行中部署拒绝及真实停止、部署、启动已有实测；备份恢复仍需单独验收。
 
-`robot_web_session.py feedback`（同样传workspace、observation-dir及server-platform）要求手动模式且无在线假人，通过真实按钮完成上线1个成功、离线假人退会失败，核对提交提示、页面释放、最终任务结果和在线状态，并保留一个在线假人。`linux-web-feedback --profile windows` 是其主执行器批次；Windows是浏览器宿主，目标为Linux。实际混合部分失败尚未由此验收，后端回归单独覆盖其计数与失败状态。
+`robot_web_session.py feedback`（同样传workspace、observation-dir及server-platform）要求手动模式且无在线假人，通过真实按钮完成上线1个成功、离线假人退会失败、同次下线1成功1失败，核对提交提示、页面释放、本轮完整任务计数、最终反馈及实际状态。混合场景临时将独立离线测试账号的login_status设为1，真实下线确认因此失败；这明确是可恢复的残留标记夹具，不是真实在线会话。`robot_login_fixture.py`核实所属数据库、排除真人、先写收据，只修改此字段，结束自动还原且拒绝覆盖其他字段的变化。正常结束无在线假人。中断留下的prepared/applied收据可用`python -B tools/robot_login_fixture.py --workspace <工作区> --record <原login-status-fixture.json> --server-platform linux`显式还原。该场景需要既有Python依赖中的pymysql及GM连接配置，不输出口令。
+
+`linux-web-feedback --profile windows`是上述主执行器批次，已在Linux目标实跑通过；Windows是浏览器宿主，Windows服务端和其他Web业务仍需分别验收。
 
 `robot_web_session.py party-config --party-skills on|off` 通过真实 Party 弹窗保存技能开关并读回兼容状态。默认保留账号范围，也可显式传 `--account-start <包含起点> --account-end <不包含终点>`，拒绝纳入会话中真人账号。`online --uid <已有假人UID>` 可重复指定少量目标，走真实选中行按钮，核对本轮任务计数及实际上线身份；选中行直接提交，未选中时才出现数量弹窗。上述操作不代表组队或技能实战通过。
 

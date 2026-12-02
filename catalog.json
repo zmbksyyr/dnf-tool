@@ -9,6 +9,11 @@
     }
   },
   "tools": {
+    "linux-gm-management-regress": {
+      "argv": ["{python}", "-B", "{tool_root}/tools/product_checks.py", "gm-regress", "--workspace", "{workspace}", "--observation-dir", "{observation_dir}", "--server-platform", "linux", "--case-prefix", "mail.send_text", "--case-prefix", "ban.chars_", "--case-prefix", "char.job_reject", "--case-prefix", "char.lev_reject", "--case-prefix", "item.browse_open", "--case-prefix", "item.browse_filter", "--collect"],
+      "timeout": 900,
+      "parallel_safe": false
+    },
     "linux-gm-ui-regress": {
       "argv": ["{python}", "-B", "{tool_root}/tools/product_checks.py", "gm-regress", "--workspace", "{workspace}", "--observation-dir", "{observation_dir}", "--server-platform", "linux", "--case-prefix", "ui.align_pvf", "--case-prefix", "ui.geom_", "--case-prefix", "ui.left_", "--case-prefix", "ui.top_", "--case-prefix", "ui.tab_", "--case-prefix", "ui.log_", "--case-prefix", "ui.pwd", "--case-prefix", "ui.single_instance", "--case-prefix", "db.conn_stress", "--case-prefix", "db.lists_", "--case-prefix", "db.unlock_equip", "--collect"],
       "timeout": 900,
@@ -121,8 +126,12 @@
       "cases": ["GM-LINUX-RENAME-REG-001", "GM-LINUX-CLONE-REG-001", "GM-LINUX-MAIL-LIST-REG-001", "GM-LINUX-MAIL-QUEUE-REG-001", "GM-LINUX-MAIL-SWAP-REG-001"]
     },
     "linux-web-feedback": {
-      "description": "手动模式且无在线假人时，通过真实页面验证上线成功与离线退会失败；保留一个在线假人供后续场景复用",
+      "description": "手动模式且无在线假人时，真实页面验证成功、失败和混合下线；残留在线标记夹具结束还原，无在线假人保留",
       "cases": ["ROBOT-WEB-ASYNC-REG-001"]
+    },
+    "linux-gm-management-regress": {
+      "description": "共用真实GM与Linux服务端验证7条物品浏览、角色拒绝回填、文本邮件与封停清单用例；每项独立判断",
+      "cases": ["GM-LINUX-BROWSE-REG-001", "GM-LINUX-JOB-REJECT-REG-001", "GM-LINUX-LEVEL-REJECT-REG-001", "GM-LINUX-MAIL-SEND-REG-001", "GM-LINUX-BAN-LIST-REG-001"]
     },
     "linux-web-smoke": {
       "description": "Windows真实浏览器连接所属Linux robot；复用实际服务端和客户端，不代表业务功能全通过",
@@ -308,11 +317,11 @@
     {
       "id": "ROBOT-WEB-ASYNC-REG-001",
       "project": ["dnf-robot"],
-      "title": "Linux Web 异步提交、最终成功和真实失败反馈",
+      "title": "Linux Web 异步提交、成功、失败及混合部分失败反馈",
       "profiles": ["windows"],
       "mode": "automated",
       "parent_cases": ["ROBOT-WEB-001", "ROBOT-ONLINE-001"],
-      "expected": "前置为所属Linux robot手动模式、无在线假人；真实页面上线1个成功，离线假人退会失败；提交显示处理中、页面释放、最终反馈匹配本轮任务及实际状态。仅覆盖这两条场景，真实混合部分失败及Windows目标仍待验收",
+      "expected": "前置为所属Linux robot手动模式、无在线假人；真实页面上线成功、离线退会失败；可恢复的残留在线标记夹具使同次下线1成功1失败。提交显示处理中、页面释放、本轮任务完整计数及最终提示正确，实际状态读回且夹具还原。其他页面业务及Windows目标仍待验收",
       "checks": [
         {"tool": "linux-web-feedback", "kind": "json_equals", "pointer": "/passed", "expected": true}
       ]

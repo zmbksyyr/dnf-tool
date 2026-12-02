@@ -1,9 +1,12 @@
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-from robot_web_session import operation_result, operation_success
+from robot_web_session import operation_outcome, operation_result, operation_success
+from gm_data_fixture import fingerprint
+from robot_login_fixture import restore_guard, stale_login
 
 
 class WebOperationTests(unittest.TestCase):
@@ -17,6 +20,36 @@ class WebOperationTests(unittest.TestCase):
         operations = [{"id": 4, "type": "robotsLogoutAsync"}, {"id": 3, "type": "robotsOnlineAsync"}]
         self.assertEqual(operation_result(operations, "robotsOnlineAsync", 3), {})
         self.assertEqual(operation_result(operations, "robotsLogoutAsync", 3), operations[0])
+
+    def test_mixed_result_requires_complete_counts_and_failed_terminal_state(self):
+        mixed = {"state": "failed", "error": "one target was not confirmed",
+                 "summary": "requested=2 accepted=1 confirmed=1 failed=1"}
+        self.assertTrue(operation_outcome(mixed, 2, 1))
+        for changed in ({"state": "done"}, {"state": "running"}, {"error": ""},
+                        {"summary": "requested=2 accepted=1 confirmed=0 failed=1"},
+                        {"summary": "requested=2 accepted=0 confirmed=0 failed=2"},
+                        {"summary": "requested=2 accepted=1 failed=1"},
+                        {"summary": mixed["summary"] + " failed=1"}):
+            with self.subTest(changed=changed):
+                self.assertFalse(operation_outcome({**mixed, **changed}, 2, 1))
+
+    def test_stale_login_restore_rejects_unrelated_row_changes(self):
+        record = {"status": "applied", "before": 0, "applied": 1,
+                  "other_fields_sha256": fingerprint({"m_id": 17000001, "charac_no": 2})}
+        restore_guard(record, {"m_id": 17000001, "charac_no": 2, "login_status": 1})
+        for row in (None, {"m_id": 17000001, "charac_no": 3, "login_status": 1},
+                    {"m_id": 17000001, "charac_no": 2, "login_status": 2}):
+            with self.subTest(row=row), self.assertRaises(ValueError):
+                restore_guard(record, row)
+
+    def test_existing_receipt_is_not_applied_or_restored_implicitly(self):
+        path = Mock()
+        path.exists.return_value = True
+        with patch("robot_login_fixture.change") as mutation:
+            with self.assertRaises(ValueError):
+                with stale_login(None, None, path, 17000001, {}):
+                    self.fail("An existing receipt cannot start another fixture")
+            mutation.assert_not_called()
 
 
 if __name__ == "__main__":

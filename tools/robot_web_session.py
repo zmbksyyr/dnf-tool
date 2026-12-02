@@ -25,10 +25,18 @@ def operation_result(operations, name, after_id):
     return next((row for row in operations if row.get("id", 0) > after_id and row.get("type") == name), {})
 
 
+def operation_outcome(operation, requested, failed=0):
+    fields = re.findall(r"\b(requested|accepted|confirmed|failed)=(\d+)\b", operation.get("summary", ""))
+    counts = {key: int(value) for key, value in fields}
+    return (requested > 0 and 0 <= failed <= requested and len(fields) == 4
+            and operation.get("state") == ("failed" if failed else "done")
+            and bool(operation.get("error")) is bool(failed)
+            and counts == {"requested": requested, "accepted": requested - failed,
+                           "confirmed": requested - failed, "failed": failed})
+
+
 def operation_success(operation, requested):
-    counts = {key: int(value) for key, value in re.findall(r"\b(requested|accepted|confirmed|failed)=(\d+)\b", operation.get("summary", ""))}
-    return (operation.get("state") == "done" and not operation.get("error")
-            and counts == {"requested": requested, "accepted": requested, "confirmed": requested, "failed": 0})
+    return operation_outcome(operation, requested)
 
 
 def open_robot_page(browser, url):
@@ -120,7 +128,7 @@ def main():
             player_uid = int(json.loads(client_state.read_text(encoding="utf-8")).get("account", 0)) if client_state.exists() else 0
             facts["scenarios"] = []
 
-            def action_feedback(label, submit, requested, failed, command="robotsOnlineAsync", action="Online"):
+            def action_feedback(label, submit, requested, failed, command="robotsOnlineAsync", action="Online", expected_running=1):
                 previous_id = max((row["id"] for row in operations()), default=0)
                 browser.evaluate("window.dnfToolToastEvents=[];window.dnfToolToastObserver?.disconnect();window.dnfToolToastObserver=new MutationObserver(()=>{const value=document.getElementById('toast').textContent;if(window.dnfToolToastEvents.at(-1)?.text!==value)window.dnfToolToastEvents.push({text:value,at_ms:performance.now(),busy})});window.dnfToolToastObserver.observe(document.getElementById('toast'),{childList:true,subtree:true,characterData:true});true")
                 submit()
@@ -142,17 +150,13 @@ def main():
                 scenario["final_toast"] = browser.evaluate("document.getElementById('toast').textContent")
                 scenario["toast_events"] = browser.evaluate("window.dnfToolToastEvents")
                 scenario["after"] = status()
-                counts = {key: int(value) for key, value in re.findall(r"\b(requested|accepted|confirmed|failed)=(\d+)\b", operation.get("summary", ""))}
                 pending = browser.evaluate("i18nFormat('result.pending',{action:i18nText(" + json.dumps(action) + ")})")
                 scenario["checks"] = {
                     "submitted_without_false_success": bool(scenario["toast_events"]) and scenario["toast_events"][0]["text"] == pending,
                     "page_released": scenario["page_released"],
-                    "task_outcome": (operation_success(operation, requested) if not failed else
-                                     operation.get("state") == "failed" and bool(operation.get("error"))
-                                     and counts == {"requested": requested, "accepted": requested - failed,
-                                                    "confirmed": requested - failed, "failed": failed}),
+                    "task_outcome": operation_outcome(operation, requested, failed),
                     "final_feedback": scenario["final_toast"] == expected,
-                    "online_preserved": scenario["after"].get("running") == 1,
+                    "expected_online_count": scenario["after"].get("running") == expected_running,
                 }
                 for key, value in scenario["checks"].items():
                     facts["checks"][label + "." + key] = value
@@ -175,8 +179,12 @@ def main():
                 raise ValueError("No independent owned offline Robot fixture for negative feedback")
             facts["targets"] = {"active": active_uid, "offline": offline_uid}
 
+            def selected_action(uids, command):
+                browser.evaluate("refreshRobots().then(()=>true)")
+                browser.evaluate("toggleAll(false);" + json.dumps(uids) + ".forEach(uid=>{const row=[...document.querySelectorAll('#tbl tbody tr')].find(r=>r.children[1].textContent===String(uid));if(!row)throw new Error('Robot row missing');row.querySelector('input').click()});document.querySelector('[onclick=\"runAction(\\'" + command + "\\')\"]').click();true")
+
             def leave_offline():
-                browser.evaluate("toggleAll(false);const row=[...document.querySelectorAll('#tbl tbody tr')].find(r=>r.children[1].textContent===" + json.dumps(str(offline_uid)) + ");if(!row)throw new Error('Robot row missing');row.querySelector('input').click();document.querySelector('[onclick=\"runAction(\\'robotsLeaveGuildAsync\\')\"]').click();true")
+                selected_action([offline_uid], "robotsLeaveGuildAsync")
 
             action_feedback("failure", leave_offline, 1, 1, "robotsLeaveGuildAsync", "Leave guild")
             original_language = browser.evaluate("currentLanguage")
@@ -191,7 +199,18 @@ def main():
                     action_feedback("failure_zh", leave_offline, 1, 1, "robotsLeaveGuildAsync", "Leave guild")
                 finally:
                     switch_language(original_language)
-            facts["scope"] = "Real Online success and offline Leave guild failure; partial-failure operation covered by source regression, mixed real batch still pending"
+            from robot_login_fixture import stale_login
+            fixture_path = directory / "login-status-fixture.json"
+            facts["mixed_fixture"] = str(fixture_path)
+            with stale_login(args.workspace, runtime, fixture_path, offline_uid, status()):
+                mixed = action_feedback("mixed_failure", lambda: selected_action([active_uid, offline_uid], "robotsLogoutAsync"),
+                                        2, 1, "robotsLogoutAsync", "Logout", expected_running=0)
+                targets_after = {row["uid"]: row.get("online") for row in mixed["after"].get("robots", [])
+                                 if row["uid"] in (active_uid, offline_uid)}
+                facts["checks"]["mixed_targets_offline"] = (set(targets_after) == {active_uid, offline_uid}
+                                                            and all(value is False for value in targets_after.values()))
+            facts["checks"]["mixed_fixture_restored"] = json.loads(fixture_path.read_text(encoding="utf-8"))["status"] == "restored"
+            facts["scope"] = "Real Online success, offline Leave guild failure and mixed Logout success/failure using a restored stale-login database fixture; no online Robots retained"
             facts["after"] = status()
             browser.evaluate("window.dnfToolToastObserver?.disconnect();toggleAll(false);true")
         elif args.action == "manual-config":

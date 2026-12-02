@@ -1,5 +1,57 @@
 [
   {
+    "id": "GM-LINUX-BROWSE-REG-001", "project": ["dnf-gm"],
+    "title": "Linux会话中五类物品浏览与关键词筛选",
+    "profiles": ["windows"], "mode": "automated", "parent_cases": ["GM-PVF-001", "GM-UI-001"],
+    "expected": "真实GUI逐个打开材料、消耗品、装备、宠物、时装浏览窗，非空虚拟列表行数匹配计数；材料/装备/时装关键词筛选与清空正确。未覆盖取码、发放和客户端实际效果",
+    "checks": [
+      {"tool":"linux-gm-management-regress","kind":"json_equals","pointer":"/runtime/platform","expected":"linux"},
+      {"tool":"linux-gm-management-regress","kind":"json_equals","pointer":"/cases/item.browse_open/status","expected":"pass"},
+      {"tool":"linux-gm-management-regress","kind":"json_equals","pointer":"/cases/item.browse_filter/status","expected":"pass"}
+    ]
+  },
+  {
+    "id": "GM-LINUX-JOB-REJECT-REG-001", "project": ["dnf-gm"],
+    "title": "Linux职业写入被拒后下拉与角色卡回填",
+    "profiles": ["windows"], "mode": "automated", "parent_cases": ["GM-JOB-001", "GM-UI-001"],
+    "expected": "最小触发器拒绝真实GUI职业写入，下拉及角色卡退回数据库真值；职业觉醒等原字段不变，触发器删除、行数和自增计数器恢复原状",
+    "checks": [
+      {"tool":"linux-gm-management-regress","kind":"json_equals","pointer":"/runtime/platform","expected":"linux"},
+      {"tool":"linux-gm-management-regress","kind":"json_equals","pointer":"/cases/char.job_reject/status","expected":"pass"}
+    ]
+  },
+  {
+    "id": "GM-LINUX-LEVEL-REJECT-REG-001", "project": ["dnf-gm"],
+    "title": "Linux等级拒绝后保持数据且允许同值重试",
+    "profiles": ["windows"], "mode": "automated", "parent_cases": ["GM-LEVEL-001", "GM-UI-001"],
+    "expected": "两次真实GUI提交同一被拒等级都产生写入失败反馈，数据库原值不变；结束删除测试触发器并核对原字段、行数和计数器",
+    "checks": [
+      {"tool":"linux-gm-management-regress","kind":"json_equals","pointer":"/runtime/platform","expected":"linux"},
+      {"tool":"linux-gm-management-regress","kind":"json_equals","pointer":"/cases/char.lev_reject/status","expected":"pass"}
+    ]
+  },
+  {
+    "id": "GM-LINUX-MAIL-SEND-REG-001", "project": ["dnf-gm"],
+    "title": "Linux纯文本邮件真实发送与列表重新加载",
+    "profiles": ["windows"], "mode": "automated", "parent_cases": ["GM-MAIL-001"],
+    "expected": "通过真实邮件页发送中文文本，新增letter行按原ELF约定解码正确，发送后重新加载列表；删除本轮邮件并核对整表指纹。不代表附件发放或客户端领取通过",
+    "checks": [
+      {"tool":"linux-gm-management-regress","kind":"json_equals","pointer":"/runtime/platform","expected":"linux"},
+      {"tool":"linux-gm-management-regress","kind":"json_equals","pointer":"/cases/mail.send_text/status","expected":"pass"}
+    ]
+  },
+  {
+    "id": "GM-LINUX-BAN-LIST-REG-001", "project": ["dnf-gm"],
+    "title": "Linux封停页角色清单加载、查询失败保留与恢复",
+    "profiles": ["windows"], "mode": "automated", "parent_cases": ["GM-BAN-001", "GM-UI-001"],
+    "expected": "真实页面列表与下拉匹配数据库角色数；查询失败不清空既有列表和下拉、不显示全服0角色，反馈失败，释放锁后恢复。未覆盖实际封停/解封与登录效果",
+    "checks": [
+      {"tool":"linux-gm-management-regress","kind":"json_equals","pointer":"/runtime/platform","expected":"linux"},
+      {"tool":"linux-gm-management-regress","kind":"json_equals","pointer":"/cases/ban.chars_load/status","expected":"pass"},
+      {"tool":"linux-gm-management-regress","kind":"json_equals","pointer":"/cases/ban.chars_fail_keeps/status","expected":"pass"}
+    ]
+  },
+  {
     "id": "GM-LINUX-UI-LAYOUT-REG-001", "project": ["dnf-gm"],
     "title": "GM 现有布局、控件边界、分栏与文字容纳",
     "profiles": ["windows"], "mode": "automated", "parent_cases": ["GM-UI-001"],

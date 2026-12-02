@@ -2,7 +2,7 @@
 
 目标依据：桌面《DNF三项目验收与优化推进计划-审阅稿.md》，用户已授权按计划执行。
 
-- 当前阶段：接续桌面v8计划；新版robot已实际完成两房普通攻击/换房/正常回城，清房向左跟随观察到步行动画及到位停止，完整接敌自然度、MP实战、Windows对照及三项目全面覆盖仍待完成。首次加载退出保留未关闭。以下保留历次事实，旧PID和阶段描述不表示当前现场。
+- 当前阶段：接续桌面v8计划；新版robot已在job7和现有SkillBot两个场景分别完成两房战斗/换房/回城，清房步行跟随与停止有实测，简单HP/MP损耗恢复已有真实日志及报文。完整接敌自然度、资源其他边界、Windows对照及三项目全面覆盖仍待完成，间歇加载退出原因保持未关闭。以下保留历次事实，旧PID和阶段描述不表示当前现场。
 - 环境：Windows 10 19044 x64，约 32 GiB 内存；WSL dnf-linux 作为 Linux 原 ELF 基准。
 - 拓扑：GM 是 Windows GUI，分别连接 Windows/Linux 服务端；两套服务使用相同固定端口，按平台顺序运行。每套内部合并功能和观察。
 - native 的 Windows 产品运行不依赖 WSL；WSL 仅用于 Linux 对照，不替代 Windows 宿主。
@@ -73,3 +73,6 @@
 - 清房连续实测12帧中robot向左步行腿部姿态有变化，后续帧停在队长身边；同期relay抓包1233包、kernel drop0，29条非零速度移动、1条零速度停止。观察索引`walking-fix-observation.json`、报文摘要`walking-fix-live-follow-relay.motion-summary.json`。这只支持该场景的清房步行跟随/停止，完整接敌攻击衔接、多方向/跑动及Windows对照仍未通过。
 - 提炼独立辅助工具`client_observe.py`：可选择只读采样或短时方向移动，记录实际所属窗口、时间、服务端身份及逐帧收据；真实换房战斗20帧采样完成，`walking-fix-second-room-sequence/receipt.json`。画面记录攻击结果、清房后门开放和恢复站姿；completed只表示采样完整，不自动断言自然度。新增network布局和保留字节/无变化拒绝保护回归，31项工具自检Windows/Linux通过，112项/12工具/22批次清单校验通过，证据`sessions/walking-fixture-tool-checks/`。
 - 本轮新版再次实测HP1480→1436并有界恢复，map8中1480→1421后1435→1449→1463→1477→1480；原始日志摘录与源hash见`walking-fix-real-resource-log.json`。MP仍未消耗，已只读确认现有PVF可用job8技能目录38项，数据库已有SkillBot UID17000060/CID41/job8/Lv20可作为后续候选，不需为MP另造业务。下一批切换已有技能夹具补MP及接敌观察，同时接续独立GM/Web未覆盖项；79父项保持待全面验收。
+- 已进一步复用现有SkillBot补MP：Party范围通过真实页面切为[17000060,17000061)，专属数据库离线位置与创建范围有先写收据的最小夹具。首次准备比较varchar位置与整数产生工具失败，原prepared收据保留后按数值核实续跑，没有覆盖原恢复点。真实定向上线与好友ASCII输入/菜单邀请均成功，内核2个已学候选。首次进图客户端10352同历史异常退出；新客户端13176配置未变，成功完成两房，未循环猜改服务端。
+- SkillBot实际windstrike扣6MP(1406→1400)、watercannon扣1MP，随后恢复至1406；HP1417多次损耗及有界恢复。第二房同期抓包1644包、kernel drop0，USE_SKILL序号77为1400，SET_MP序号78为1400、79为1406，与真实日志一致。证据`skillbot-resource-observation.json`、`skillbot-real-resource-log-final.json`、`skillbot-active-combat-relay.resource-summary.json`及pcap，连续24帧有攻击和清房后回站姿；这只证明对应存活活动场景，未扩成资源父项全部通过。
+- SkillBot已菜单正常回城并新帧读回、真实Web定向下线；离线位置实际恢复到原[3,0,1100,300]、创建范围恢复，`fixtures/network/skillbot-location.json`为restored；Party范围也由真实页面恢复为[17000024,17000026)，`skillbot-party-range-restored/web-action-result.json`通过。当前Linux game21356、robot29548继续运行，客户端13176在城镇、无在线假人；未因观测超时重启。下一批补真实Web混合部分失败、独立GM未覆盖项及资源必要边界，再准备Windows同条件对照。

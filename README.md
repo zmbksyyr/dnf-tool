@@ -24,6 +24,7 @@ python -B run.py run --batch linux-input-market-regress --profile windows
 python -B run.py run --batch linux-gm-grant-resource-regress --jobs 2
 python -B run.py run --batch linux-gm-grant-mail-regress --profile windows
 python -B run.py run --batch robot-resource-boundaries --jobs 2
+python -B run.py run --batch linux-scheduler-cycle --profile windows
 python -B run.py run --batch linux-gm-input-queue-quest-regress --profile windows
 python -B run.py run --batch linux-market-status --profile windows
 python -B run.py run --batch native-independent-regress --profile windows
@@ -77,6 +78,10 @@ Windows 真实会话供多个批次复用：`tools/windows_session.py prepare --
 `linux-gm-grant-resource-regress` 合并4个GM真实GUI/数据子项和1个robot源码/UDP子项，各自判定。GM验证发放期间切角色仍锁定原目标、特殊物品拒绝直接入包、多件时装/宠物拆邮件与普通物品数量、后续附件失败整批回滚；独立核对两个离线目标的源数据、四张完整表内容和计数器、触发器均恢复。工具只读保存前后快照，恢复由既有产品用例负责；恢复不一致时拒绝通过，不自动覆盖数据。GM在Windows运行，目标服务端为Linux，不代表客户端领取或在线发放。单独复验可选`linux-gm-grant-mail-regress`。
 
 `robot-resource-boundaries` 在Windows/Linux运行15条明确选定的既有测试，覆盖MP不足退普通攻击与恢复施法、免费技能、简单扣费、无效资源、恢复上限/暂停、同步失败重试、可靠重传不重扣、受击门控和换房保留资源。涉及生产状态函数与真实UDP回环，不能替代客户端/真实服务端的资源边界实战；缺项、包终态缺失及任何skip/fail均不能通过。
+
+`linux-scheduler-cycle` 从无会话手动模式开始，通过真实Auto按钮和表单执行20个既有假人的补足、120秒观察、降到10、回补20和停止排空；规模取当前profile，最大20。共用Web、内核actor状态、逐UID数据库登录读回和持久化配置。保留正常自动摆摊：只有明确busy/store/executing的角色可在离线写入/重新登录期间暂时缺少一侧确认，每个UID必须在实际fill策略时限内恢复，全部转换及来源间差异留在samples.jsonl；其他掉线和超时不能通过。它不代表容量、创建、市场交易或重启保持已通过。
+
+该工具先记录恢复点，暂时移除真人账号的Dummylist候选行，保留角色/账号及其他源数据；正常结束停止调度并排空，独立核对磁盘配置字段恢复、真人各角色源数据未变和候选原行恢复。动态自适应参数与磁盘持久化设置分别记录。若工具被中断，先核实原执行句柄终态，再通过既有Web入口正常停止并还原配置，确认无会话后可执行`python -B tools/robot_scheduler_cycle.py --workspace <工作区> --observation-dir <原cycle目录> --restore-candidate`。此入口只验证并恢复原候选行，拒绝覆盖已变化的源数据/候选/配置；恢复通过不会把原失败批次变成通过。私有原行与配置仅存外部证据目录。
 
 `robot_web_session.py market-status --workspace <工作区> --observation-dir <新证据目录> --server-platform linux` 真实点击Market，核对弹窗、仪表盘与API，并通过`linux_market_observe.py`独立读取专属Linux副本的/proc完整程序路径、PID及端口。仅端口监听、同名其他进程或缺少某个服务均不能通过；不保存市场配置、不启停服务或执行交易。此入口目前仅适配Linux目标，不能代表市场全部业务或Windows对照通过。
 

@@ -2,6 +2,11 @@
 
 目标依据：桌面《DNF三项目验收与优化推进计划-审阅稿.md》，用户已授权按计划执行。
 
+- 当前阶段：按v13继续完成真实Linux调度循环并沉淀批次，三项目整体交付仍未完成。下一批接续native未覆盖的GUI/协调维护、GM实际生效和robot市场/社交业务，继续补双端对照及最终恢复，不用已通过子项替代79个产品父项收口。
+- 调度固定批次`runs/20261202T233056-ea0d14d4/`终态PASS1/FAIL0/PENDING0，187.325秒：真实Auto表单补足20，121.864秒/60次观察，降至10、回补20、关闭后0，Web/内核actor/逐UID数据库登录读回一致。5次明确摆摊转换各约2.04秒恢复，实际fill策略限45秒，无未说明的掉线或超时；本轮累计store_success从5到10、store_failed/online_failed仍0，仅作对应操作观察，不提升市场交易父项。真实图`windows/linux-scheduler-cycle/cycle/stable-web.png`显示20/20及5个摊位(3普通/2分解)。
+- 正常排空后actors/leased/connecting/running均0，数据库无候选在线。真人UID17000015的两个角色源指纹未变，候选原行恢复且43条UID/CID归属与开测前一致；磁盘robot_config.ini前后SHA完全一致。显式`--restore-candidate`入口在已恢复状态再次核对通过，保持原批次结论；它只在无会话及持久化配置已恢复时操作保存的候选行，不覆盖后来变化。独立Web/status读回`sessions/linux/scheduler-cycle-final-readback/`通过；game21356、robot8233保持原PID，robot ready，没有因观察超时重启。
+- 调度初轮`sessions/linux/scheduler-cycle-first/`只读前置错误地限制真人仅一角色，实际两角色，未修改数据；改为保护全部现有角色。v2在有意离线写入的busy/store/executing阶段按瞬时20误判，且把自适应有效参数当作持久化配置比较；v3已记录4次约2秒的恢复，但在两个摆摊角色处采到数据库与内核不同协议阶段的UID集合差异。源码`store/workflow.go:prepareAutoSession`明确先离线写入再完整重登，`scheduler/config.go`明确base/effective分离；最终工具逐UID限定已说明的store转换并要求有界恢复、最终双侧确认，其他掉线/超时仍失败，磁盘配置独立核对。所有原失败保留，v2/v3均正常排空并恢复真人候选，未记作产品修复。
+- 新`linux-scheduler-cycle`工具/批次和具体子项已接入，真实Linux目标、Windows Web驱动；不代表容量、创建、重启保持或Windows服务端验收完成。43项工具自检Windows/Linux均通过，清单131项/21工具/34批次校验通过，diff检查通过；三产品工作树干净且未改。此前GM发放/资源工具已本地提交e426c4f，无远端推送。
 - 最新接续：桌面审阅稿v13已落盘并保留v12。按计划核对GM发放/邮件合并失败：`runs/20261202T230311-4549b292/`在任何产品用例运行前即因适配器要求不存在目录、执行器却预建输出目录而退出2；属于工具接入错误，原失败保留。改用新的`grant/`子目录，并补齐标准输出的完整逐项事实供执行器判定，没有修改产品或降低标准。
 - 修正后固定合并批次`runs/20261202T231134-06e8b96c/`实际完成：PASS5/FAIL0/PENDING0，67.805秒。GM四条真实GUI/数据用例全pass、0skip：直接/邮件阻塞切角色仍给原目标；时装/宠物/宠物装备直接入包拒绝；2件时装+3件宠物拆5封、7普通物品1封；后续宠物附件拒绝时整批回滚。两离线目标44/43源数据、postal/letter/user_items/creature_items全表指纹/数量/列/计数器及触发器前后完全一致，`grant/facts.json`的collection_complete和fixture_restored均true。覆盖不含客户端领取、在线发放和Windows服务端。
 - 同一批次robot资源15条选定源码/真实UDP回环测试Windows/Linux均完整通过，无skip：MP不足/恢复施法、免费技能、简化扣费、无效/未知资源、封顶/暂停、同步失败重试、可靠重传不重扣、受击门控、换房保留。仅关闭源码/UDP子项，不把live状态边界或ROBOT-RESOURCE父项提升为通过。40项工具自检Windows/Linux均通过，130项/20工具/33批次清单校验通过；三产品未改，下一批继续真实调度及Web/内核效果，复用当前Linux服务端。

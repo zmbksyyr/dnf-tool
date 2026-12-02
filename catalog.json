@@ -9,6 +9,12 @@
     }
   },
   "tools": {
+    "linux-scheduler-cycle": {
+      "description": "真实Web调度补足/有界摆摊转换观察/降载/回补/排空，独立核对数据库登录与持久化配置及真人候选恢复",
+      "argv": ["{python}", "-B", "{tool_root}/tools/robot_scheduler_cycle.py", "--workspace", "{workspace}", "--observation-dir", "{observation_dir}/cycle"],
+      "timeout": 1200,
+      "parallel_safe": false
+    },
     "robot-resource-boundaries": {
       "description": "选定15条资源源码/真实UDP回环检查，拒绝缺项和skip；不代表客户端边界实战",
       "argv": ["{python}", "-B", "{tool_root}/tools/product_checks.py", "robot-resource-test", "--workspace", "{workspace}", "--observation-dir", "{observation_dir}"],
@@ -161,6 +167,10 @@
     }
   },
   "batches": {
+    "linux-scheduler-cycle": {
+      "description": "Windows真实Web驱动Linux现有20个假人，保留正常自动行为；变更共享会话，独占执行",
+      "cases": ["ROBOT-LINUX-SCHEDULE-CYCLE-REG-001"]
+    },
     "linux-gm-grant-resource-regress": {
       "description": "复用现有Linux服务端，GM发放/特殊邮件恢复检查与双端robot资源源码/UDP检查；各层次分别判定",
       "cases": ["GM-LINUX-GRANT-TARGET-REG-001", "GM-LINUX-SPECIAL-DIRECT-REG-001", "GM-LINUX-SPECIAL-MAIL-REG-001", "GM-LINUX-SPECIAL-ROLLBACK-REG-001", "ROBOT-RESOURCE-BOUNDARY-SOURCE-REG-001"]
@@ -392,6 +402,14 @@
     }
   },
   "cases": [
+    {
+      "id": "ROBOT-LINUX-SCHEDULE-CYCLE-REG-001", "project": ["dnf-robot"],
+      "title": "Linux真实Web自动调度补足、降载、回补与排空",
+      "profiles": ["windows"], "mode": "automated", "layers": ["web", "kernel", "database"],
+      "parent_cases": ["ROBOT-SCHEDULE-001", "ROBOT-WEB-002", "ROBOT-MONITOR-001"],
+      "expected": "从无会话手动模式开始，用既有角色达到20并观察120秒；仅明确busy/store/executing的摆摊离线/重登可暂缺一侧确认，每UID须在实际fill策略时限内恢复；未说明的掉线、超时及未解释的读回差异拒绝通过。真实Web降为10、回补20，再关闭并实际排空，页面/内核/数据库相符；持久化配置和真人候选行/源数据恢复。不代表创建、容量、市场业务或Windows目标全通过",
+      "checks": [{"tool":"linux-scheduler-cycle","kind":"json_equals","pointer":"/passed","expected":true},{"tool":"linux-scheduler-cycle","kind":"json_equals","pointer":"/fixture_restored","expected":true}]
+    },
     {
       "id": "ROBOT-RESOURCE-BOUNDARY-SOURCE-REG-001", "project": ["dnf-robot"],
       "title": "简单资源必要边界的源码及真实UDP回环",

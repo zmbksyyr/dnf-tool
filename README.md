@@ -23,6 +23,7 @@ python -B run.py run --batch linux-gm-management-regress --profile windows
 python -B run.py run --batch linux-input-market-regress --profile windows
 python -B run.py run --batch linux-gm-input-queue-quest-regress --profile windows
 python -B run.py run --batch linux-market-status --profile windows
+python -B run.py run --batch native-independent-regress --profile windows
 python -B run.py run --batch linux-web-smoke --profile windows
 python -B run.py run --batch linux-web-feedback --profile windows
 python -B run.py run --batch full
@@ -44,6 +45,10 @@ python -B run.py run --case ENV-NATIVE-001
 - `batches`：选择共用环境的一组验收项。执行器按需选择工具；同一工具每个平台每轮只执行一次，其结果可以支持多项验收。
 
 具体产品功能在 `coverage.json`，由 `case_files` 合并加载并统一校验。运行保存展开后的完整清单与来源哈希，不依赖外部清单才能查看本轮结果。`issues.json` 关联真实问题及复验；`acceptance-profile.json` 固定本轮规模和时限，`progress.md` 记录当前推进位置。
+
+`native-independent-regress` 共用已停止的 Windows 专属实例，依次运行真实元数据 GUI 交互和独立数据副本的离线备份/还原/失败保全/恢复检查；不启动游戏服务，不占用 Linux 固定端口。两个子批次为 `native-gui-regress`、`native-database-regress`。外部 `environment.json` 的 `native_probe_package` 选择已构建整包；适配器核对当前干净 native 源码、构建收据、实际二进制及源数据库未被运行实例占用。父项其他 GUI、服务互斥和协调维护仍需另验。
+
+也可直接调用 `python -B tools/native_probe.py gui|database --workspace <工作区> --observation-dir <新的x/dnf-tool目录> --package <整包>`。证据保留既有 native 探针原始收据与真实截图；所有必要检查、实际产物、正常收尾及原数据未变必须一致，部分收据不能通过。数据库恢复窗口使用明确构造的真实磁盘状态，不宣称断电或跨实例恢复已通过。
 
 本机路径放在仓库外 `x/dnf-tool/environment.json`；Windows 构建使用 `native_local` 指向已核验的 LLVM/Zydis 缓存，也可传 `DNF_NATIVE_LOCAL`。原有产品构建入口仍各自负责构建，适配器保留子命令原始输出与收据。Go 检查仅代表源码层次，跳过的集成项单独列出。
 

@@ -1,0 +1,22 @@
+[
+  {
+    "id": "NATIVE-GUI-METADATA-REG-001",
+    "project": ["dnf-native"],
+    "title": "native 真实提示/选择/缩放/键盘/菜单及元数据实例记忆",
+    "profiles": ["windows"],
+    "mode": "automated",
+    "parent_cases": ["NATIVE-GUI-001", "NATIVE-INSTANCE-001"],
+    "expected": "12类真实检查全部完成：所有卡片提示与空白区域、连续选择无蓝底或日志重载、焦点提示、40轮缩放、Robot接管禁用、异步检查完成后Esc关闭、真实菜单/检查日志、切换与重开记忆及元数据不变。不得由部分收据通过；不代表完整服务互斥或其他GUI功能通过",
+    "checks": [{"tool":"native-gui-regress","kind":"json_equals","pointer":"/passed","expected":true}]
+  },
+  {
+    "id": "NATIVE-DATABASE-RECOVERY-REG-001",
+    "project": ["dnf-native"],
+    "title": "native 深层路径备份还原、失败保全、自动回滚及三种恢复窗口",
+    "profiles": ["windows"],
+    "mode": "automated",
+    "parent_cases": ["NATIVE-DATABASE-001"],
+    "expected": "在真实数据库独立副本上：运行拒绝、完整备份、损坏拒绝、失败SQL保全、字节/中文/emoji及账号/例程/事件/触发器还原、深层MAX_PATH跨越、冷快照保留、激活失败自动回滚、三种rename窗口恢复及真实wrapper退出时所属server退出；原数据不变且无异常清理。恢复窗口为明确构造的磁盘夹具，不宣称断电、跨实例或GUI协调维护通过",
+    "checks": [{"tool":"native-database-regress","kind":"json_equals","pointer":"/passed","expected":true}]
+  }
+]

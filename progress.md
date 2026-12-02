@@ -2,7 +2,13 @@
 
 目标依据：桌面《DNF三项目验收与优化推进计划-审阅稿.md》，用户已授权按计划执行。
 
-- 当前阶段：接续桌面v10计划；Linux共用输入/队列/任务与市场批次5个具体子项通过，GM8条真实用例全pass、0skip；robot市场相对路径误判已修复并部署，页面/内核与原有两服务PID吻合。继续补native实际界面交互，以及完整接敌、资源必要边界、Windows对照和三项目剩余覆盖；间歇加载退出原因仍未关闭。以下保留历次事实，旧PID和阶段描述不表示当前现场。
+- 当前阶段：按桌面v11计划穿插完成native独立GUI与离线数据库维护，新整包的合并主批次2子项PASS；发现并修复内部还原路径超过MAX_PATH的真实产品问题。下一批接回robot完整接敌/攻击衔接、简单资源必要边界及其他Web/管理项；Windows服务端同条件对照、协调维护与三项目整体交付仍未完成。以下保留历次事实，旧PID和阶段描述不表示当前现场。
+- 本轮主批次：`runs/20261202T215955-d3ae9154/`，新`native-independent-regress`共用已停止Windows测试实例，在Linux继续运行时依次验GUI元数据与独立数据库副本，PASS2/FAIL0/PENDING0，179.927秒。GUI12类真实检查全过；数据库检查含深层路径、备份/还原字节、文本保真、失败SQL保全、自动回滚、三种恢复窗口及wrapper所属server退出，源数据未变且无异常清理。父项仍不提升为全通过。
+- Native已提交`d250c53`：冷数据复制使用扩展路径，Maintenance复用现有短路径解析以适配官方MySQL；旧272字符CopyFileW失败和同文件扩展路径成功有直接证据。第一次修复后又发现官方MySQL深层表文件失败，补短路径后完整还原已过；Python夹具复制旧快照也有长路径问题，已修正且原失败保留。`ISSUE-009`记录真实范围，GUI协调维护、跨实例及断电场景未据此通过。
+- 通过既有`build_all.py`重新构建三产品整包：`products/windows/packages/native-maintenance-final-20261203/`，31.585秒；GUI SHA`7530bd54bc50703492286a3c5673f6d992e4924b745df2d4a9fa888966dbd847`，MySQL helper SHA`39431792dc2ba2ee06d697197649ceefb1c40fc4749550bdf1c977e66015d2a1`。外部`native_probe_package`仅选择新包供独立验收；运行会话未伪称已经切换到新Windows包。
+- GUI先前遮挡与焦点前置已按事实修正：Robot有意禁用301；功能窗异步CLIENT_CHECK可禁用父窗而子按钮仍报告enabled，等待实际标签检查完成后再验Esc。新整包12类提示/选择/缩放/焦点/接管/Esc/菜单/实例记忆全过；`ENV-010`保留原始失败、WCT与最小诊断，不冒称修复native提示或焦点产品缺陷。
+- 专属客户端13176正常WM_CLOSE超45秒仍活，复核挂起窗、exe身份及0.5秒CPU增量0.5秒后保存180171字节真实minidump，仅结束原句柄对应客户端，确认退出；会话记录terminated。`ENV-011`及`sessions/client/native-stage-{normal-close,hung-recovery}/`保留事实；未记成正常退出，也未因超时直接重启服务。Linux game21356/auction2748/point2750实测保持原PID，证据`sessions/windows/native-independent-linux-still-running/`。
+- Dnf-tool新增`native_probe.py`复用产品现有检查，2个具体子项、2注册工具及3批次，现124项/17工具/29批次；37项自检Windows与Linux均通过，Linux原始结果在`sessions/native-probe-tool-checks/linux/`。判定拒绝部分收据、错产物、缺恢复窗口、深层路径未覆盖、原数据改变和异常清理；未改执行器核心。以后可单独调用GUI/数据库批次或合并批次，不必重新整理脚本。
 - 本轮合并主批次：`runs/20261202T211322-f521b5c8/`，5子项PASS、0FAIL、0PENDING；其中GM8条真实GUI/数据用例全pass、0skip、126.019秒，队列49件实际匹配，任务槽已恢复。新批次`linux-input-market-regress`可一次连续复跑GM与Robot，另有两个单独批次。
 - GM当前`8cd9337`，产品改动`2e017eb`将金币/复活币输入上限与原游戏signed存档及已有提交范围对齐；当前独立产物`products/windows/gm-signed-input-focus-build/`，SHA`c27c0ff80148cc2dc332fe7efff5bc9d97b935fcee7adfa7860ef6f640b0ee78`。繁体PVF浏览夹具、状态栏定时显示、光标位置和真实前台输入队列的回归方法已纠正；中间工具/前置失败保留，不归为额外产品缺陷。仅对应离线输入/队列/任务通过，在线与Windows目标仍待。
 - Robot当前`de7e000`：发现入口统一把相对服务程序按其工作目录解析；旧真实Market失败、真实OS相对路径回归失败、双端源码及构建通过。所属Robot正常停止后完整备份到`/root/dnf-tool/robot-runtime/deploy-backups/20261202T211230730792Z`，全新配置部署并就绪；新主PID8233，game21356、auction2748、point2750保持原进程。主批次页面/API的ready和绝对路径/PID/端口与独立/proc读回一致，真实交易尚待。随后真实Web设手动target20、Party技能on和排除真人的[17000024,17000026)，证据`sessions/linux/market-fix-{manual,party}-config/`，无在线假人。

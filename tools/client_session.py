@@ -216,8 +216,11 @@ def main():
             gui.user.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
             rect = wintypes.RECT()
             gui.user.GetWindowRect(window, ctypes.byref(rect))
-            gui.user.ShowWindow(window, 9)
-            gui.user.SetForegroundWindow(window)
+            if gui.user.IsIconic(window):
+                gui.user.ShowWindow(window, 9)
+            gui.user.GetForegroundWindow.restype = wintypes.HWND
+            if gui.user.GetForegroundWindow() != window:
+                gui.user.SetForegroundWindow(window)
             time.sleep(0.15)
             if args.action in ("key", "type"):
                 gui.user.GetForegroundWindow.restype = wintypes.HWND

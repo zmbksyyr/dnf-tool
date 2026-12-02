@@ -20,11 +20,14 @@ def main():
     parser.add_argument("--samples", type=int, default=12)
     parser.add_argument("--interval", type=float, default=0.2)
     parser.add_argument("--key", type=lambda value: int(value, 0), help="Optional arrow virtual key; omitted for observation only")
+    parser.add_argument("--trigger-key", type=lambda value: int(value, 0), help="Tap Space after the first frame to observe dungeon entry and its first actions")
     args = parser.parse_args()
     if not 2 <= args.samples <= 32 or not 0.05 <= args.interval <= 1 or args.samples * args.interval > 20:
         parser.error("Use 2..32 samples, 0.05..1 second interval, and at most 20 seconds")
     if args.key is not None and (args.key not in (0x25, 0x26, 0x27, 0x28) or args.samples * args.interval > 4):
         parser.error("Optional movement requires an arrow key and at most four seconds of scheduled sampling")
+    if args.trigger_key is not None and (args.trigger_key != 0x20 or args.key is not None):
+        parser.error("Entry trigger accepts Space only and cannot be combined with held movement")
     root = args.workspace.resolve()
     folder = args.observation_dir.resolve()
     if not folder.is_relative_to(root / "x/dnf-tool"):
@@ -43,14 +46,20 @@ def main():
     pid, hwnd = windows[0]
     gui.user.GetForegroundWindow.restype = wintypes.HWND
     gui.user.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
-    gui.user.ShowWindow(hwnd, 9)
-    gui.user.SetForegroundWindow(hwnd)
+    was_minimized = bool(gui.user.IsIconic(hwnd))
+    foreground_before = int(gui.user.GetForegroundWindow() or 0)
+    if was_minimized:
+        gui.user.ShowWindow(hwnd, 9)
+    if gui.user.GetForegroundWindow() != hwnd:
+        gui.user.SetForegroundWindow(hwnd)
     time.sleep(0.2)
     if gui.user.GetForegroundWindow() != hwnd:
         raise RuntimeError("Owned client did not receive focus")
     folder.mkdir(parents=True, exist_ok=False)
     facts = {"started_at": datetime.now(timezone.utc).isoformat(), "runtime": runtime,
-             "client_pid": pid, "hwnd": hwnd, "key": args.key, "samples": [], "completed": False,
+             "client_pid": pid, "hwnd": hwnd, "key": args.key, "trigger_key": args.trigger_key,
+             "was_minimized": was_minimized, "foreground_before": foreground_before,
+             "samples": [], "completed": False,
              "scope": "Real frame capture only; movement quality and business outcomes require separate observation"}
     started = time.monotonic()
     pressed = False
@@ -69,6 +78,13 @@ def main():
                 raise RuntimeError("Owned client exited or lost focus during capture")
             frame.save(folder / filename)
             facts["samples"].append({"elapsed_seconds": time.monotonic() - started, "image": filename})
+            if index == 0 and args.trigger_key is not None:
+                keyboard(gui, args.trigger_key)
+                try:
+                    time.sleep(0.08)
+                finally:
+                    keyboard(gui, args.trigger_key, True)
+                facts["triggered_at"] = datetime.now(timezone.utc).isoformat()
             if pressed and time.monotonic() - started >= 5:
                 raise RuntimeError("Movement sampling exceeded the five-second input bound")
             time.sleep(args.interval)

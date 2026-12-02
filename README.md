@@ -24,6 +24,7 @@ python -B run.py run --batch linux-input-market-regress --profile windows
 python -B run.py run --batch linux-gm-input-queue-quest-regress --profile windows
 python -B run.py run --batch linux-market-status --profile windows
 python -B run.py run --batch native-independent-regress --profile windows
+python -B run.py run --batch linux-party-debug-cycle --profile windows
 python -B run.py run --batch linux-web-smoke --profile windows
 python -B run.py run --batch linux-web-feedback --profile windows
 python -B run.py run --batch full
@@ -128,7 +129,9 @@ Linux robot 通过 WSL 调用 `tools/linux_robot_session.py prepare|start|status
 
 `client_session.py --window chat` 可单独操作/观察所属客户端的外置聊天窗口，默认选主窗口；`click --button left|right` 记录实际按钮。现有工具已完成真实移动、好友菜单邀请、进图及换房；Enter会打开聊天，进图使用界面指定的Space。工具发出输入仍需按当前界面核实效果，早期输入失效的通用恢复根因未证明，见ENV-007；新版移动复验遇到的加载退出另记ENV-009。
 
-`client_observe.py --workspace <工作区> --server-platform linux|windows --observation-dir <新的x/dnf-tool目录>` 保存所属客户端的少量连续真实帧和时间/版本收据，默认12帧、间隔0.2秒；`--samples`和`--interval`调整观察窗口。可选`--key 0x25|0x26|0x27|0x28`在短时采样中按住方向键，结束或失败释放；省略即只观察。已在真实换房战斗中完成20帧采样。completed只表示采样完成，动作自然度和业务结果须另据真实画面判定；目前为独立辅助入口，尚未接入主批次自动判定。
+`client_observe.py --workspace <工作区> --server-platform linux|windows --observation-dir <新的x/dnf-tool目录>` 保存所属客户端的连续真实帧和时间/版本收据，默认12帧、间隔0.2秒；`--samples`和`--interval`调整观察窗口。可选`--key 0x25|0x26|0x27|0x28`在短时采样中按住方向键，结束或失败释放；省略即只观察。选图界面可用`--trigger-key 0x20`，先保存首帧再轻按Space并立即采样，不能与持走同时使用；已实测捕获加载、首次接敌和攻击。观察及输入辅助仅在窗口最小化时restore，记录原前台/最小化状态，避免重复发恢复消息；尚未证明旧选图返回现象由此导致。completed只表示采样完成，自然度和业务须另据真实画面判定，不由主执行器自动通过。当前地图可能随机变化，出口按当前画面核实；浏览器和客户端操作依次执行。
+
+`linux-party-debug-cycle` 或 `robot_web_session.py party-debug-cycle --workspace <工作区> --server-platform linux --observation-dir <新证据目录>` 验证Diagnostics真实Start、capturing按钮、Stop & Analyze、完整空报告及ready按钮。要求无在线假人且无活动采集；既有报告先保存。工具拒绝旧采集结果、缺字段、截断报告、掉事件或非USER停止，不自动下线角色。只覆盖空采集生命周期，战斗报告、时间/内存保护及其他Party功能另验。具体实战步骤维护在`coverage.json`的移动、资源和战斗项中，原始结果由`progress.md`引用。
 
 跨宿主组队时，`linux_robot_session.py prepare|deploy --connect-address <可达IPv4>` 指定新的连接地址，默认选择现有Linux非回环IPv4；已准备副本用`network`动作，仅允许所属Robot停止后完整备份主配置再修改，普通start/stop保留配置。服务端发布地址由`linux_client_network.py apply|restore --workspace <WSL工作区> --record <x/dnf-tool内收据>`管理，apply另需`--address`；要求所属game已停止，只改三处STUN和一处relay，完整私有备份及前后哈希留在外部，拒绝覆盖后来发生变化的配置。运行事实携带调整记录；实际apply有证据，restore仍待维护批次实跑。
 

@@ -67,9 +67,28 @@
   {"id":"ROBOT-AUCTION-GOLD-001","project":["dnf-robot"],"title":"金币寄售的上架、补货、回收与结算","profiles":["windows","linux"],"mode":"planned","expected":"原 point 服务中的真实寄售与成交生效，金币、点券及账单一致","source":"dnf-robot/internal/capability/marketapp","batch":"market"},
   {"id":"ROBOT-MARKET-CONFIG-001","project":["dnf-robot"],"title":"双拍卖配置保存、重建、服务启停与资源维护","profiles":["windows","linux"],"mode":"planned","expected":"各现有 Web 维护入口按状态生效，资源与 PVF 匹配，补丁核对原字节、记录与恢复正确","source":"dnf-robot/internal/entry/tcpapi/market_commands.go","batch":"market"},
   {"id":"ROBOT-PARTY-001","project":["dnf-robot"],"title":"组队邀请、接受、准备与离队","profiles":["windows","linux"],"mode":"planned","expected":"真人邀请和机器人队伍状态一致，准备及离队正确，旧状态及时清除","source":"dnf-robot/internal/protocol/dnf","batch":"combat"},
-  {"id":"ROBOT-MOVE-001","project":["dnf-robot"],"title":"走跑接敌与攻击衔接","profiles":["windows","linux"],"mode":"planned","expected":"真实接敌时走跑动作与位移协调，到达攻击距离自然衔接攻击，消除漂移；需要实际连续观察","source":"dnf-robot/internal/protocol/dnf/party_dungeon_navigation.go","batch":"combat"},
-  {"id":"ROBOT-RESOURCE-001","project":["dnf-robot"],"title":"简单自有 HP/MP 损耗、恢复与必要状态","profiles":["windows","linux"],"mode":"planned","expected":"简单规则实际扣减及恢复，数值不越界，房间/战斗状态衔接正确，不复刻完整客户端资源系统","source":"dnf-robot/internal/protocol/dnf/party_dungeon_resource.go","batch":"combat"},
-  {"id":"ROBOT-COMBAT-001","project":["dnf-robot"],"title":"随队进图、主动攻击、换房与回城","profiles":["windows","linux"],"mode":"planned","expected":"实际进出图、伤害、死亡和换房状态有效；职业现有能力及技能开关符合配置，清怪后继续跟随","source":"dnf-robot/internal/protocol/dnf/party_dungeon_world.go","batch":"combat"},
+  {
+    "id":"ROBOT-MOVE-001","project":["dnf-robot"],"title":"走跑接敌与攻击衔接","profiles":["windows","linux"],"mode":"planned",
+    "expected":"真实接敌时走跑动作与位移协调，到达攻击距离自然衔接攻击，消除漂移；需要实际连续观察",
+    "source":"dnf-robot/internal/protocol/dnf/party_dungeon_navigation.go","batch":"combat",
+    "preconditions":["同一PVF的独立真人客户端与假人已组队；核实双方归属、实际服务端及robot产物身份", "先准备有界诊断和抓包，再把客户端置前；浏览器操作与客户端输入/采样不并发"],
+    "steps":["按当前地图选择实际入口，选图后用Space触发并立即连续采样，包含加载后的首次接敌", "观察左右方向及有纵向分量的代表移动、腿部姿态、朝向、到位停步及攻击命中；以连续真实帧为主，速度/停止报文和日志辅助", "清房后移动真人，观察假人跟随及停步；按当前地图出口换房，不照搬旧场景坐标", "正常回城、下线并读回队伍及内核状态，记录剩余平台/动作缺口"],
+    "next":"已有Linux代表场景证据见progress.md；需完成剩余适用场景和Windows同条件对照。采样工具completed不代表自然度或业务通过"
+  },
+  {
+    "id":"ROBOT-RESOURCE-001","project":["dnf-robot"],"title":"简单自有 HP/MP 损耗、恢复与必要状态","profiles":["windows","linux"],"mode":"planned",
+    "expected":"简单规则实际扣减及恢复，数值不越界，房间/战斗状态衔接正确，不复刻完整客户端资源系统",
+    "source":"dnf-robot/internal/protocol/dnf/party_dungeon_resource.go","batch":"combat",
+    "steps":["用现有可施法假人验证技能MP扣费及恢复；无技能假人只验普通攻击和HP，不能冒充MP用例", "合并观察受击HP损耗、逐次恢复、上下限及切房值；同时保存实际报文和日志读回", "依既定简单规则补缺MP、零HP、加载/离图/活动过期暂停及不累计回复；发送失败/可靠重传另以真实UDP回环检查并注明层次", "夹具精确还原并实际读回；复用已恢复的原收据，另开新记录，不覆盖旧证据"],
+    "next":"已有HP/MP基本实战证据见progress.md；必要状态边界和Windows对照仍待完成，不扩展客户端装备/被动公式"
+  },
+  {
+    "id":"ROBOT-COMBAT-001","project":["dnf-robot"],"title":"随队进图、主动攻击、换房与回城","profiles":["windows","linux"],"mode":"planned",
+    "expected":"实际进出图、伤害、死亡和换房状态有效；职业现有能力及技能开关符合配置，清怪后继续跟随",
+    "source":"dnf-robot/internal/protocol/dnf/party_dungeon_world.go","batch":"combat",
+    "steps":["共用ROBOT-MOVE及ROBOT-RESOURCE场景与原始证据，观察进图、击杀和清房", "至少连续观察两个真实房间及普通攻击/现有技能开关对应的实际行为；不强制全部职业地图排列组合", "正常菜单回城，Web下线后核对真人队伍栏及实际在线状态，正常关闭专属客户端并核实进程退出"],
+    "next":"Linux代表两房与正常回城已有证据；其余适用行为和Windows目标另验，不能由单个子项提升父项"
+  },
   {"id":"ROBOT-PARTY-WEB-001","project":["dnf-robot"],"title":"Party 页面、战斗开关、技能重载与诊断","profiles":["windows","linux"],"mode":"planned","expected":"现有 Party 页面控制实际内核行为，技能重载、采集开关与状态反馈对应真实状态","source":"dnf-robot/internal/entry/webadmin/party_patch.go","batch":"combat"},
   {"id":"ROBOT-GUILD-001","project":["dnf-robot"],"title":"公会查询、加入与主动/被动退出","profiles":["windows","linux"],"mode":"planned","expected":"客户端、协议和数据库成员一致，现有退出入口真实生效，异步任务反馈准确","source":"dnf-robot/internal/entry/tcpapi/robot_commands.go","batch":"social"},
   {"id":"ROBOT-MAIL-001","project":["dnf-robot"],"title":"邮件检测、在线通知与领取状态","profiles":["windows","linux"],"mode":"planned","expected":"只通知实际在线收件角色，邮件与附件可领取，刷新及重试不重复奖励","source":"dnf-robot/internal/entry/webadmin/mailbox_guard.go","batch":"gm-items"},

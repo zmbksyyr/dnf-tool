@@ -4,12 +4,32 @@ import unittest
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-from robot_web_session import market_services_match, operation_outcome, operation_result, operation_success
+from robot_web_session import market_services_match, operation_outcome, operation_result, operation_success, party_debug_cycle_matches
 from gm_data_fixture import fingerprint
 from robot_login_fixture import restore_guard, stale_login
 
 
 class WebOperationTests(unittest.TestCase):
+    def test_party_debug_stale_or_incomplete_report_cannot_prove_new_cycle(self):
+        before = {"state": "ready", "started_at": "old"}
+        capturing = {"state": "capturing", "started_at": "new", "event_count": 0, "dropped": 0}
+        after = {"state": "ready", "started_at": "new", "stopped_at": "stopped", "stop_reason": "USER",
+                 "event_count": 0, "dropped": 0,
+                 "report_lines": ["Party debug", "RESULT=NO_DATA  BREAK=NO_PARTY_EVENT_CAPTURED"]}
+        report = "\n".join(after["report_lines"])
+        self.assertTrue(party_debug_cycle_matches(before, capturing, after, report))
+        for changed in ({"started_at": "old"}, {"state": "analyzing"}, {"stopped_at": ""},
+                        {"stop_reason": "TIME_LIMIT"}, {"event_count": 1}, {"dropped": 1},
+                        {"report_lines": []}, {"report_lines": [None]}):
+            with self.subTest(changed=changed):
+                self.assertFalse(party_debug_cycle_matches(before, capturing, {**after, **changed}, report))
+        self.assertFalse(party_debug_cycle_matches(before, capturing, after, "Party debug"))
+        self.assertFalse(party_debug_cycle_matches(before, capturing, {**after, "report_lines": [""]}, ""))
+        self.assertFalse(party_debug_cycle_matches(before, capturing, {**after, "report_lines": ["OK"]}, "OK"))
+        self.assertFalse(party_debug_cycle_matches({"state": "capturing"}, capturing, after, report))
+        self.assertFalse(party_debug_cycle_matches(before, {**capturing, "started_at": "old"}, after, report))
+        self.assertFalse(party_debug_cycle_matches(before, {**capturing, "dropped": 1}, after, report))
+
     def test_market_port_or_unrelated_process_cannot_prove_owned_service_ready(self):
         observed = {name: {"bin": "/owned/" + name, "pids": [pid], "listening": True}
                     for name, pid in (("auction", 21), ("point", 22))}

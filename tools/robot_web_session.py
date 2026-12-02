@@ -51,6 +51,23 @@ def market_services_match(services, observed):
     return True
 
 
+def party_debug_cycle_matches(before, capturing, after, rendered):
+    """Accept only a new, normally stopped empty capture and its exact report."""
+    report = after.get("report_lines")
+    started = capturing.get("started_at")
+    return (before.get("state") in ("idle", "ready")
+            and capturing.get("state") == "capturing" and bool(started)
+            and started != before.get("started_at")
+            and after.get("state") == "ready" and after.get("started_at") == started
+            and bool(after.get("stopped_at")) and after.get("stop_reason") == "USER"
+            and capturing.get("event_count") == 0 and after.get("event_count") == 0
+            and capturing.get("dropped") == 0 and after.get("dropped") == 0
+            and isinstance(report, list) and bool(report)
+            and all(isinstance(line, str) for line in report)
+            and any("RESULT=NO_DATA" in line and "BREAK=NO_PARTY_EVENT_CAPTURED" in line for line in report)
+            and rendered == "\n".join(report))
+
+
 def open_robot_page(browser, url):
     browser.navigate(url)
     if browser.evaluate("!!document.querySelector('input[name=password]')"):
@@ -62,7 +79,7 @@ def open_robot_page(browser, url):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("status", "online", "logout", "manual-config", "feedback", "party-config", "market-status"))
+    parser.add_argument("action", choices=("status", "online", "logout", "manual-config", "feedback", "party-config", "market-status", "party-debug-cycle"))
     parser.add_argument("--workspace", required=True, type=Path)
     parser.add_argument("--observation-dir", required=True, type=Path)
     parser.add_argument("--count", type=int, default=5)
@@ -101,6 +118,8 @@ def main():
     facts = {"started_at": datetime.now(timezone.utc).isoformat(), "runtime": runtime,
              "action": args.action, "checks": {}, "passed": False}
     browser = Browser(args.workspace / "x/dnf-tool/browser-profile")
+    debug_started = False
+    debug_stopped = False
     try:
         open_robot_page(browser, runtime["web_url"])
         browser.evaluate("document.getElementById('autoRefreshInterval').value='off';toggleAutoRefresh();true")
@@ -112,7 +131,35 @@ def main():
             return browser.evaluate("api('operationStatus').then(resultOf)")
 
         facts["before"] = status()
-        if args.action == "market-status":
+        if args.action == "party-debug-cycle":
+            if facts["before"].get("running") != 0 or any(row.get("online") for row in facts["before"].get("robots", [])):
+                raise ValueError("Empty Party debug cycle requires no online Robots; existing sessions are preserved")
+            facts["debug_before"] = browser.evaluate("api('partyDebugStatus').then(resultOf)")
+            if facts["debug_before"].get("state") not in ("idle", "ready"):
+                raise ValueError("An existing Party debug capture must be finished and saved first")
+            browser.evaluate("document.querySelector('[onclick=\"openDiagnosticsDialog()\"]').click();true")
+            wait(browser, "!!document.getElementById('partyDebugStart')&&!document.getElementById('partyDebugStart').disabled")
+            browser.evaluate("document.getElementById('partyDebugStart').click();true")
+            debug_started = True
+            wait(browser, "api('partyDebugStatus').then(resultOf).then(x=>x.state==='capturing')")
+            facts["debug_capturing"] = browser.evaluate("api('partyDebugStatus').then(resultOf)")
+            facts["checks"]["capturing_buttons"] = browser.evaluate("document.getElementById('partyDebugStart').disabled&&!document.getElementById('partyDebugStop').disabled")
+            browser.evaluate("document.getElementById('partyDebugStop').click();true")
+            wait(browser, "!!document.querySelector('.party-debug-result')")
+            facts["debug_after"] = browser.evaluate("api('partyDebugStatus').then(resultOf)")
+            debug_stopped = facts["debug_after"].get("state") == "ready"
+            facts["debug_rendered"] = browser.evaluate("document.querySelector('.party-debug-result').textContent")
+            facts["checks"]["fresh_empty_debug_report"] = party_debug_cycle_matches(
+                facts["debug_before"], facts["debug_capturing"], facts["debug_after"], facts["debug_rendered"])
+            browser.evaluate("closeModal();document.querySelector('[onclick=\"openDiagnosticsDialog()\"]').click();true")
+            wait(browser, "!!document.getElementById('partyDebugStart')&&!document.getElementById('partyDebugStart').disabled")
+            facts["checks"]["ready_buttons"] = browser.evaluate("!document.getElementById('partyDebugStart').disabled&&document.getElementById('partyDebugStop').disabled")
+            browser.evaluate("closeModal();true")
+            facts["after"] = status()
+            facts["checks"]["robot_sessions_preserved"] = (facts["after"].get("running") == 0
+                and not any(row.get("online") for row in facts["after"].get("robots", [])))
+            facts["scope"] = "Real Diagnostics Start / capturing controls / Stop & Analyze / exact empty report / ready controls; does not establish combat, nonempty capture quality, time or memory limits"
+        elif args.action == "market-status":
             browser.evaluate("document.querySelector('[onclick=\"openMarketDialog()\"]').click();true")
             wait(browser, "!busy&&document.getElementById('modal').open&&!!document.getElementById('marketEquipmentRarities')")
             facts["market"] = browser.evaluate("api('marketStatus').then(resultOf)")
@@ -339,6 +386,11 @@ def main():
     except Exception as error:
         facts["error"] = str(error)
     finally:
+        if debug_started and not debug_stopped:
+            try:
+                facts["debug_cleanup"] = browser.evaluate("api('partyDebugStop').then(resultOf)")
+            except Exception as error:
+                facts["debug_cleanup_error"] = str(error)
         browser.close()
         facts["finished_at"] = datetime.now(timezone.utc).isoformat()
         (directory / "web-action-result.json").write_text(json.dumps(facts, ensure_ascii=False, indent=2), encoding="utf-8")

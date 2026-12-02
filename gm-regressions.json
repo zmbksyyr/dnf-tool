@@ -1,5 +1,29 @@
 [
   {
+    "id":"GM-LINUX-GRANT-TARGET-REG-001","project":["dnf-gm"],"title":"真实发放阻塞时切换角色仍投递原目标",
+    "profiles":["windows"],"mode":"automated","parent_cases":["GM-GRANT-001","GM-MAIL-001"],
+    "expected":"驱动Windows、服务端Linux；真实直接入包和邮件两轮阻塞时切角色，原目标收到材料、第二角色库存不变；两角色源数据及四表完整内容/计数器/触发器结束一致。不代表客户端领取或在线发放",
+    "checks":[{"tool":"linux-gm-grant-mail-regress","kind":"json_equals","pointer":"/cases/item.grant_target_switch/status","expected":"pass"},{"tool":"linux-gm-grant-mail-regress","kind":"json_equals","pointer":"/collection_complete","expected":true},{"tool":"linux-gm-grant-mail-regress","kind":"json_equals","pointer":"/fixture_restored","expected":true}]
+  },
+  {
+    "id":"GM-LINUX-SPECIAL-DIRECT-REG-001","project":["dnf-gm"],"title":"时装宠物及宠物装备直接入包明确拒绝",
+    "profiles":["windows"],"mode":"automated","parent_cases":["GM-GRANT-001"],
+    "expected":"真实PVF队列包含时装/宠物/宠物装备，直接入包出现使用邮件的明确反馈，库存整行保持原样；独立恢复校验通过。其他发放类型另验",
+    "checks":[{"tool":"linux-gm-grant-mail-regress","kind":"json_equals","pointer":"/cases/item.special_direct_guard/status","expected":"pass"},{"tool":"linux-gm-grant-mail-regress","kind":"json_equals","pointer":"/collection_complete","expected":true},{"tool":"linux-gm-grant-mail-regress","kind":"json_equals","pointer":"/fixture_restored","expected":true}]
+  },
+  {
+    "id":"GM-LINUX-SPECIAL-MAIL-REG-001","project":["dnf-gm"],"title":"多件特殊物品拆邮件且附件和正文归属正确",
+    "profiles":["windows"],"mode":"automated","parent_cases":["GM-GRANT-001","GM-MAIL-001"],
+    "expected":"真实GUI发放2件时装、3件宠物、7个普通物品；特殊物品各一封共5封，普通物品1封且保留数量7；全部附件与正文关联准确，四表和计数器恢复。不代表客户端领取或其他物品组合全通过",
+    "checks":[{"tool":"linux-gm-grant-mail-regress","kind":"json_equals","pointer":"/cases/item.special_mail_copies/status","expected":"pass"},{"tool":"linux-gm-grant-mail-regress","kind":"json_equals","pointer":"/collection_complete","expected":true},{"tool":"linux-gm-grant-mail-regress","kind":"json_equals","pointer":"/fixture_restored","expected":true}]
+  },
+  {
+    "id":"GM-LINUX-SPECIAL-ROLLBACK-REG-001","project":["dnf-gm"],"title":"后续特殊附件失败时邮件及实例全部回滚",
+    "profiles":["windows"],"mode":"automated","parent_cases":["GM-GRANT-001","GM-MAIL-001"],
+    "expected":"以真实数据库触发器拒绝后一类宠物附件，真实GUI明确失败，前面的时装/宠物/正文/邮寄无部分提交；四表整表指纹与计数器、两角色源数据及触发器恢复准确。不在产品中加入故障开关",
+    "checks":[{"tool":"linux-gm-grant-mail-regress","kind":"json_equals","pointer":"/cases/item.special_mail_rollback/status","expected":"pass"},{"tool":"linux-gm-grant-mail-regress","kind":"json_equals","pointer":"/collection_complete","expected":true},{"tool":"linux-gm-grant-mail-regress","kind":"json_equals","pointer":"/fixture_restored","expected":true}]
+  },
+  {
     "id": "GM-LINUX-NUMERIC-REG-001", "project": ["dnf-gm"],
     "title": "Linux金币/复活币输入上限与快捷增加及失焦写入",
     "profiles": ["windows"], "mode": "automated", "parent_cases": ["GM-UI-001", "GM-MONEY-001", "GM-COIN-001"],

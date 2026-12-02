@@ -21,6 +21,9 @@ python -B run.py run --batch linux-gm-data-regress --profile windows
 python -B run.py run --batch linux-gm-ui-regress --profile windows
 python -B run.py run --batch linux-gm-management-regress --profile windows
 python -B run.py run --batch linux-input-market-regress --profile windows
+python -B run.py run --batch linux-gm-grant-resource-regress --jobs 2
+python -B run.py run --batch linux-gm-grant-mail-regress --profile windows
+python -B run.py run --batch robot-resource-boundaries --jobs 2
 python -B run.py run --batch linux-gm-input-queue-quest-regress --profile windows
 python -B run.py run --batch linux-market-status --profile windows
 python -B run.py run --batch native-independent-regress --profile windows
@@ -70,6 +73,10 @@ Windows 真实会话供多个批次复用：`tools/windows_session.py prepare --
 `linux-gm-management-regress` 共用7条真实GUI/数据用例，按5个子项验证五类物品浏览和关键词筛选、职业/等级写入拒绝及回填、中文文本邮件发送及重拉、封停页清单与查询失败恢复。用例核对测试触发器清理、原字段/计数器不变、测试邮件删除后整表指纹；清单保留每项的准确覆盖范围，不代表附件领取、实际封停/解封或各父项全部通过。
 
 `linux-input-market-regress` 在同一Linux服务端上依次执行GM输入/队列/任务与Robot市场观察，共5个具体子项。GM共8条既有用例：快捷增加、数字/空框/失焦写库、真实前台键盘有符号边界、PVF装备全选入队、TSV导入/导出及任务行操作隔离；保持原数据恢复要求。光标位置和前台必须实际核对，不能把被忽略的按键当作成功拒绝；浏览器观察在GM用例结束后执行。可用两个单独批次只复验相关部分。
+
+`linux-gm-grant-resource-regress` 合并4个GM真实GUI/数据子项和1个robot源码/UDP子项，各自判定。GM验证发放期间切角色仍锁定原目标、特殊物品拒绝直接入包、多件时装/宠物拆邮件与普通物品数量、后续附件失败整批回滚；独立核对两个离线目标的源数据、四张完整表内容和计数器、触发器均恢复。工具只读保存前后快照，恢复由既有产品用例负责；恢复不一致时拒绝通过，不自动覆盖数据。GM在Windows运行，目标服务端为Linux，不代表客户端领取或在线发放。单独复验可选`linux-gm-grant-mail-regress`。
+
+`robot-resource-boundaries` 在Windows/Linux运行15条明确选定的既有测试，覆盖MP不足退普通攻击与恢复施法、免费技能、简单扣费、无效资源、恢复上限/暂停、同步失败重试、可靠重传不重扣、受击门控和换房保留资源。涉及生产状态函数与真实UDP回环，不能替代客户端/真实服务端的资源边界实战；缺项、包终态缺失及任何skip/fail均不能通过。
 
 `robot_web_session.py market-status --workspace <工作区> --observation-dir <新证据目录> --server-platform linux` 真实点击Market，核对弹窗、仪表盘与API，并通过`linux_market_observe.py`独立读取专属Linux副本的/proc完整程序路径、PID及端口。仅端口监听、同名其他进程或缺少某个服务均不能通过；不保存市场配置、不启停服务或执行交易。此入口目前仅适配Linux目标，不能代表市场全部业务或Windows对照通过。
 

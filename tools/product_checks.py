@@ -13,6 +13,49 @@ import time
 import re
 
 
+RESOURCE_TESTS = (
+    "TestObservedMPExhaustionFallsBackToNormalAttackAndResumesAfterRecovery",
+    "TestZeroMPKeepsFreeSkillsAndUsesTheirLearnedLevel",
+    "TestSimplePaymentRequiresCurrentMPWithoutClientModifierInputs",
+    "TestSimplePaymentUsesBaseCostForAllSkillStatesDespiteWeaponModifiers",
+    "TestDungeonResourceRejectsWrappedNegativeValues",
+    "TestObservedResourcesAreRetainedWithoutInventingUnknownMaxima",
+    "TestSimpleRecoveryUsesElapsedTicksCapsAndKeepsPendingSync",
+    "TestSimpleRecoveryPausesForLoadingInactivityAndDeath",
+    "TestResourceSyncSendsOnlyObservedValuesAndRetriesFailedSend",
+    "TestSkillPaymentTravelsWithStateAndReliableRetryDoesNotPayAgain",
+    "TestFailedSkillSendKeepsMPAndAffordableSkillSelection",
+    "TestSimulatedReceivedHitSendsAndCommitsOnceAcrossTicksAndRetry",
+    "TestSimulatedReceivedHitGatesAndFailedSend",
+    "TestSimulatedResourcesSupportEveryJobAndPreserveConsumption",
+    "TestPlayerResourcesSurviveRoomChangeWithoutRetainingCoordinates",
+)
+
+
+def resource_test_report(output, returncode):
+    events = []
+    for line in output.splitlines():
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(event, dict) and event.get("Package") == "robot/internal/protocol/dnf":
+            events.append(event)
+    terminal = [event for event in events if "Test" in event and event.get("Action") in ("pass", "fail", "skip")]
+    roots = [event for event in terminal if "/" not in event["Test"]]
+    failures = [event["Test"] for event in terminal if event["Action"] == "fail"]
+    skipped = [event["Test"] for event in terminal if event["Action"] == "skip"]
+    packages = [event["Action"] for event in events if "Test" not in event and event.get("Action") in ("pass", "fail", "skip")]
+    passed = (returncode == 0 and packages == ["pass"] and len(roots) == len(RESOURCE_TESTS)
+              and {event["Test"] for event in roots} == set(RESOURCE_TESTS)
+              and all(event["Action"] == "pass" for event in roots) and not failures and not skipped)
+    return {"passed": passed, "required_tests": list(RESOURCE_TESTS),
+            "tests": {event["Test"]: event["Action"] for event in roots},
+            "failed_tests": failures, "skipped_tests": skipped,
+            "subtests": {event["Test"]: event["Action"] for event in terminal if "/" in event["Test"]},
+            "scope": "Selected production source functions and actual UDP loopback; not a real client/live-server resource acceptance"}
+
+
 def gm_selection(source, prefixes, group):
     """Resolve explicit selection against the actual existing case registry."""
     selected = []
@@ -84,7 +127,7 @@ def run(argv, cwd, directory, env):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("resources", "native-build", "robot-test", "robot-build", "gm-regress"))
+    parser.add_argument("operation", choices=("resources", "native-build", "robot-test", "robot-resource-test", "robot-build", "gm-regress"))
     parser.add_argument("--workspace", required=True, type=Path)
     parser.add_argument("--observation-dir", required=True, type=Path)
     parser.add_argument("--native-local", type=Path, help="existing compiler cache, read-only")
@@ -195,12 +238,19 @@ def main():
                 facts["source_dirty"] = bool(subprocess.check_output(["git", "-C", str(robot), "status", "--porcelain"], text=True).strip())
                 binary = directory / ("robot.exe" if host == "windows" else "robot")
                 argv = [go, "build", "-p", "4", "-trimpath", "-o", str(binary), "./cmd/robot"]
+            elif args.operation == "robot-resource-test":
+                facts["source_commit"] = subprocess.check_output(["git", "-C", str(robot), "rev-parse", "HEAD"], text=True).strip()
+                facts["source_dirty"] = bool(subprocess.check_output(["git", "-C", str(robot), "status", "--porcelain"], text=True).strip())
+                selection = "^(" + "|".join(re.escape(name) for name in RESOURCE_TESTS) + ")$"
+                argv = [go, "test", "-count=1", "-timeout=90s", "-json", "-run", selection, "./internal/protocol/dnf"]
             else:
                 argv = [go, "test", "-p", "4", "-count=1", "-timeout=180s", "-json", "./..."]
             result = run(argv, robot, directory, env)
             facts.update(passed=result["returncode"] == 0, command=result)
             if args.operation == "robot-build" and facts["passed"]:
                 facts.update(binary=str(binary), sha256=sha256(binary), scope="Build only; not runtime acceptance")
+            if args.operation == "robot-resource-test":
+                facts.update(resource_test_report((directory / "child.stdout.txt").read_text(encoding="utf-8"), result["returncode"]))
             if args.operation == "robot-test":
                 events = []
                 for line in (directory / "child.stdout.txt").read_text(encoding="utf-8", errors="replace").splitlines():

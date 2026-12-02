@@ -13,6 +13,21 @@ spec.loader.exec_module(checks)
 
 
 class GMReportTests(unittest.TestCase):
+    def test_resource_boundaries_require_every_selected_test_and_no_skipped_subtests(self):
+        package = "robot/internal/protocol/dnf"
+        events = [{"Package": package, "Action": "pass", "Test": name} for name in checks.RESOURCE_TESTS]
+        events.append({"Package": package, "Action": "pass"})
+        output = lambda rows: "\n".join(json.dumps(row) for row in rows)
+        self.assertTrue(checks.resource_test_report(output(events), 0)["passed"])
+        self.assertFalse(checks.resource_test_report(output(events[1:]), 0)["passed"])
+        self.assertFalse(checks.resource_test_report(output(events[:-1]), 0)["passed"])
+        self.assertFalse(checks.resource_test_report(output(events), 1)["passed"])
+        self.assertFalse(checks.resource_test_report(output(events + [events[0]]), 0)["passed"])
+        for action in ("skip", "fail"):
+            with self.subTest(action=action):
+                subtest = {"Package": package, "Action": action, "Test": checks.RESOURCE_TESTS[2] + "/dead"}
+                self.assertFalse(checks.resource_test_report(output(events + [subtest]), 0)["passed"])
+
     def test_independent_build_rejects_stale_commit_dirty_source_or_replaced_binary(self):
         location = ROOT.parent.parent / "x/dnf-tool/tests"
         location.mkdir(parents=True, exist_ok=True)

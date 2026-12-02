@@ -20,6 +20,9 @@ python -B run.py run --batch gm-functional-regress --profile windows
 python -B run.py run --batch linux-gm-data-regress --profile windows
 python -B run.py run --batch linux-gm-ui-regress --profile windows
 python -B run.py run --batch linux-gm-management-regress --profile windows
+python -B run.py run --batch linux-input-market-regress --profile windows
+python -B run.py run --batch linux-gm-input-queue-quest-regress --profile windows
+python -B run.py run --batch linux-market-status --profile windows
 python -B run.py run --batch linux-web-smoke --profile windows
 python -B run.py run --batch linux-web-feedback --profile windows
 python -B run.py run --batch full
@@ -59,6 +62,10 @@ Windows 真实会话供多个批次复用：`tools/windows_session.py prepare --
 `linux-gm-ui-regress` 共用17条真实GUI/数据库用例，按8个子项核对布局、Tab顺序、日志、数据库口令控件、单实例、装备等级写入边界、三页非空列表与12轮连接。日志上限用明确标记的文件输入样本验证真实页面只显示最近5000行，样本结束清理，不能当作业务运行日志证据。缺少错误物品样本的模态循环仍单独待验，不因本批通过而宣称全部界面完成。
 
 `linux-gm-management-regress` 共用7条真实GUI/数据用例，按5个子项验证五类物品浏览和关键词筛选、职业/等级写入拒绝及回填、中文文本邮件发送及重拉、封停页清单与查询失败恢复。用例核对测试触发器清理、原字段/计数器不变、测试邮件删除后整表指纹；清单保留每项的准确覆盖范围，不代表附件领取、实际封停/解封或各父项全部通过。
+
+`linux-input-market-regress` 在同一Linux服务端上依次执行GM输入/队列/任务与Robot市场观察，共5个具体子项。GM共8条既有用例：快捷增加、数字/空框/失焦写库、真实前台键盘有符号边界、PVF装备全选入队、TSV导入/导出及任务行操作隔离；保持原数据恢复要求。光标位置和前台必须实际核对，不能把被忽略的按键当作成功拒绝；浏览器观察在GM用例结束后执行。可用两个单独批次只复验相关部分。
+
+`robot_web_session.py market-status --workspace <工作区> --observation-dir <新证据目录> --server-platform linux` 真实点击Market，核对弹窗、仪表盘与API，并通过`linux_market_observe.py`独立读取专属Linux副本的/proc完整程序路径、PID及端口。仅端口监听、同名其他进程或缺少某个服务均不能通过；不保存市场配置、不启停服务或执行交易。此入口目前仅适配Linux目标，不能代表市场全部业务或Windows对照通过。
 
 GM可单独构建并验收：`product_checks.py gm-regress --gm-build-dir <构建目录>`，或在外部 `environment.json` 设置 `gm_build`。独立目录须含原构建入口生成的 `build-receipt.json`，实际二进制哈希、干净源码提交必须匹配，结果另存实际GM身份；既有整包身份仅表示配套资源来源。这样不必为GM的小修反复重建或改写旧整包。构建仍使用产品已有 `dnf-native/tools/build_gm.py --output <新目录>`，构建产物放工作区外部x目录。
 

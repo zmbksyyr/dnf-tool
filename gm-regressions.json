@@ -1,5 +1,49 @@
 [
   {
+    "id": "GM-LINUX-NUMERIC-REG-001", "project": ["dnf-gm"],
+    "title": "Linux金币/复活币输入上限与快捷增加及失焦写入",
+    "profiles": ["windows"], "mode": "automated", "parent_cases": ["GM-UI-001", "GM-MONEY-001", "GM-COIN-001"],
+    "expected": "真实GUI验证快捷增加框、输入/空框/失焦写库，金币与复活币键盘拒绝2147483648且允许2147483647；明确光标和前台前置，快照恢复。复活币在线保存及其他账号余额边界仍归父项",
+    "checks": [
+      {"tool":"linux-gm-input-queue-quest-regress","kind":"json_equals","pointer":"/runtime/platform","expected":"linux"},
+      {"tool":"linux-gm-input-queue-quest-regress","kind":"json_equals","pointer":"/cases/gm.qadd.boxes/status","expected":"pass"},
+      {"tool":"linux-gm-input-queue-quest-regress","kind":"json_equals","pointer":"/cases/gm.qadd.input/status","expected":"pass"},
+      {"tool":"linux-gm-input-queue-quest-regress","kind":"json_equals","pointer":"/cases/gm.numkey.input/status","expected":"pass"}
+    ]
+  },
+  {
+    "id": "GM-LINUX-BROWSE-QUEUE-REG-001", "project": ["dnf-gm"],
+    "title": "Linux真实PVF装备筛选、全选与批量加入发放队列",
+    "profiles": ["windows"], "mode": "automated", "parent_cases": ["GM-GRANT-001", "GM-UI-001"],
+    "expected": "繁简关键词按真实PVF匹配，选中数、入队新增/补大/已有计数、状态栏及队列实有行数一致；非空且不跳过。不代表邮件投递或客户端领取通过",
+    "checks": [
+      {"tool":"linux-gm-input-queue-quest-regress","kind":"json_equals","pointer":"/runtime/platform","expected":"linux"},
+      {"tool":"linux-gm-input-queue-quest-regress","kind":"json_equals","pointer":"/cases/item.browse_add/status","expected":"pass"}
+    ]
+  },
+  {
+    "id": "GM-LINUX-GRANT-TSV-REG-001", "project": ["dnf-gm"],
+    "title": "Linux会话发放队列TSV导入边界与导出表头",
+    "profiles": ["windows"], "mode": "automated", "parent_cases": ["GM-GRANT-001"],
+    "expected": "真实文件对话框导入队列，强化/锻造/封印次数越界夹取有实际值和日志，导出表头和列一致；临时文件清理，不触发实际发放",
+    "checks": [
+      {"tool":"linux-gm-input-queue-quest-regress","kind":"json_equals","pointer":"/runtime/platform","expected":"linux"},
+      {"tool":"linux-gm-input-queue-quest-regress","kind":"json_equals","pointer":"/cases/item.tsv_clamp/status","expected":"pass"},
+      {"tool":"linux-gm-input-queue-quest-regress","kind":"json_equals","pointer":"/cases/item.tsv_head/status","expected":"pass"}
+    ]
+  },
+  {
+    "id": "GM-LINUX-QUEST-ROWS-REG-001", "project": ["dnf-gm"],
+    "title": "Linux任务放弃与可交付操作只影响选定行",
+    "profiles": ["windows"], "mode": "automated", "parent_cases": ["GM-QUEST-DROP-001", "GM-QUEST-READY-001"],
+    "expected": "真实GUI放弃目标任务、另一任务不变；8轮交织选择及操作仍作用于各自所选行，进程存活，任务槽按原快照实际恢复。材料处理和其他任务入口仍归父项",
+    "checks": [
+      {"tool":"linux-gm-input-queue-quest-regress","kind":"json_equals","pointer":"/runtime/platform","expected":"linux"},
+      {"tool":"linux-gm-input-queue-quest-regress","kind":"json_equals","pointer":"/cases/item.quest_drop/status","expected":"pass"},
+      {"tool":"linux-gm-input-queue-quest-regress","kind":"json_equals","pointer":"/cases/item.quest_two_rows/status","expected":"pass"}
+    ]
+  },
+  {
     "id": "GM-LINUX-BROWSE-REG-001", "project": ["dnf-gm"],
     "title": "Linux会话中五类物品浏览与关键词筛选",
     "profiles": ["windows"], "mode": "automated", "parent_cases": ["GM-PVF-001", "GM-UI-001"],

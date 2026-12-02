@@ -5,6 +5,7 @@ import json
 import os
 import re
 from pathlib import Path
+import subprocess
 import sys
 import time
 
@@ -39,6 +40,17 @@ def operation_success(operation, requested):
     return operation_outcome(operation, requested)
 
 
+def market_services_match(services, observed):
+    for name in ("auction", "point"):
+        service, actual = services.get(name, {}), observed.get(name, {})
+        pid = service.get("pid", 0)
+        if (not pid or service.get("status") != "ready" or service.get("listening") is not True
+                or actual.get("pids") != [pid] or actual.get("listening") is not True
+                or service.get("bin") != actual.get("bin")):
+            return False
+    return True
+
+
 def open_robot_page(browser, url):
     browser.navigate(url)
     if browser.evaluate("!!document.querySelector('input[name=password]')"):
@@ -50,7 +62,7 @@ def open_robot_page(browser, url):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("status", "online", "logout", "manual-config", "feedback", "party-config"))
+    parser.add_argument("action", choices=("status", "online", "logout", "manual-config", "feedback", "party-config", "market-status"))
     parser.add_argument("--workspace", required=True, type=Path)
     parser.add_argument("--observation-dir", required=True, type=Path)
     parser.add_argument("--count", type=int, default=5)
@@ -62,6 +74,8 @@ def main():
     parser.add_argument("--account-end", type=int, help="Party account range, exclusive end")
     parser.add_argument("--synchronous", action="store_true", help="Use direct online API only to diagnose a completed failed Web action")
     args = parser.parse_args()
+    if args.action == "market-status" and args.server_platform != "linux":
+        parser.error("market-status currently verifies the owned Linux services only")
     if args.uid:
         if args.action != "online" or args.synchronous or len(set(args.uid)) != len(args.uid) or min(args.uid) <= 0:
             parser.error("uid requires distinct positive existing targets and asynchronous online")
@@ -98,7 +112,29 @@ def main():
             return browser.evaluate("api('operationStatus').then(resultOf)")
 
         facts["before"] = status()
-        if args.action == "party-config":
+        if args.action == "market-status":
+            browser.evaluate("document.querySelector('[onclick=\"openMarketDialog()\"]').click();true")
+            wait(browser, "!busy&&document.getElementById('modal').open&&!!document.getElementById('marketEquipmentRarities')")
+            facts["market"] = browser.evaluate("api('marketStatus').then(resultOf)")
+            facts["market_rendered"] = browser.evaluate("[...document.querySelector('#modalBody .formsection .formgrid').children].map(x=>x.textContent)")
+            linux_workspace = "/mnt/" + args.workspace.as_posix()[0].lower() + args.workspace.as_posix()[2:]
+            command = ["wsl.exe", "-d", "dnf-linux", "--", "python3", "-B",
+                       linux_workspace + "/src/dnf-tool/tools/linux_market_observe.py", "--workspace", linux_workspace]
+            result = subprocess.run(command, capture_output=True, check=True, timeout=30)
+            facts["market_processes"] = json.loads(result.stdout.decode("utf-8"))
+            facts["market_process_command"] = command
+            services = facts["market"].get("services", {})
+            facts["checks"]["owned_market_services_ready"] = market_services_match(services, facts["market_processes"]["services"])
+            facts["checks"]["market_status_rendered"] = (len(facts["market_rendered"]) >= 6
+                and facts["market_rendered"][3] == services.get("auction", {}).get("status")
+                and facts["market_rendered"][5] == services.get("point", {}).get("status"))
+            browser.evaluate("closeModal();checkServices().then(()=>true)")
+            facts["market_dashboard"] = browser.evaluate("[...document.querySelectorAll('#mMonitor .svc')].map(x=>({label:x.textContent,open:!!x.querySelector('.dot.open')}))")
+            facts["checks"]["market_dashboard_ready"] = all(any(row["label"] == name and row["open"] for row in facts["market_dashboard"]) for name in ("A", "G"))
+            facts["after"] = status()
+            facts["checks"]["robot_online_count_preserved"] = facts["after"].get("running") == facts["before"].get("running")
+            facts["scope"] = "Read-only Market dialog and dashboard, compared with owned Linux process paths/PIDs and listening ports; no trading or service restart"
+        elif args.action == "party-config":
             facts["party_before"] = browser.evaluate("fetch('/api/party-compat').then(r=>r.json())")
             browser.evaluate("document.getElementById('partyCompatButton').click();true")
             wait(browser, "!busy&&!!document.getElementById('partySkillEnabled')")

@@ -2,14 +2,20 @@
 
 目标依据：桌面《DNF三项目验收与优化推进计划-审阅稿.md》，用户已授权按计划执行。
 
-- 当前阶段：接续桌面v9计划；Linux Web真实成功、失败及混合部分失败主批次通过，可恢复残留登录标记已还原、无在线假人；GM新增管理批次7条用例、5子项通过。新版robot两房、步行跟随/停止及基本HP/MP已有实测；完整接敌、资源必要边界、Windows对照和三项目全面覆盖仍待完成，间歇加载退出原因保持未关闭。以下保留历次事实，旧PID和阶段描述不表示当前现场。
+- 当前阶段：接续桌面v10计划；Linux共用输入/队列/任务与市场批次5个具体子项通过，GM8条真实用例全pass、0skip；robot市场相对路径误判已修复并部署，页面/内核与原有两服务PID吻合。继续补native实际界面交互，以及完整接敌、资源必要边界、Windows对照和三项目剩余覆盖；间歇加载退出原因仍未关闭。以下保留历次事实，旧PID和阶段描述不表示当前现场。
+- 本轮合并主批次：`runs/20261202T211322-f521b5c8/`，5子项PASS、0FAIL、0PENDING；其中GM8条真实GUI/数据用例全pass、0skip、126.019秒，队列49件实际匹配，任务槽已恢复。新批次`linux-input-market-regress`可一次连续复跑GM与Robot，另有两个单独批次。
+- GM当前`8cd9337`，产品改动`2e017eb`将金币/复活币输入上限与原游戏signed存档及已有提交范围对齐；当前独立产物`products/windows/gm-signed-input-focus-build/`，SHA`c27c0ff80148cc2dc332fe7efff5bc9d97b935fcee7adfa7860ef6f640b0ee78`。繁体PVF浏览夹具、状态栏定时显示、光标位置和真实前台输入队列的回归方法已纠正；中间工具/前置失败保留，不归为额外产品缺陷。仅对应离线输入/队列/任务通过，在线与Windows目标仍待。
+- Robot当前`de7e000`：发现入口统一把相对服务程序按其工作目录解析；旧真实Market失败、真实OS相对路径回归失败、双端源码及构建通过。所属Robot正常停止后完整备份到`/root/dnf-tool/robot-runtime/deploy-backups/20261202T211230730792Z`，全新配置部署并就绪；新主PID8233，game21356、auction2748、point2750保持原进程。主批次页面/API的ready和绝对路径/PID/端口与独立/proc读回一致，真实交易尚待。随后真实Web设手动target20、Party技能on和排除真人的[17000024,17000026)，证据`sessions/linux/market-fix-{manual,party}-config/`，无在线假人。
+- 工具本轮新增只读`linux_market_observe.py`及`market-status`页面操作，防止仅端口、错误PID/路径、缺少服务或重复进程被判为通过；35项自检双端通过，证据`sessions/input-market-tool-checks/`。批次规格按当前现场改为Linux先、Windows后。native元数据GUI补验在Bridge卡片提示超时，正在记录真实前台、鼠标命中及卡片位置，未算通过。
+- Native额外实测：首轮悬停失败已确认鼠标命中所属客户端13176而非测试卡片；`native-hover-diagnostic/receipt.json`逐卡保留位置/实际PID/可见提示。测试窗临时置前后一次完成20卡真实提示、连续选择60帧无系统蓝底或日志重载、鼠标/键盘焦点提示、40轮缩放及提示矩形，证据`products/windows/dnf-native-output/probes/20261202T212515083835Z/gui-interactions/receipt.json`；该轮随后因Robot已启用、原用例却聚焦有意禁用的301而失败，整批未通过。正补真实鼠标命中保护与控制权对应断言，原输入元数据未改。一次尝试临时最小化客户端的辅助进程7696，经WCT证明SendMessage等待13176后仅结束该辅助进程；恢复未证明，保留现场，见ENV-010。不得把GUI局部结果提升父项。
+- Native测试改动已本地提交`9f6d237`，只涉及现有GUI回归方法；最后`sessions/windows/native-gui-interactions-target-guard/`在0.477秒明确报`bridge mouse target covered, 21105140`，替代无依据等待提示，完整GUI仍未通过。实际受测GUI仍为已构建`d65d4a5`产物（SHA`e2cd1d0f10774c2f37d3fdea351794264671abef1af794466dbd47c8208e56ea`），不能称已重建新产品。下一步先解决共用客户端窗口的观测可用性或推进独立维护/数据项，不重复同条件抢焦点和重启。
 - 环境：Windows 10 19044 x64，约 32 GiB 内存；WSL dnf-linux 作为 Linux 原 ELF 基准。
 - 拓扑：GM 是 Windows GUI，分别连接 Windows/Linux 服务端；两套服务使用相同固定端口，按平台顺序运行。每套内部合并功能和观察。
 - native 的 Windows 产品运行不依赖 WSL；WSL 仅用于 Linux 对照，不替代 Windows 宿主。
 - 复用：既有运行实例与工具链先只读核验，运行与构建使用本轮目录。旧日志不当作本轮通过结果。
 - 已注意：Linux 的 Git LFS/工作区标记与 Windows 有差异，需核对资源实际哈希后分类；不能直接当作资源损坏。
 - 用户明确目标：robot 走跑接敌、攻击衔接；简单自有 HP/MP 损耗恢复。当前导航发送位置更新的代码需要实际验证动作衔接，资源实现仍包含大量客户端投影与校验，需结合运行简化。
-- 已落盘：117 项清单（7 项环境/源码/构建检查、3 项真实界面冒烟、79 项具体产品方向、27 项 GM 具体回归子项、1 项 Linux Web 异步反馈回归）；13个注册观测工具、23个批次。79 项父级产品检查仍为待逐项验收，新增子项不能直接代表父项全部通过；初步覆盖仍需随着实际页面和操作核查补足。
+- 已落盘：122 项清单（7 项环境/源码/构建检查、3 项真实界面冒烟、79 项具体产品方向、31 项 GM 具体回归子项、1 项 Linux Web 异步反馈回归、1 项 Linux市场状态回归）；15个注册观测工具、26个批次。79 项父级产品检查仍为待逐项验收，新增子项不能直接代表父项全部通过；初步覆盖仍需随着实际页面和操作核查补足。
 - 当前来源盘点：native 62 个测试入口、GM 111 个既有用例、robot 16 条 HTTP 路由/53 条指令/41 个静态 DOM ID/12 个弹窗入口。证据 `x/dnf-tool/runs/20261202T131802-d89b5f3a/`。
 - 固定资源两端实际哈希符合基底。Windows robot 的 49 个包测试完成，两个集成检查跳过，未视作业务通过。证据 `x/dnf-tool/runs/20261202T131826-2b0cff16/`。
 - 完整三项目 Windows 包从当前源码构建成功，97.185 秒；收据 `x/dnf-tool/runs/20261202T131913-033a5e2e/`，包在 `x/dnf-tool/products/windows/packages/20261202T131913-033a5e2e/`。

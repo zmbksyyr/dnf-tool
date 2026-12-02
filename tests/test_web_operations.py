@@ -4,12 +4,25 @@ import unittest
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-from robot_web_session import operation_outcome, operation_result, operation_success
+from robot_web_session import market_services_match, operation_outcome, operation_result, operation_success
 from gm_data_fixture import fingerprint
 from robot_login_fixture import restore_guard, stale_login
 
 
 class WebOperationTests(unittest.TestCase):
+    def test_market_port_or_unrelated_process_cannot_prove_owned_service_ready(self):
+        observed = {name: {"bin": "/owned/" + name, "pids": [pid], "listening": True}
+                    for name, pid in (("auction", 21), ("point", 22))}
+        services = {name: {"bin": row["bin"], "pid": row["pids"][0], "listening": True, "status": "ready"}
+                    for name, row in observed.items()}
+        self.assertTrue(market_services_match(services, observed))
+        for changed in ({"pid": 0}, {"pid": 99}, {"bin": "./df_auction_r"},
+                        {"status": "port_ready_process_missing"}, {"listening": False}):
+            with self.subTest(changed=changed):
+                self.assertFalse(market_services_match({**services, "auction": {**services["auction"], **changed}}, observed))
+        self.assertFalse(market_services_match(services, {"auction": observed["auction"]}))
+        self.assertFalse(market_services_match(services, {**observed, "point": {**observed["point"], "pids": [22, 23]}}))
+
     def test_completed_job_with_failed_targets_is_not_success(self):
         self.assertFalse(operation_success({"state": "done", "summary": "requested=43 accepted=42 confirmed=42 failed=1"}, 43))
         self.assertFalse(operation_success({"state": "done", "summary": "requested=1 accepted=1 confirmed=0 failed=0"}, 1))

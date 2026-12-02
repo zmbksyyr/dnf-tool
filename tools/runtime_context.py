@@ -3,6 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+import subprocess
 
 
 def file_hash(path):
@@ -32,3 +33,24 @@ def windows_session(workspace):
             "current_service_rows": rows,
             "binaries": {name: file_hash(package / name) for name in
                          ("DNF-Native.exe", "resources/DNF_GM.exe", "resources/robot.exe")}}
+
+
+def runtime_session(workspace, platform="windows"):
+    if platform == "windows":
+        return windows_session(workspace)
+    value = workspace.as_posix()
+    if len(value) < 3 or value[1:3] != ":/":
+        raise ValueError("Linux comparison GUI must run from the Windows workspace")
+    linux_workspace = "/mnt/" + value[0].lower() + value[2:]
+    command = ["wsl.exe", "-d", "dnf-linux", "--", "python3", "-B",
+               linux_workspace + "/src/dnf-tool/tools/linux_session.py", "runtime", "--workspace", linux_workspace]
+    result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True, timeout=30)
+    facts = json.loads(result.stdout.decode("utf-8"))
+    state = json.loads((workspace / "x/dnf-tool/sessions/windows/state.json").read_text(encoding="utf-8"))
+    # Windows GUI/launcher still use the paired private client resources and
+    # same built GM, while all game operations target the original Linux ELF.
+    package = Path(state["package"])
+    facts.update(instance=state["instance"], package=str(package),
+                 binaries={name: file_hash(package / name) for name in
+                           ("resources/DNF_GM.exe", "resources/DNFLogin.exe")})
+    return facts

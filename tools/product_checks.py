@@ -1,5 +1,6 @@
 """Adapters around the products' actual build/check commands, with raw logs."""
 import argparse
+import ast
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -9,6 +10,45 @@ import shutil
 import subprocess
 import sys
 import time
+import re
+
+
+def gm_selection(source, prefixes, group):
+    """Resolve explicit selection against the actual existing case registry."""
+    selected = []
+    for path in sorted((source / "tools/regress").glob("cases_*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8-sig"))):
+            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            for decorator in node.decorator_list:
+                if not (isinstance(decorator, ast.Call) and isinstance(decorator.func, ast.Attribute)
+                        and decorator.func.attr == "case" and decorator.args):
+                    continue
+                name = ast.literal_eval(decorator.args[0])
+                case_group = next((ast.literal_eval(k.value) for k in decorator.keywords if k.arg == "group"), "always")
+                if (group == "all" or case_group == group) and any(name.startswith(p) for p in prefixes):
+                    selected.append(name)
+    unmatched = [p for p in prefixes if not any(name.startswith(p) for name in selected)]
+    if unmatched:
+        raise ValueError("No existing GM cases for requested prefix/group: " + ", ".join(unmatched))
+    return sorted(selected)
+
+
+def gm_report(output, expected_cases, returncode):
+    cases = {}
+    for line in output.splitlines():
+        match = re.match(r"^([A-Za-z0-9_.]+)\s+(pass|fail|skip)\s*(.*)$", line)
+        if match:
+            cases[match[1]] = {"status": match[2], "reason": match[3]}
+    counts = {status: sum(row["status"] == status for row in cases.values()) for status in ("pass", "fail", "skip")}
+    summary = re.search(r"^合计 (\d+)：pass (\d+) · fail (\d+) · skip (\d+)\s*$", output, re.MULTILINE)
+    complete = (returncode in (0, 1) and set(cases) == set(expected_cases) and bool(expected_cases)
+                and summary is not None and tuple(map(int, summary.groups())) ==
+                (len(expected_cases), counts["pass"], counts["fail"], counts["skip"]))
+    return {"cases": cases, "counts": counts, "expected_cases": expected_cases,
+            "missing_cases": sorted(set(expected_cases) - set(cases)),
+            "collection_complete": complete,
+            "passed": complete and returncode == 0 and counts["pass"] == len(expected_cases)}
 
 
 def sha256(path):
@@ -37,6 +77,9 @@ def main():
     parser.add_argument("--observation-dir", required=True, type=Path)
     parser.add_argument("--native-local", type=Path, help="existing compiler cache, read-only")
     parser.add_argument("--case-prefix", action="append", default=[], help="existing GM regression case prefix")
+    parser.add_argument("--case-group", choices=("always", "manual", "all"), default="always")
+    parser.add_argument("--collect", action="store_true", help="GM: successful collection exits zero; named checks still decide each case")
+    parser.add_argument("--server-platform", choices=("windows", "linux"), default="windows")
     args = parser.parse_args()
     workspace, directory = args.workspace.resolve(), args.observation_dir.resolve()
     directory.mkdir(parents=True, exist_ok=True)
@@ -57,29 +100,29 @@ def main():
     elif args.operation == "gm-regress":
         if host != "windows" or not args.case_prefix:
             raise ValueError("gm-regress needs Windows and explicit --case-prefix selection")
-        from runtime_context import windows_session
-        import re
-        runtime = windows_session(workspace)
+        from runtime_context import runtime_session
+        expected_cases = gm_selection(workspace / "src/dnf-gm", args.case_prefix, args.case_group)
+        runtime = runtime_session(workspace, args.server_platform)
         build = workspace / "x/dnf-tool/sessions/gm"
         build.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(Path(runtime["package"]) / "resources/DNF_GM.exe", build / "DNF_GM.exe")
+        executable = build / "DNF_GM.exe"
+        source_executable = Path(runtime["package"]) / "resources/DNF_GM.exe"
+        if not executable.is_file() or sha256(executable) != sha256(source_executable):
+            shutil.copy2(source_executable, executable)
         settings = json.loads((workspace / "x/dnf-tool/environment.json").read_text(encoding="utf-8-sig"))
         dependencies = settings.get("python_dependency_paths", [])
         env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1", PYTHONDONTWRITEBYTECODE="1", DNF_GM_BUILD=str(build))
         env["PYTHONPATH"] = os.pathsep.join(dependencies + ([env["PYTHONPATH"]] if env.get("PYTHONPATH") else []))
-        argv = [sys.executable, "-B", "tools/regress.py", "--group", "always", "--timeout", "120"]
+        # Preserve Python stacks if an existing case blocks inside a Win32 call
+        # after its watchdog has closed the GUI. This is diagnostic output only.
+        launch = "import faulthandler,runpy,sys;faulthandler.dump_traceback_later(90,repeat=True);sys.argv=sys.argv[1:];runpy.run_path(sys.argv[0],run_name='__main__')"
+        argv = [sys.executable, "-B", "-u", "-c", launch, "tools/regress.py", "--group", args.case_group, "--timeout", "120"]
         for prefix in args.case_prefix:
             argv += ["--only", prefix]
         result = run(argv, workspace / "src/dnf-gm", directory, env)
         output = (directory / "child.stdout.txt").read_text(encoding="utf-8", errors="replace")
-        cases = {}
-        for line in output.splitlines():
-            match = re.match(r"^([A-Za-z0-9_.]+)\s+(pass|fail|skip)\s*(.*)$", line)
-            if match:
-                cases[match[1]] = {"status": match[2], "reason": match[3]}
-        facts.update(runtime=runtime, command=result, cases=cases,
-                     counts={status: sum(row["status"] == status for row in cases.values()) for status in ("pass", "fail", "skip")},
-                     passed=result["returncode"] == 0 and bool(cases) and all(row["status"] == "pass" for row in cases.values()),
+        facts.update(gm_report(output, expected_cases, result["returncode"]))
+        facts.update(runtime=runtime, command=result,
                      scope="Selected existing GM UI/data regressions only; skip is not acceptance")
     else:
         # Linux permission tests need a POSIX filesystem; DrvFS reports mode 777.
@@ -149,8 +192,11 @@ def main():
                 facts["scope"] = "Source tests only; skipped integration tests are not runtime passes"
     (directory / "facts.json").write_text(json.dumps(facts, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(facts, ensure_ascii=False, indent=2))
-    return 0 if facts["passed"] else 1
+    successful = facts["collection_complete"] if args.operation == "gm-regress" and args.collect else facts["passed"]
+    return 0 if successful else 1
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
     raise SystemExit(main())

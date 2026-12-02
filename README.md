@@ -16,6 +16,7 @@ python -B run.py run --batch discovery --profile windows
 python -B run.py run --batch source-baseline --jobs 2
 python -B run.py run --batch build --profile windows
 python -B run.py run --batch windows-ui-smoke --profile windows
+python -B run.py run --batch gm-functional-regress --profile windows
 python -B run.py run --batch full
 python -B run.py run --case ENV-NATIVE-001
 ```
@@ -42,7 +43,15 @@ Windows 真实会话供多个批次复用：`tools/windows_session.py prepare --
 
 停止会话后，可用 `start --package <新的本轮包>` 切换构建版本，继续使用同一测试数据副本并保存上一轮状态。`tools/client_session.py` 提供独立客户端的 prepare/start/status/stop/align 和必要输入辅助；大资源通过链接共享，启动前检查客户端与服务端 PVF 内容一致。界面输入仍按实际页面观察使用，不把点击本身当作操作生效。
 
-`tools/robot_web_session.py status|online|logout --workspace <工作区> --observation-dir <证据目录>` 在真实浏览器操作并读回实际状态，online 的 `--count` 受当前 profile 约束。`tools/product_checks.py gm-regress ... --case-prefix ui.` 可复用 GM 现有用例；必须显式选择前缀，skip 不算通过。额外 Python 依赖可在外部 environment.json 的 `python_dependency_paths` 配置，不重复安装；这些功能批次仍在逐项接入主清单。
+`tools/robot_web_session.py status|online|logout --workspace <工作区> --observation-dir <证据目录>` 在真实浏览器操作并读回实际状态，online 的 `--count` 受当前 profile 约束。`tools/product_checks.py gm-regress ... --case-prefix ui.` 可复用 GM 现有用例；必须显式选择前缀，skip 不算通过。额外 Python 依赖可在外部 environment.json 的 `python_dependency_paths` 配置，不重复安装。
+
+`gm-functional-regress` 将 17 条现有 GM 用例共用一次执行，按 `gm-regressions.json` 的 9 个具体子项分别判断。`parent_cases` 仅关联仍待完整验收的父项；这些 Windows 子项不代表父项或 Linux 服务端效果通过。适配器核对实际选择、完整结果和合计，缺项/截断不能通过；`--collect` 仅表示结果收集完整，具体 pass/fail/skip 由各子项检查，某项失败不会将其他真实通过的子项一起误判。
+
+Linux 原服务端静态副本由 `tools/linux_session.py prepare --workspace /mnt/d/cache/dnf` 在现有 WSL 中准备，独立位置 `/root/dnf-tool/game-root`；`init-db` 仅初始化 `/root/dnf-tool/mysql/data` 空数据库，`status` 查看准备记录。它们复用本轮 Windows 静态输入，核对 ELF/PVF 身份，排除旧日志、PID 与 core dump，不覆盖 `/opt/dnfroot` 或旧数据库。这些准备操作没有启动服务，不是 Linux 运行验收。
+
+`tools/database_snapshot.py export` 在 Windows 独立实例运行时锁定导出业务库；正常停服后 `export-access` 临时在 3307 打开同一私有数据库，保存 4 个应用账号的认证哈希与原有权限，随后正常关闭，不导出维护账号。上述命令均需 `--workspace <工作区>`；SQL 和详细错误仅写入外部 private 文件，禁止打印或提交。Linux `start-db` 后依次执行 `restore-linux`、`restore-access-linux`，再 `start-services`。副本内挂载 proc/tmpfs 并直接执行 ELF；`runtime` 核对本轮实际进程、哈希、新日志初始化及连接，`stop-services`/`stop` 正常停止。`start-game` 仅在已确认旧 game 消失后用于已有场景诊断。端口切换前必须确认另一端正常退出，不能把启动动作本身算初始化成功。
+
+Windows 客户端与 GM 可加 `--server-platform linux`，通过独立 Linux 运行身份核对后操作该服务端；GM 仍在 Windows 运行。`client_session.py` 将实际服务端身份写入会话。`product_checks.py` 的顶层 `platform` 为驱动宿主，`runtime.platform` 为实际服务端，二者不同不能混淆。该路径目前可直接调用，尚未将全部 Linux 功能接入主执行器。
 
 `windows-ui-smoke` 要求上述会话已启动且 game 已初始化。它使用实际 Edge 浏览器与 GM 窗口，记录所属实例及二进制哈希，不创建整套新环境。此批次目前仅接入 Windows 目标，Linux 目标尚未完成实际会话适配。Web 私有密码使用 `DNF_TOOL_WEB_PASSWORD`，不要写入清单或命令参数。GM 截图为方便保留的真实证据；不强制其他项目截图。
 

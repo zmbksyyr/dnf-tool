@@ -13,7 +13,7 @@ import subprocess
 import sys
 import time
 
-from runtime_context import file_hash, windows_session
+from runtime_context import file_hash, runtime_session
 
 
 class KeyboardInput(ctypes.Structure):
@@ -80,6 +80,7 @@ def main():
     parser.add_argument("--text")
     parser.add_argument("--clear", action="store_true")
     parser.add_argument("--label")
+    parser.add_argument("--server-platform", choices=("windows", "linux"), default="windows")
     args = parser.parse_args()
     workspace = args.workspace.resolve()
     root = workspace / "x/dnf-tool/sessions/client"
@@ -93,7 +94,7 @@ def main():
             raise ValueError("Client already prepared; reuse it")
         if not args.source:
             parser.error("prepare requires --source")
-        runtime = windows_session(workspace)
+        runtime = runtime_session(workspace, args.server_platform)
         source = args.source.resolve(strict=True)
         client = root / "instance"
         client.mkdir()
@@ -136,7 +137,7 @@ def main():
             raise ValueError("Stop the owned client before aligning assets")
         if not client.resolve().is_relative_to(root.resolve()):
             raise ValueError("Client copy is outside this session")
-        runtime = windows_session(workspace)
+        runtime = runtime_session(workspace, args.server_platform)
         server_pvf = Path(runtime["instance"]) / "home/neople/game/Script.pvf"
         before = file_hash(client / "Script.pvf")
         (client / "Script.pvf").unlink()
@@ -149,7 +150,7 @@ def main():
     elif args.action == "start":
         if owned_pids():
             raise ValueError("Client already running; use status or input")
-        runtime = windows_session(workspace)
+        runtime = runtime_session(workspace, args.server_platform)
         if runtime["instance"] != state["session_instance"]:
             raise ValueError("Prepared client belongs to a different server instance")
         server_pvf = Path(runtime["instance"]) / "home/neople/game/Script.pvf"
@@ -163,7 +164,8 @@ def main():
                                     env=dict(os.environ, GAME_SERVER_IP="127.0.0.1"),
                                     creationflags=subprocess.CREATE_NO_WINDOW)
         state.update(phase="starting", launcher_pid=launcher.pid, account=args.account,
-                     started_at=datetime.now(timezone.utc).isoformat(), pvf_sha256=server_hash)
+                     started_at=datetime.now(timezone.utc).isoformat(), pvf_sha256=server_hash,
+                     server_runtime=runtime)
         state.pop("windows_now", None)
         state.pop("screenshot", None)
         save(state_path, state)

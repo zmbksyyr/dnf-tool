@@ -1,0 +1,100 @@
+[
+  {
+    "id": "GM-WRITE-REG-001", "project": ["dnf-gm"],
+    "title": "离线金币失焦写入与写入失败后的回填",
+    "profiles": ["windows"], "mode": "automated",
+    "parent_cases": ["GM-MONEY-001", "GM-UI-001"],
+    "expected": "真实 GM 窗口失焦提交后金币落库；既有失败场景回填原值。仅覆盖这两条既有用例，不代表金币全部入口及在线语义通过",
+    "checks": [
+      {"tool":"gm-functional-regress","kind":"json_equals","pointer":"/cases/gm.write.money/status","expected":"pass"},
+      {"tool":"gm-functional-regress","kind":"json_equals","pointer":"/cases/gm.write.restore/status","expected":"pass"}
+    ]
+  },
+  {
+    "id": "GM-QUEUE-REG-001", "project": ["dnf-gm"],
+    "title": "多字段写队列与混合余额的正确读回",
+    "profiles": ["windows"], "mode": "automated",
+    "parent_cases": ["GM-MONEY-001", "GM-COIN-001", "GM-CERA-001", "GM-LEVEL-001"],
+    "expected": "金币、复活币、点券和等级排队提交正确，混合余额读回不产生错误校验警告；用例恢复原始测试数据",
+    "checks": [
+      {"tool":"gm-functional-regress","kind":"json_equals","pointer":"/cases/gm.queue.four_fields/status","expected":"pass"},
+      {"tool":"gm-functional-regress","kind":"json_equals","pointer":"/cases/gm.queue_projected_readback/status","expected":"pass"}
+    ]
+  },
+  {
+    "id": "GM-GUARD-REG-001", "project": ["dnf-gm"],
+    "title": "缓存显示离线后的实际在线写入拒绝",
+    "profiles": ["windows"], "mode": "automated",
+    "parent_cases": ["GM-MONEY-001", "GM-CONNECT-001"],
+    "expected": "真实在线状态改变后拒绝离线写库入口，金币不改变并反馈实际原因；不代表在线管理接口已验收",
+    "checks": [
+      {"tool":"gm-functional-regress","kind":"json_equals","pointer":"/cases/gm.online_stale/status","expected":"pass"}
+    ]
+  },
+  {
+    "id": "GM-STABILITY-REG-001", "project": ["dnf-gm"],
+    "title": "编辑与轮询期间表单、角色卡和物品选择保持",
+    "profiles": ["windows"], "mode": "automated",
+    "parent_cases": ["GM-UI-001", "GM-INVENTORY-001"],
+    "expected": "写入和轮询更新真实数据与角色卡，不覆盖待提交输入或丢失物品选择；四条既有用例均实际完成",
+    "checks": [
+      {"tool":"gm-functional-regress","kind":"json_equals","pointer":"/cases/gm.stable.item_sel/status","expected":"pass"},
+      {"tool":"gm-functional-regress","kind":"json_equals","pointer":"/cases/gm.stable.two_fields/status","expected":"pass"},
+      {"tool":"gm-functional-regress","kind":"json_equals","pointer":"/cases/gm.poll.card/status","expected":"pass"},
+      {"tool":"gm-functional-regress","kind":"json_equals","pointer":"/cases/gm.poll.item_sel/status","expected":"pass"}
+    ]
+  },
+  {
+    "id": "GM-ONEKEY-REG-001", "project": ["dnf-gm"],
+    "title": "离线一键属性操作的实际数据修改",
+    "profiles": ["windows"], "mode": "automated",
+    "parent_cases": ["GM-SPTP-001", "GM-QP-001", "GM-WEIGHT-001", "GM-SLOTS-001", "GM-EXPERT-001", "GM-FATIGUE-001"],
+    "expected": "SP/TP、QP、负重、装备槽、装备等级、专家经验和疲劳各按钮先设置可判别初始值，再核对实际写入并恢复；在线效果及其他边界仍在父项验收",
+    "checks": [
+      {"tool":"gm-functional-regress","kind":"json_equals","pointer":"/cases/gm.btn.one_key/status","expected":"pass"}
+    ]
+  },
+  {
+    "id": "GM-CLEANUP-REG-001", "project": ["dnf-gm"],
+    "title": "解锁全图、清惩罚、清任务与解除建角次数限制",
+    "profiles": ["windows"], "mode": "automated",
+    "parent_cases": ["GM-ACCOUNT-001", "GM-QUEST-DATA-001"],
+    "expected": "四个既有入口各自确认数据变化，确认框正常，快照恢复；前置不足导致的 skip 不算通过",
+    "checks": [
+      {"tool":"gm-functional-regress","kind":"json_equals","pointer":"/cases/gm.btn.cleanup/status","expected":"pass"}
+    ]
+  },
+  {
+    "id": "GM-SESSION-REG-001", "project": ["dnf-gm"],
+    "title": "断连丢弃旧写队列和扫描任务，重连后恢复操作",
+    "profiles": ["windows"], "mode": "automated",
+    "parent_cases": ["GM-CONNECT-001", "GM-BADITEM-001"],
+    "expected": "可控数据库锁下排队的写入/扫描不跨会话执行，重连后重新选择角色并成功执行正对照；真实读取状态与结果",
+    "checks": [
+      {"tool":"gm-functional-regress","kind":"json_equals","pointer":"/cases/gm.sticky.queue_drop/status","expected":"pass"},
+      {"tool":"gm-functional-regress","kind":"json_equals","pointer":"/cases/gm.sticky.tab_scan/status","expected":"pass"}
+    ]
+  },
+  {
+    "id": "GM-FORM-REG-001", "project": ["dnf-gm"],
+    "title": "表单字段、打包副职业和 PVP 段位映射",
+    "profiles": ["windows"], "mode": "automated",
+    "parent_cases": ["GM-UI-001", "GM-EXPERT-001", "GM-PVP-001"],
+    "expected": "三条既有 GUI/数据库用例完成，字段和下拉值映射正确；不代表职业、PVP 全部正常/异常路径已验收",
+    "checks": [
+      {"tool":"gm-functional-regress","kind":"json_equals","pointer":"/cases/gm.form.fields/status","expected":"pass"},
+      {"tool":"gm-functional-regress","kind":"json_equals","pointer":"/cases/gm.profession.packed/status","expected":"pass"},
+      {"tool":"gm-functional-regress","kind":"json_equals","pointer":"/cases/gm.pvp.rank/status","expected":"pass"}
+    ]
+  },
+  {
+    "id": "GM-MODAL-REG-001", "project": ["dnf-gm"],
+    "title": "桥接弹窗打开时关闭主窗口并正常退出",
+    "profiles": ["windows"], "mode": "automated",
+    "parent_cases": ["GM-UI-001", "GM-BRIDGE-001"],
+    "expected": "真实独立 GM 进程打开模态弹窗后关闭主窗口，在用例期限内以退出码 0 退出",
+    "checks": [
+      {"tool":"gm-functional-regress","kind":"json_equals","pointer":"/cases/gm.modal_owner_close/status","expected":"pass"}
+    ]
+  }
+]

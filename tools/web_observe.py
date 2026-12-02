@@ -47,6 +47,11 @@ def main():
         facts["checks"]["authenticated_page"] = browser.evaluate("!!document.getElementById('tbl')")
         if not facts["checks"]["authenticated_page"]:
             raise RuntimeError("Login did not reach the robot page")
+        deadline = time.monotonic() + 30
+        while browser.evaluate("busy"):
+            if time.monotonic() >= deadline:
+                raise RuntimeError("Initial page refresh remained busy")
+            time.sleep(0.1)
         browser.evaluate("document.getElementById('autoRefreshInterval').value='off'; toggleAutoRefresh(); true")
         browser.evaluate("refreshAll().then(()=>true)")
         facts["dashboard"] = browser.evaluate("({title:document.title,cards:[...document.querySelectorAll('.cards .card')].map(x=>({id:x.id,text:x.innerText})),rows:document.querySelectorAll('#tbl tbody tr').length})")

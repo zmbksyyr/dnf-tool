@@ -176,6 +176,11 @@ def main():
     elif args.action == "start":
         if owned_window():
             raise ValueError("Session already running; use status or a functional batch")
+        if args.package:
+            package = args.package.resolve(strict=True)
+            for name in ("DNF-Native.exe", "resources/robot.exe", "resources/DNF_GM.exe"):
+                if not (package / name).is_file():
+                    raise ValueError("Package is missing " + name)
         for port in (3306, 8111, 8112, 10011):
             with socket.socket() as probe:
                 probe.bind(("127.0.0.1", port))
@@ -188,7 +193,7 @@ def main():
         process = subprocess.Popen([str(package / "DNF-Native.exe"), "--instance", str(instance)],
                                    cwd=package, startupinfo=gui.hidden_startup(),
                                    creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
-        state.update(phase="starting", pid=process.pid, started_at=now())
+        state.update(phase="starting", pid=process.pid, started_at=now(), package=str(package))
         save(state_path, state)
         window = gui.wait_for(owned_window, "owned native controller", 30)
         baseline = len(gui.log_text(window))

@@ -16,6 +16,9 @@ class Browser:
         self.port = port
         executable = Path(os.environ.get("PROGRAMFILES(X86)", "C:/Program Files (x86)")) / "Microsoft/Edge/Application/msedge.exe"
         profile.mkdir(parents=True, exist_ok=True)
+        # Never attach to a previous tool or a user's existing debugger.
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", port))
         self.process = subprocess.Popen([str(executable), "--headless=new", "--disable-gpu", "--no-first-run",
                                          "--no-default-browser-check", f"--remote-debugging-port={port}",
                                          "--remote-allow-origins=*", f"--user-data-dir={profile}", "about:blank"],
@@ -42,7 +45,12 @@ class Browser:
         self.socket.sendall(request.encode())
         header = bytearray()
         while not header.endswith(b"\r\n\r\n"):
-            header += self.socket.recv(1)
+            piece = self.socket.recv(1)
+            if not piece or len(header) >= 8192:
+                self.socket.close()
+                self.process.terminate()
+                raise RuntimeError("Edge closed or sent an invalid WebSocket upgrade")
+            header += piece
         if b" 101 " not in header:
             raise RuntimeError("Edge WebSocket upgrade failed")
         self.sequence = 0

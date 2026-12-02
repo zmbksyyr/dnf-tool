@@ -40,6 +40,10 @@ python -B run.py run --case ENV-NATIVE-001
 
 Windows 真实会话供多个批次复用：`tools/windows_session.py prepare --workspace <工作区> --source <只读来源实例> --package <本轮构建包>`，随后以相同 `--workspace` 调用 `start`、`status`、`stop`。所有命令前加 `python -B`。准备一次独立数据副本，后续批次复用；停止通过所属控制器正常退出并恢复此前实例选择。`repair-fixture` 仅用于停止状态下修补早期工具准备的副本。
 
+停止会话后，可用 `start --package <新的本轮包>` 切换构建版本，继续使用同一测试数据副本并保存上一轮状态。`tools/client_session.py` 提供独立客户端的 prepare/start/status/stop/align 和必要输入辅助；大资源通过链接共享，启动前检查客户端与服务端 PVF 内容一致。界面输入仍按实际页面观察使用，不把点击本身当作操作生效。
+
+`tools/robot_web_session.py status|online|logout --workspace <工作区> --observation-dir <证据目录>` 在真实浏览器操作并读回实际状态，online 的 `--count` 受当前 profile 约束。`tools/product_checks.py gm-regress ... --case-prefix ui.` 可复用 GM 现有用例；必须显式选择前缀，skip 不算通过。额外 Python 依赖可在外部 environment.json 的 `python_dependency_paths` 配置，不重复安装；这些功能批次仍在逐项接入主清单。
+
 `windows-ui-smoke` 要求上述会话已启动且 game 已初始化。它使用实际 Edge 浏览器与 GM 窗口，记录所属实例及二进制哈希，不创建整套新环境。此批次目前仅接入 Windows 目标，Linux 目标尚未完成实际会话适配。Web 私有密码使用 `DNF_TOOL_WEB_PASSWORD`，不要写入清单或命令参数。GM 截图为方便保留的真实证据；不强制其他项目截图。
 
 新增自动验收项示例（工具 `inventory` 已存在）：

@@ -32,10 +32,11 @@ def run(argv, cwd, directory, env):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("resources", "native-build", "robot-test", "robot-build"))
+    parser.add_argument("operation", choices=("resources", "native-build", "robot-test", "robot-build", "gm-regress"))
     parser.add_argument("--workspace", required=True, type=Path)
     parser.add_argument("--observation-dir", required=True, type=Path)
     parser.add_argument("--native-local", type=Path, help="existing compiler cache, read-only")
+    parser.add_argument("--case-prefix", action="append", default=[], help="existing GM regression case prefix")
     args = parser.parse_args()
     workspace, directory = args.workspace.resolve(), args.observation_dir.resolve()
     directory.mkdir(parents=True, exist_ok=True)
@@ -53,6 +54,33 @@ def main():
             rows[name] = dict(actual, matched=actual == spec)
         facts.update(passed=all(row["matched"] for row in rows.values()), resources=rows,
                      scope="Pinned input identity only; no runtime acceptance")
+    elif args.operation == "gm-regress":
+        if host != "windows" or not args.case_prefix:
+            raise ValueError("gm-regress needs Windows and explicit --case-prefix selection")
+        from runtime_context import windows_session
+        import re
+        runtime = windows_session(workspace)
+        build = workspace / "x/dnf-tool/sessions/gm"
+        build.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(Path(runtime["package"]) / "resources/DNF_GM.exe", build / "DNF_GM.exe")
+        settings = json.loads((workspace / "x/dnf-tool/environment.json").read_text(encoding="utf-8-sig"))
+        dependencies = settings.get("python_dependency_paths", [])
+        env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1", PYTHONDONTWRITEBYTECODE="1", DNF_GM_BUILD=str(build))
+        env["PYTHONPATH"] = os.pathsep.join(dependencies + ([env["PYTHONPATH"]] if env.get("PYTHONPATH") else []))
+        argv = [sys.executable, "-B", "tools/regress.py", "--group", "always", "--timeout", "120"]
+        for prefix in args.case_prefix:
+            argv += ["--only", prefix]
+        result = run(argv, workspace / "src/dnf-gm", directory, env)
+        output = (directory / "child.stdout.txt").read_text(encoding="utf-8", errors="replace")
+        cases = {}
+        for line in output.splitlines():
+            match = re.match(r"^([A-Za-z0-9_.]+)\s+(pass|fail|skip)\s*(.*)$", line)
+            if match:
+                cases[match[1]] = {"status": match[2], "reason": match[3]}
+        facts.update(runtime=runtime, command=result, cases=cases,
+                     counts={status: sum(row["status"] == status for row in cases.values()) for status in ("pass", "fail", "skip")},
+                     passed=result["returncode"] == 0 and bool(cases) and all(row["status"] == "pass" for row in cases.values()),
+                     scope="Selected existing GM UI/data regressions only; skip is not acceptance")
     else:
         # Linux permission tests need a POSIX filesystem; DrvFS reports mode 777.
         # Only ephemeral compiler/test files use ext4; logs and results stay in x.
@@ -119,6 +147,7 @@ def main():
                                          if e.get("Action") == "fail" and "Test" in e]
                 facts["passed"] = facts["passed"] and bool(facts["packages"]) and not facts["failed_tests"]
                 facts["scope"] = "Source tests only; skipped integration tests are not runtime passes"
+    (directory / "facts.json").write_text(json.dumps(facts, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(facts, ensure_ascii=False, indent=2))
     return 0 if facts["passed"] else 1
 

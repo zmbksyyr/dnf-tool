@@ -1,0 +1,192 @@
+{
+  "version": 1,
+  "profiles": {
+    "windows": {"os": "windows"},
+    "linux": {"os": "linux"}
+  },
+  "tools": {
+    "inventory": {
+      "description": "一次只读观测三个产品仓库和 dnf-tool 的版本、工作区状态及 Python 环境",
+      "argv": ["{python}", "-B", "{tool_root}/tools/inventory.py", "--workspace", "{workspace}"],
+      "cwd": "{workspace}",
+      "timeout": 60,
+      "stage": 0,
+      "parallel_safe": true,
+      "always_run": true
+    }
+  },
+  "batches": {
+    "environment": {
+      "description": "共用一次仓库观测，检查双端验收所需的源码及版本；不启动产品",
+      "cases": ["ENV-NATIVE-001", "ENV-GM-001", "ENV-ROBOT-001"]
+    },
+    "full": {
+      "description": "全部已登记项；包含尚未接入工具的项，因此当前不能全通过",
+      "cases": ["*"]
+    }
+  },
+  "cases": [
+    {
+      "id": "ENV-NATIVE-001",
+      "project": ["dnf-native"],
+      "title": "native 源码可访问，双端使用相同提交",
+      "layers": ["environment"],
+      "profiles": ["windows", "linux"],
+      "mode": "automated",
+      "expected": "两端均能读取 native Git 提交，提交相同；工作区修改另行记录",
+      "checks": [
+        {"tool": "inventory", "kind": "json_equals", "pointer": "/repos/dnf-native/exists", "expected": true},
+        {"tool": "inventory", "kind": "json_equals", "pointer": "/repos/dnf-native/git_available", "expected": true}
+      ],
+      "compare": [{"tool": "inventory", "pointer": "/repos/dnf-native/commit"}]
+    },
+    {
+      "id": "ENV-GM-001",
+      "project": ["dnf-gm"],
+      "title": "GM 源码可访问，双端使用相同提交",
+      "layers": ["environment"],
+      "profiles": ["windows", "linux"],
+      "mode": "automated",
+      "expected": "两端均能读取 GM Git 提交，提交相同；工作区修改另行记录",
+      "checks": [
+        {"tool": "inventory", "kind": "json_equals", "pointer": "/repos/dnf-gm/exists", "expected": true},
+        {"tool": "inventory", "kind": "json_equals", "pointer": "/repos/dnf-gm/git_available", "expected": true}
+      ],
+      "compare": [{"tool": "inventory", "pointer": "/repos/dnf-gm/commit"}]
+    },
+    {
+      "id": "ENV-ROBOT-001",
+      "project": ["dnf-robot"],
+      "title": "robot 源码可访问，双端使用相同提交",
+      "layers": ["environment"],
+      "profiles": ["windows", "linux"],
+      "mode": "automated",
+      "expected": "两端均能读取 robot Git 提交，提交相同；工作区修改另行记录",
+      "checks": [
+        {"tool": "inventory", "kind": "json_equals", "pointer": "/repos/dnf-robot/exists", "expected": true},
+        {"tool": "inventory", "kind": "json_equals", "pointer": "/repos/dnf-robot/git_available", "expected": true}
+      ],
+      "compare": [{"tool": "inventory", "pointer": "/repos/dnf-robot/commit"}]
+    },
+    {
+      "id": "NATIVE-RUNTIME-001",
+      "project": ["dnf-native"],
+      "title": "Linux 原服务端与 Windows 兼容层的构建、启动及承载运行",
+      "layers": ["runtime", "kernel"],
+      "profiles": ["windows", "linux"],
+      "mode": "planned",
+      "expected": "按各自实际部署方式完成构建和启动；Windows 承载服务的业务行为以 Linux 为基准",
+      "next": "盘点现有启动与构建工具，确定同版本、配置、初始数据和可复用的启动批次"
+    },
+    {
+      "id": "NATIVE-COMPAT-001",
+      "project": ["dnf-native"],
+      "title": "兼容接口和真实业务运行中的双端差异",
+      "layers": ["kernel", "end-to-end"],
+      "profiles": ["windows", "linux"],
+      "mode": "planned",
+      "expected": "逐步登记实际涉及的兼容能力；结果、错误处理和影响使用的时序符合 Linux 表现",
+      "next": "随真实场景拆出具体接口与差异项，定位根因；不把业务逻辑下沉兼容层"
+    },
+    {
+      "id": "GM-FUNCTIONS-001",
+      "project": ["dnf-gm"],
+      "title": "GM 各管理功能的入口、内核执行和实际效果",
+      "layers": ["interface", "kernel", "end-to-end"],
+      "profiles": ["windows", "linux"],
+      "mode": "planned",
+      "expected": "现有管理操作逐项可用，反馈和真实状态一致，双端结果符合预期",
+      "next": "读取实际功能与入口后拆成明确的验收项；本占位条目不能代替各项管理功能通过"
+    },
+    {
+      "id": "GM-UI-001",
+      "project": ["dnf-gm"],
+      "title": "GM 现有界面和交互本身",
+      "layers": ["ui"],
+      "profiles": ["windows", "linux"],
+      "mode": "planned",
+      "expected": "实际界面显示、输入校验、操作反馈和状态刷新正常；以项目实际提供的入口为准",
+      "next": "盘点界面与控件，将可共用会话的检查合并进管理功能验收批次"
+    },
+    {
+      "id": "ROBOT-WEB-001",
+      "project": ["dnf-robot"],
+      "title": "robot Web 页面和控件交互",
+      "layers": ["web", "ui"],
+      "profiles": ["windows", "linux"],
+      "mode": "planned",
+      "expected": "页面、导航、控件、校验、反馈和状态刷新可用",
+      "next": "盘点现有页面与控件，接入可复用浏览器检查；按方便程度保留实际观测证据"
+    },
+    {
+      "id": "ROBOT-WEB-002",
+      "project": ["dnf-robot"],
+      "title": "robot Web 各功能到内核和页面反馈的完整链路",
+      "layers": ["web", "kernel", "end-to-end"],
+      "profiles": ["windows", "linux"],
+      "mode": "planned",
+      "expected": "每个现有 Web 功能实际生效，内核状态与页面反馈一致",
+      "next": "逐项拆出 Web 功能，与对应内核检查共用操作和观察，不能仅以 API 返回成功判定"
+    },
+    {
+      "id": "ROBOT-SCHEDULE-001",
+      "project": ["dnf-robot"],
+      "title": "批量自动调度及运行状态",
+      "layers": ["kernel", "end-to-end"],
+      "profiles": ["windows", "linux"],
+      "mode": "planned",
+      "expected": "约定规模内的调度、状态转换和停止行为正确，页面与实际运行一致",
+      "next": "依据现有功能明确规模、持续时间和状态条件，接入同轮共享观察"
+    },
+    {
+      "id": "ROBOT-AUCTION-001",
+      "project": ["dnf-robot"],
+      "title": "双拍卖现有功能",
+      "layers": ["web", "kernel", "end-to-end"],
+      "profiles": ["windows", "linux"],
+      "mode": "planned",
+      "expected": "两类拍卖现有操作及数据变化正确，页面反馈与实际效果一致",
+      "next": "盘点具体操作并拆项，复用同批次的状态与数据检查"
+    },
+    {
+      "id": "ROBOT-PARTY-001",
+      "project": ["dnf-robot"],
+      "title": "组队现有功能",
+      "layers": ["web", "kernel", "end-to-end"],
+      "profiles": ["windows", "linux"],
+      "mode": "planned",
+      "expected": "现有组队操作和队伍状态转换正确，可在实际运行中确认",
+      "next": "盘点现有队伍流程、初始条件和状态检查，按状态依赖编排批次"
+    },
+    {
+      "id": "ROBOT-GUILD-001",
+      "project": ["dnf-robot"],
+      "title": "公会现有功能",
+      "layers": ["web", "kernel", "end-to-end"],
+      "profiles": ["windows", "linux"],
+      "mode": "planned",
+      "expected": "现有公会操作和成员状态变化正确，可在实际运行中确认",
+      "next": "盘点现有公会流程与数据检查，尽量复用组队及在线观察环境"
+    },
+    {
+      "id": "ROBOT-MOVE-001",
+      "project": ["dnf-robot"],
+      "title": "主动攻击时自然走跑接近怪物并衔接攻击",
+      "layers": ["kernel", "client-observation"],
+      "profiles": ["windows", "linux"],
+      "mode": "planned",
+      "expected": "接近怪物时走跑动作与位移协调，到达攻击距离后衔接攻击，消除漂移表现",
+      "next": "建立可复用的实际接敌场景；动作数据检查配合真实观察，截图不作为统一硬性门槛"
+    },
+    {
+      "id": "ROBOT-RESOURCE-001",
+      "project": ["dnf-robot"],
+      "title": "简单自洽的 HP/MP 损耗与恢复",
+      "layers": ["kernel", "end-to-end"],
+      "profiles": ["windows", "linux"],
+      "mode": "planned",
+      "expected": "按 robot 自有简单规则损耗、恢复和转换必要状态，数值有效；不扩展为完整客户端仿真",
+      "next": "明确简单规则及可判断条件，与移动攻击场景合并观察"
+    }
+  ]
+}

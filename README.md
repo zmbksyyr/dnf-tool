@@ -1,0 +1,76 @@
+# dnf-tool
+
+逐步积累三个 DNF 项目的验收清单、工具和批次，供日后快速整体验收。Python 3.10+，初版仅依赖标准库。
+
+当前已实现只读环境检查与执行框架；产品功能均为待细化、待接入项。环境检查通过不代表产品验收通过，当前清单也不是完整功能清单。
+
+## 使用
+
+在 `src/dnf-tool` 下执行，Windows 作为双端编排入口，Linux 通过 WSL `dnf-linux` 执行：
+
+```powershell
+python -B run.py list
+python -B run.py validate
+python -B run.py run --batch environment --jobs 2
+python -B run.py run --batch full
+python -B run.py run --case ENV-NATIVE-001
+```
+
+默认工作区为本仓库上两级目录，产物在 `x/dnf-tool/runs/<运行编号>/`。可以使用 `--workspace`、`--output`、`--wsl-distro` 和 `--linux-workspace` 指定环境；默认 WSL 路径按 `/mnt/<盘符>/...` 映射。
+
+支持 `--profile windows` 或 `--profile linux`；Linux 本机可用 `python3 -B run.py run --profile linux`。只运行一个平台时，要求双端的验收项仍显示整体待完成，保留单端的实际结果。Linux 宿主暂不支持反向调度 Windows。
+
+退出码：`0` 所选验收项全部通过，`1` 存在失败，`2` 配置或执行错误，`3` 存在待实现或未完成项。`full` 现阶段预期返回 `3`。
+
+## 扩展方式
+
+`catalog.json` 分开定义验收项、工具与批次：
+
+- `cases`：稳定编号、所属项目、层次、平台、通过条件、检查及 Linux 基准对照字段。盘点现有功能时逐步增加具体项；`planned` 不会自动通过。
+- `tools`：可复用观测或操作命令，使用参数数组。标准输出可以提供 JSON 事实，错误和诊断写标准错误。环境相关参数由执行器传入。
+- `batches`：选择共用环境的一组验收项。执行器按需选择工具；同一工具每个平台每轮只执行一次，其结果可以支持多项验收。
+
+新增自动验收项示例（工具 `inventory` 已存在）：
+
+```json
+{
+  "id": "ENV-TOOL-001",
+  "project": ["dnf-tool"],
+  "title": "验收工具仓库可读取",
+  "profiles": ["windows", "linux"],
+  "mode": "automated",
+  "expected": "两端均能读取工具仓库提交",
+  "checks": [
+    {"tool": "inventory", "kind": "json_equals", "pointer": "/repos/dnf-tool/git_available", "expected": true}
+  ]
+}
+```
+
+检查支持 `json_equals`（JSON pointer）、`stdout_contains` 和 `returncode`。普通事实检查要求命令正常退出；需要验证失败操作时，显式检查预期退出码。`compare` 声明需要按同一 JSON pointer 比较的 Linux、Windows 事实；应选择稳定且有实际含义的字段，避免把路径、时间戳等直接比较。
+
+命令可使用 `{python}`、`{workspace}`、`{tool_root}`。`stage` 数字小的先执行；同阶段只有显式 `parallel_safe: true` 的工具才参与 `--jobs` 并行，其余顺序执行。改变状态的准备、操作和读回放在适当阶段，避免读到过早状态。
+
+同一观测方法需要在操作前后各执行一次时，定义两个调用编号与阶段，复用同一脚本；结果只在同一次调用的验收项之间共享，避免把操作前的快照用于操作后的判定。
+
+初版按轮共享结果，没有跨轮缓存或后台服务生命周期管理。需要长期运行服务时，先把具体场景的准备、就绪检查、观察与恢复做成可复用工具，再决定哪些机制值得统一抽取。不要将后台服务直接作为有退出时间限制的观测命令运行。
+
+每轮保存清单快照、哈希、各工具命令与起止时间、退出码、原始 stdout/stderr、结构化事实和逐项结果。`inventory` 每轮自动记录三个项目及工具仓库的提交、工作区修改标记和 Git 状态明细；这是版本溯源，不代表构建产物、配置或数据已经一致，后续场景需补充实际使用版本和前置状态。
+
+`report.md` 供快速查看，`result.json` 提供判定细节、待办原因和证据索引。一份原始观测可被多个验收项引用。截图按验收需要接入，无统一截图或录像要求。
+
+## 推进原则
+
+先在真实场景中形成具体清单和工具，按批次逐步验收。已有单次脚本先审阅、提炼并参数化，再按需接入；不批量搬入历史产物。
+
+每批尽量同时或依次覆盖多个项目、多层或多个功能，复用环境。发现影响交付的真实缺陷后修复并回归相关批次；额外功能与无必要改造不自动纳入。Web 本身、Web 各功能与内核均须覆盖。native 兼容性以 Linux 表现为基准。
+
+每项逐步明确前置条件、运行规模、观察时长、结果和必要恢复操作。人工观察先保留为待完成项，待接入真实观察记录方式后再判定，不以静态数据代替移动自然度等实际体验。
+
+## 自检
+
+```powershell
+python -B -m unittest discover -s tests
+python -B run.py validate
+```
+
+测试临时文件写到 `x/dnf-tool/tests`，运行记录不写入源码仓库。当前仅创建本地 Git 仓库，未配置远端。

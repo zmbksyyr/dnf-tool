@@ -77,6 +77,7 @@ def main():
     parser.add_argument("--hold", type=float, default=0.08)
     parser.add_argument("--x", type=int)
     parser.add_argument("--y", type=int)
+    parser.add_argument("--button", choices=("left", "right"), default="left")
     parser.add_argument("--text")
     parser.add_argument("--clear", action="store_true")
     parser.add_argument("--label")
@@ -234,9 +235,10 @@ def main():
                 if args.x is None or args.y is None or not 0 <= args.x < rect.right-rect.left or not 0 <= args.y < rect.bottom-rect.top:
                     parser.error("click requires coordinates inside the owned client window")
                 gui.user.SetCursorPos(rect.left + args.x, rect.top + args.y)
-                gui.user.mouse_event(2, 0, 0, 0, 0)
+                down, up = (8, 16) if args.button == "right" else (2, 4)
+                gui.user.mouse_event(down, 0, 0, 0, 0)
                 time.sleep(0.06)
-                gui.user.mouse_event(4, 0, 0, 0, 0)
+                gui.user.mouse_event(up, 0, 0, 0, 0)
             elif args.action == "type":
                 if not args.text or not args.text.isascii() or not args.text.isalnum():
                     parser.error("type accepts ASCII letters and digits only")
@@ -258,7 +260,8 @@ def main():
             if args.action in ("key", "type", "click"):
                 with (root / "input-history.jsonl").open("a", encoding="utf-8") as stream:
                     record = {"at": state["checked_at"], "action": args.action, "hwnd": window, "window": args.window,
-                              "key": args.key, "hold": args.hold, "text": args.text, "x": args.x, "y": args.y}
+                              "key": args.key, "hold": args.hold, "text": args.text, "x": args.x, "y": args.y,
+                              "button": args.button if args.action == "click" else None}
                     stream.write(json.dumps(record, ensure_ascii=False) + "\n")
                 time.sleep(0.2)
             try:

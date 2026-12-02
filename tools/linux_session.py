@@ -167,6 +167,7 @@ def runtime_facts(workspace, state):
             "game_sha256": actual, "pvf_sha256": state["pvf_sha256"],
             "snapshot_sha256": state["mysql"]["snapshot_sha256"],
             "database_adjustments": state.get("database_adjustments", []),
+            "configuration_adjustments": state.get("configuration_adjustments", []),
             "initialization_marker": "Init Login State Success", "log_offset": attempt["log_offset"],
             "checked_at": datetime.now(timezone.utc).isoformat(),
             "scope": "Fresh game initialization and ownership only; business functions require actual operations"}

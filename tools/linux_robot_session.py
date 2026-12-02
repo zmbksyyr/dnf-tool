@@ -2,6 +2,7 @@
 import argparse
 from datetime import datetime, timezone
 import json
+import ipaddress
 import os
 from pathlib import Path
 import shutil
@@ -34,11 +35,20 @@ def processes(executable):
     return rows
 
 
-def fresh_config(workspace, source, server, config, root):
+def client_address(value=None):
+    candidates = [value] if value else subprocess.check_output(["hostname", "-I"], text=True).split()
+    for candidate in candidates:
+        address = ipaddress.ip_address(candidate)
+        if address.version == 4 and not (address.is_loopback or address.is_unspecified or address.is_multicast):
+            return str(address)
+    raise ValueError("Use a reachable Linux IPv4 address for cross-host party transport")
+
+
+def fresh_config(workspace, source, server, config, root, connect_address=None):
     (config / "conf").mkdir(parents=True)
     cfg = read_ini(workspace / "x/dnf-tool/sessions/windows/instance/robot/conf/config.ini")
     cfg["Robot"]["DfGameR"] = str(Path(server["root"]) / "home/neople/game/df_game_r")
-    cfg["Robot"]["RobotConnectIp"] = "127.0.0.1"
+    cfg["Robot"]["RobotConnectIp"] = client_address(connect_address)
     cfg["Services"]["Root"] = str(Path(server["root"]) / "home/neople")
     cfg["Services"]["RunScript"] = str(root / "run-services")
     with (config / "conf/config.ini").open("w", encoding="utf-8") as stream:
@@ -79,9 +89,10 @@ def status(workspace, state):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("prepare", "deploy", "start", "status", "stop"))
+    parser.add_argument("action", choices=("prepare", "deploy", "network", "start", "status", "stop"))
     parser.add_argument("--workspace", required=True, type=Path)
     parser.add_argument("--build-dir", type=Path, help="Verified Robot build receipt and binary; deploy requires a stopped session")
+    parser.add_argument("--connect-address", help="Reachable Linux IPv4 address for game and party sockets")
     args = parser.parse_args()
     if os.name != "posix" or os.geteuid() != 0:
         raise ValueError("Use the existing root Linux environment")
@@ -117,7 +128,7 @@ def main():
                 raise ValueError("Build receipt must identify this clean Robot commit")
             stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
             stage = root / ("deploy-new-" + stamp)
-            fresh_config(workspace, source, server, stage / "config", root)
+            fresh_config(workspace, source, server, stage / "config", root, args.connect_address)
             shutil.copy2(build / "robot", stage / "robot")
             (stage / "robot").chmod(0o755)
             backup = root / "deploy-backups" / stamp
@@ -129,7 +140,7 @@ def main():
             (stage / "config").rename(config)
             stage.rmdir()
         else:
-            fresh_config(workspace, source, server, config, root)
+            fresh_config(workspace, source, server, config, root, args.connect_address)
             shutil.copy2(build / "robot", executable)
             executable.chmod(0o755)
         state = {"phase": "prepared", "prepared_at": datetime.now(timezone.utc).isoformat(),
@@ -150,7 +161,24 @@ def main():
     state = json.loads(state_path.read_text(encoding="utf-8"))
     if state["executable"] != str(executable) or state["config"] != str(config):
         raise ValueError("Unexpected Robot session location")
-    if args.action == "start":
+    if args.action == "network":
+        if processes(executable):
+            raise ValueError("Stop the owned Robot normally before changing its game address")
+        address = client_address(args.connect_address)
+        path = config / "conf/config.ini"
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        backup = root / "network-backups" / stamp / "config.private.ini"
+        backup.parent.mkdir(parents=True)
+        shutil.copy2(path, backup)
+        cfg = read_ini(path)
+        previous = cfg["Robot"]["RobotConnectIp"]
+        cfg["Robot"]["RobotConnectIp"] = address
+        with path.open("w", encoding="utf-8") as stream:
+            cfg.write(stream)
+        state.setdefault("network_adjustments", []).append({"at": stamp, "before": previous, "after": address,
+                                                            "backup": str(backup), "sha256": file_hash(path)})
+        save(state_path, state)
+    elif args.action == "start":
         if processes(executable):
             raise ValueError("Owned Robot processes already exist; do not restart them")
         runtime_facts(workspace, json.loads((evidence.parent / "state.json").read_text(encoding="utf-8")))

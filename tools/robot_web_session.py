@@ -31,17 +31,33 @@ def operation_success(operation, requested):
             and counts == {"requested": requested, "accepted": requested, "confirmed": requested, "failed": 0})
 
 
+def open_robot_page(browser, url):
+    browser.navigate(url)
+    if browser.evaluate("!!document.querySelector('input[name=password]')"):
+        password = json.dumps(os.environ.get("DNF_TOOL_WEB_PASSWORD", "twadmin"))
+        browser.evaluate(f"document.querySelector('input[name=password]').value={password};document.querySelector('form').requestSubmit();true")
+    wait(browser, "!!document.getElementById('tbl')")
+    wait(browser, "!busy")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("status", "online", "logout", "manual-config", "feedback", "party-config"))
     parser.add_argument("--workspace", required=True, type=Path)
     parser.add_argument("--observation-dir", required=True, type=Path)
     parser.add_argument("--count", type=int, default=5)
+    parser.add_argument("--uid", type=int, action="append", help="Online: select this existing Robot row; may repeat")
     parser.add_argument("--server-platform", choices=("windows", "linux"), default="windows")
     parser.add_argument("--target", type=int)
     parser.add_argument("--party-skills", choices=("on", "off"))
+    parser.add_argument("--account-start", type=int, help="Party account range, inclusive start")
+    parser.add_argument("--account-end", type=int, help="Party account range, exclusive end")
     parser.add_argument("--synchronous", action="store_true", help="Use direct online API only to diagnose a completed failed Web action")
     args = parser.parse_args()
+    if args.uid:
+        if args.action != "online" or args.synchronous or len(set(args.uid)) != len(args.uid) or min(args.uid) <= 0:
+            parser.error("uid requires distinct positive existing targets and asynchronous online")
+        args.count = len(args.uid)
     profile = json.loads((args.workspace / "src/dnf-tool/acceptance-profile.json").read_text(encoding="utf-8"))
     if args.action == "online" and not 1 <= args.count <= profile["manual_robot_count"]:
         parser.error("count must stay within the current manual Robot profile")
@@ -49,6 +65,14 @@ def main():
         parser.error("manual-config requires a target within the scheduler profile")
     if args.action == "party-config" and args.party_skills is None:
         parser.error("party-config requires --party-skills on or off")
+    if args.account_start is not None or args.account_end is not None:
+        if (args.action != "party-config" or args.account_start is None or args.account_end is None
+                or not 0 < args.account_start < args.account_end <= 4294967295):
+            parser.error("party-config account range requires 0 < start < end <= 4294967295")
+        client_state = args.workspace / "x/dnf-tool/sessions/client/state.json"
+        player_uid = int(json.loads(client_state.read_text(encoding="utf-8")).get("account", 0)) if client_state.exists() else 0
+        if args.account_start <= player_uid < args.account_end:
+            parser.error("party-config account range must exclude the owned real client")
     runtime = robot_runtime_session(args.workspace, args.server_platform)
     directory = args.observation_dir.resolve()
     directory.mkdir(parents=True, exist_ok=True)
@@ -56,12 +80,7 @@ def main():
              "action": args.action, "checks": {}, "passed": False}
     browser = Browser(args.workspace / "x/dnf-tool/browser-profile")
     try:
-        browser.navigate(runtime["web_url"])
-        if browser.evaluate("!!document.querySelector('input[name=password]')"):
-            password = json.dumps(os.environ.get("DNF_TOOL_WEB_PASSWORD", "twadmin"))
-            browser.evaluate(f"document.querySelector('input[name=password]').value={password};document.querySelector('form').requestSubmit();true")
-        wait(browser, "!!document.getElementById('tbl')")
-        wait(browser, "!busy")
+        open_robot_page(browser, runtime["web_url"])
         browser.evaluate("document.getElementById('autoRefreshInterval').value='off';toggleAutoRefresh();true")
 
         def status():
@@ -76,6 +95,9 @@ def main():
             browser.evaluate("document.getElementById('partyCompatButton').click();true")
             wait(browser, "!busy&&!!document.getElementById('partySkillEnabled')")
             enabled = args.party_skills == "on"
+            if args.account_start is not None:
+                browser.evaluate(f"document.getElementById('partyCompatStart').value={args.account_start};"
+                                 f"document.getElementById('partyCompatEnd').value={args.account_end};true")
             browser.evaluate("document.getElementById('partySkillEnabled').checked=" + str(enabled).lower() + ";document.querySelector('#modalFoot button.primary').click();true")
             wait(browser, "!busy")
             facts["party_after"] = browser.evaluate("fetch('/api/party-compat').then(r=>r.json())")
@@ -83,7 +105,11 @@ def main():
             facts["checks"]["party_enabled"] = (facts["party_after"].get("ok") is True and after.get("enabled") is True
                                                 and after.get("desired_enabled") is True and after.get("state") == "on")
             facts["checks"]["skill_setting_saved"] = after.get("skill_enabled") is enabled
-            facts["checks"]["account_range_preserved"] = all(after.get(key) == before.get(key) for key in ("account_start", "account_end"))
+            if args.account_start is None:
+                facts["checks"]["account_range_preserved"] = all(after.get(key) == before.get(key) for key in ("account_start", "account_end"))
+            else:
+                facts["checks"]["account_range_saved"] = (after.get("account_start") == args.account_start
+                                                         and after.get("account_end") == args.account_end)
             facts["after"] = status()
         elif args.action == "feedback":
             facts["config_before"] = browser.evaluate("api('robotConfigGet').then(resultOf)")
@@ -185,7 +211,17 @@ def main():
                 raise ValueError("Online batch needs zero currently online Robots; do not disturb another batch")
             previous_operations = operations()
             previous_id = max((row["id"] for row in previous_operations), default=0)
-            if args.synchronous:
+            if args.uid:
+                known = {row["uid"] for row in facts["before"].get("robots", [])}
+                if not set(args.uid).issubset(known):
+                    raise ValueError("Every targeted Robot must exist in the loaded list")
+                facts["requested_uids"] = args.uid
+                # Selecting rows submits immediately through openOnlineDialog;
+                # the count dialog only exists when no rows are selected.
+                facts["submission_route"] = "selected_rows"
+                browser.evaluate("refreshRobots().then(()=>true)")
+                browser.evaluate("toggleAll(false);" + json.dumps(args.uid) + ".forEach(uid=>{const row=[...document.querySelectorAll('#tbl tbody tr')].find(r=>r.children[1].textContent===String(uid));if(!row)throw new Error('Target row missing');row.querySelector('input').click()});document.querySelector('[onclick=\"openOnlineDialog()\"]').click();true")
+            elif args.synchronous:
                 facts["synchronous_diagnostic"] = browser.evaluate(f"api('robotsOnline',{{count:{args.count}}})")
             else:
                 browser.evaluate(f"toggleAll(false);openOnlineDialog();document.getElementById('onlineCount').value={args.count};true")
@@ -208,6 +244,8 @@ def main():
                 time.sleep(1)
             facts["after"] = current
             facts["checks"]["confirmed_online_count"] = len(online) == args.count and current.get("running") == args.count
+            if args.uid:
+                facts["checks"]["confirmed_online_targets"] = {row["uid"] for row in online} == set(args.uid)
             if not args.synchronous:
                 facts["checks"]["operation_confirmed"] = operation_success(operation, args.count)
         elif args.action == "logout":

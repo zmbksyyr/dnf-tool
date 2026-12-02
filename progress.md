@@ -2,7 +2,7 @@
 
 目标依据：桌面《DNF三项目验收与优化推进计划-审阅稿.md》，用户已授权按计划执行。
 
-- 当前阶段：首版清单已细化，正在核对运行基线、进入首轮真实联调；产品功能尚未宣称通过。
+- 当前阶段：接续桌面v8计划；新版robot已实际完成两房普通攻击/换房/正常回城，清房向左跟随观察到步行动画及到位停止，完整接敌自然度、MP实战、Windows对照及三项目全面覆盖仍待完成。首次加载退出保留未关闭。以下保留历次事实，旧PID和阶段描述不表示当前现场。
 - 环境：Windows 10 19044 x64，约 32 GiB 内存；WSL dnf-linux 作为 Linux 原 ELF 基准。
 - 拓扑：GM 是 Windows GUI，分别连接 Windows/Linux 服务端；两套服务使用相同固定端口，按平台顺序运行。每套内部合并功能和观察。
 - native 的 Windows 产品运行不依赖 WSL；WSL 仅用于 Linux 对照，不替代 Windows 宿主。
@@ -65,3 +65,11 @@
 - 独立DirectInput诊断继续缩小输入差异：后台非独占、前台非独占、前台独占消费者均实际读到J按下128、释放0，未修改DNF进程；前台诊断先前未获焦点的Acquire拒绝也保留，未拿失败前置作结论。结果`sessions/client/directinput-probe.json`、`directinput-probe-foreground-attached.json`、`directinput-probe-exclusive-attached.json`。这仍不是DNF内部输入已生效的证据，战斗保持待验。
 - 随后客户端出现真实操作效果：既有key工具发送P出现PVP加载提示，右方向0.7秒后角色实际右移且背景变化，证据`sessions/client/input-after-focus-cycle.png`、`movement-after-device-focus-cycle.png`。最小恢复方式及根因尚未确认；P是PVP键，不能作为组队入口。ENV-007更新为已观察到客户端效果、可复现恢复仍待确认，真实组队/战斗仍未验收。
 - 桌面审阅稿更新v6，保留历史版本；按共用场景穿插验收、逐批沉淀工具，最终固定版本整体验收。继续执行时已重新核实Linux game2767、robot12504/Web12564及所属客户端15136真实存活，未重建已有环境。
+- 接续网络与组队真实现场：STUN/relay发布地址及RobotConnectIp改用可达LinuxIPv4，假人账号范围排除真人17000015；专属配置备份/前后哈希和调整收据见`fixtures/network/`。新增`linux_client_network.py apply|restore`及运行事实中的configuration_adjustments，明确三处STUN/一处relay布局，拒绝改动意外配置及覆盖后来修改。apply已有实测，restore未实跑，保持待验。
+- 首次洛兰两房真实战斗：假人17000024/CID25/job7普通攻击清怪、换房，HP1480→1451后恢复封顶；原始19行摘录`first-real-dungeon-resource-log.json`与诊断`first-real-dungeon-two-rooms-result.json`保留。job7当前PVF技能候选0，MP1938不变，未判技能/MP通过。关闭聊天输入、连续进门并按Space可实际进图；不再使用Enter作为确认。
+- 从真实relay抓包定位站姿滑动：真人command4含约121.55px/s速度，旧robot仅位置。产品提交`6b5702e`补约120px/s步行速度与到位停止；旧断言真实失败，最终双端源码检查及构建通过，既有两个集成用例仍skip。证据`sessions/{windows,linux}/navigation-velocity-source-final/`、`products/{windows,linux}/robot-walking-velocity-build/`。旧完整部署及配置已备份，全新配置上线，不迁旧文件。
+- 新版Linux robot当前主进程29548/sink29549/Web29609，game21356未重启；真实Web保存手动target20、Party技能开启和[17000024,17000026)范围，创建范围另有API夹具收据。定向上线选中行会直接提交，无数量弹窗；本轮曾误加确认按钮导致工具异常，实际操作已经提交，保留失败收据并先读回状态。纠正后重新定向上线，`walking-fix-target-online-recheck/web-action-result.json`完整通过目标身份、计数及在线状态；没有把异常批次改写成通过。
+- 新版首次进图客户端13220加载退出，已由进程缺失及Windows事件1000证实，异常4000001f/偏移00264920；旧版本时期已有同签名退出，因果未证明，记ENV-009。保存`walking-fix-loading-exit/`及`walking-fix-loading-exit-result.json`，正常下线后重新登录。第二个客户端10352已真实进图并完成map3、map8清怪/换房及正常返回城镇，回城新帧`walking-fix-normal-return-readback.png`。
+- 清房连续实测12帧中robot向左步行腿部姿态有变化，后续帧停在队长身边；同期relay抓包1233包、kernel drop0，29条非零速度移动、1条零速度停止。观察索引`walking-fix-observation.json`、报文摘要`walking-fix-live-follow-relay.motion-summary.json`。这只支持该场景的清房步行跟随/停止，完整接敌攻击衔接、多方向/跑动及Windows对照仍未通过。
+- 提炼独立辅助工具`client_observe.py`：可选择只读采样或短时方向移动，记录实际所属窗口、时间、服务端身份及逐帧收据；真实换房战斗20帧采样完成，`walking-fix-second-room-sequence/receipt.json`。画面记录攻击结果、清房后门开放和恢复站姿；completed只表示采样完整，不自动断言自然度。新增network布局和保留字节/无变化拒绝保护回归，31项工具自检Windows/Linux通过，112项/12工具/22批次清单校验通过，证据`sessions/walking-fixture-tool-checks/`。
+- 本轮新版再次实测HP1480→1436并有界恢复，map8中1480→1421后1435→1449→1463→1477→1480；原始日志摘录与源hash见`walking-fix-real-resource-log.json`。MP仍未消耗，已只读确认现有PVF可用job8技能目录38项，数据库已有SkillBot UID17000060/CID41/job8/Lv20可作为后续候选，不需为MP另造业务。下一批切换已有技能夹具补MP及接敌观察，同时接续独立GM/Web未覆盖项；79父项保持待全面验收。

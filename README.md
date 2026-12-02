@@ -106,7 +106,13 @@ Linux robot 通过 WSL 调用 `tools/linux_robot_session.py prepare|start|status
 
 `robot_web_session.py feedback`（同样传workspace、observation-dir及server-platform）要求手动模式且无在线假人，通过真实按钮完成上线1个成功、离线假人退会失败，核对提交提示、页面释放、最终任务结果和在线状态，并保留一个在线假人。`linux-web-feedback --profile windows` 是其主执行器批次；Windows是浏览器宿主，目标为Linux。实际混合部分失败尚未由此验收，后端回归单独覆盖其计数与失败状态。
 
-`robot_web_session.py party-config --party-skills on|off` 通过真实 Party 弹窗保存技能开关并读回兼容状态，保留账号范围；不代表组队或技能实战通过。`client_session.py --window chat` 可单独操作/观察所属客户端的外置聊天窗口，默认仍选主窗口。输入工具只证明尝试了操作，需根据真实客户端反馈判断；当前客户端的模拟按键未产生预期移动，诊断见问题记录ENV-007。
+`robot_web_session.py party-config --party-skills on|off` 通过真实 Party 弹窗保存技能开关并读回兼容状态。默认保留账号范围，也可显式传 `--account-start <包含起点> --account-end <不包含终点>`，拒绝纳入会话中真人账号。`online --uid <已有假人UID>` 可重复指定少量目标，走真实选中行按钮，核对本轮任务计数及实际上线身份；选中行直接提交，未选中时才出现数量弹窗。上述操作不代表组队或技能实战通过。
+
+`client_session.py --window chat` 可单独操作/观察所属客户端的外置聊天窗口，默认选主窗口；`click --button left|right` 记录实际按钮。现有工具已完成真实移动、好友菜单邀请、进图及换房；Enter会打开聊天，进图使用界面指定的Space。工具发出输入仍需按当前界面核实效果，早期输入失效的通用恢复根因未证明，见ENV-007；新版移动复验遇到的加载退出另记ENV-009。
+
+`client_observe.py --workspace <工作区> --server-platform linux|windows --observation-dir <新的x/dnf-tool目录>` 保存所属客户端的少量连续真实帧和时间/版本收据，默认12帧、间隔0.2秒；`--samples`和`--interval`调整观察窗口。可选`--key 0x25|0x26|0x27|0x28`在短时采样中按住方向键，结束或失败释放；省略即只观察。已在真实换房战斗中完成20帧采样。completed只表示采样完成，动作自然度和业务结果须另据真实画面判定；目前为独立辅助入口，尚未接入主批次自动判定。
+
+跨宿主组队时，`linux_robot_session.py prepare|deploy --connect-address <可达IPv4>` 指定新的连接地址，默认选择现有Linux非回环IPv4；已准备副本用`network`动作，仅允许所属Robot停止后完整备份主配置再修改，普通start/stop保留配置。服务端发布地址由`linux_client_network.py apply|restore --workspace <WSL工作区> --record <x/dnf-tool内收据>`管理，apply另需`--address`；要求所属game已停止，只改三处STUN和一处relay，完整私有备份及前后哈希留在外部，拒绝覆盖后来发生变化的配置。运行事实携带调整记录；实际apply有证据，restore仍待维护批次实跑。
 
 先在真实场景中形成具体清单和工具，按批次逐步验收。已有单次脚本先审阅、提炼并参数化，再按需接入；不批量搬入历史产物。
 

@@ -369,6 +369,14 @@
     }
   },
   "batches": {
+    "linux-robot-auto-town-follow-live": {
+      "description": "共用真人/两假人联合观察自动闲逛、既有账号村庄跟随及停止排空；完整新轮编排待接入",
+      "cases": [
+        "ROBOT-LINUX-AUTO-TOWN-MOTION-LIVE-001",
+        "ROBOT-LINUX-TOWN-FOLLOW-LIVE-001",
+        "ROBOT-LINUX-AUTO-TOWN-DRAIN-LIVE-001"
+      ]
+    },
     "native-ip-settings-regress": {
       "description": "停止状态服务IP设置具体回归，网络使用/运行中拒绝另验",
       "cases": [
@@ -724,6 +732,101 @@
     }
   },
   "cases": [
+    {
+      "id": "ROBOT-LINUX-AUTO-TOWN-MOTION-LIVE-001",
+      "project": [
+        "dnf-robot"
+      ],
+      "title": "自动模式下城镇闲逛、到位停步与真人位置保持",
+      "profiles": [
+        "windows"
+      ],
+      "mode": "planned",
+      "layers": [
+        "web",
+        "kernel",
+        "database",
+        "client-observation",
+        "recovery"
+      ],
+      "parent_cases": [
+        "ROBOT-TOWN-001",
+        "ROBOT-WEB-002"
+      ],
+      "expected": "真实自动模式、固定范围且未配置跟随；指定正常假人有至少三处实际位移、方向与前进一致并随后停步，原ELF/Web/真实画面相符，真人位置保持。摊位/重连的actor不能当普通闲逛通过；逐个声明实际观察对象，正常停止及本批资产/配置恢复。",
+      "steps": [
+        "核对同轮产物/账号/当前模式，保存将改变的名单、配置、地点及有限资产恢复点；GUI动作依次执行",
+        "复用同一真人会话与有限假人，真实Auto窗口及现有API设置，联合采集Web/原ELF及连续客户端画面",
+        "town_motion_observe.py只分析本轮原ELF样本；人工核对真实自然动作、配置因果及逐项实际覆盖",
+        "真实Web停止后核对完整排空；仅恢复本批拥有的变化并独立读回，保留自然业务/统计与首次失败"
+      ],
+      "observed_evidence": "x/dnf-tool/sessions/robot-follow-v33/acceptance.json",
+      "next": "v33具体实际观察已有结果；完整新轮live编排仍planned。自动自适应策略可能触发摊位，须按实际actor状态判定，不能因隐藏配置0假定无副作用；Windows服务端及父项其余场景另验。"
+    },
+    {
+      "id": "ROBOT-LINUX-TOWN-FOLLOW-LIVE-001",
+      "project": [
+        "dnf-robot"
+      ],
+      "title": "既有跟随账号规则下同actor跨区到达与同区移动",
+      "profiles": [
+        "windows"
+      ],
+      "mode": "planned",
+      "layers": [
+        "web",
+        "kernel",
+        "database",
+        "client-observation",
+        "recovery"
+      ],
+      "parent_cases": [
+        "ROBOT-TOWN-001",
+        "ROBOT-WEB-002",
+        "ROBOT-CONFIG-001"
+      ],
+      "expected": "按实际规则读取跟随账号最近角色的村庄，并选合格区域及配置范围。关闭固定出生，切换follow_account后，同两个actor从原异村区域到达目标合格区域，真实客户端可见自然移动和停止，Web配置/状态及原ELF一致；不要求不存在的实时坐标追踪。恢复名单/地点/配置及本批资产。",
+      "steps": [
+        "核对同轮产物/账号/当前模式，保存将改变的名单、配置、地点及有限资产恢复点；GUI动作依次执行",
+        "复用同一真人会话与有限假人，真实Auto窗口及现有API设置，联合采集Web/原ELF及连续客户端画面",
+        "town_motion_observe.py只分析本轮原ELF样本；人工核对真实自然动作、配置因果及逐项实际覆盖",
+        "真实Web停止后核对完整排空；仅恢复本批拥有的变化并独立读回，保留自然业务/统计与首次失败"
+      ],
+      "observed_evidence": "x/dnf-tool/sessions/robot-follow-v33/acceptance.json",
+      "next": "v33具体实际观察已有结果；完整新轮live编排仍planned。自动自适应策略可能触发摊位，须按实际actor状态判定，不能因隐藏配置0假定无副作用；Windows服务端及父项其余场景另验。"
+    },
+    {
+      "id": "ROBOT-LINUX-AUTO-TOWN-DRAIN-LIVE-001",
+      "project": [
+        "dnf-robot"
+      ],
+      "title": "同场Web关闭自动模式后移动及摊位actor正常排空",
+      "profiles": [
+        "windows"
+      ],
+      "mode": "planned",
+      "layers": [
+        "web",
+        "kernel",
+        "database",
+        "client-observation",
+        "recovery"
+      ],
+      "parent_cases": [
+        "ROBOT-SCHEDULE-001",
+        "ROBOT-WEB-002",
+        "ROBOT-ONLINE-001"
+      ],
+      "expected": "真实Auto窗口取消启用并保存，实际enabled=false、actors/running/leased=0、无附着actor、目标数据库离线及原ELF无目标；包含本轮已发生的普通摊位退出。恢复候选名单、地点、配置原字节及本批生成资产，不以Web任务完成或仅running0通过。",
+      "steps": [
+        "核对同轮产物/账号/当前模式，保存将改变的名单、配置、地点及有限资产恢复点；GUI动作依次执行",
+        "复用同一真人会话与有限假人，真实Auto窗口及现有API设置，联合采集Web/原ELF及连续客户端画面",
+        "town_motion_observe.py只分析本轮原ELF样本；人工核对真实自然动作、配置因果及逐项实际覆盖",
+        "真实Web停止后核对完整排空；仅恢复本批拥有的变化并独立读回，保留自然业务/统计与首次失败"
+      ],
+      "observed_evidence": "x/dnf-tool/sessions/robot-follow-v33/acceptance.json",
+      "next": "v33具体实际观察已有结果；完整新轮live编排仍planned。自动自适应策略可能触发摊位，须按实际actor状态判定，不能因隐藏配置0假定无副作用；Windows服务端及父项其余场景另验。"
+    },
     {
       "id": "ROBOT-LINUX-LOW-MP-FALLBACK-LIVE-001",
       "project": [

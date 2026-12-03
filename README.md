@@ -1,5 +1,7 @@
 # dnf-tool
 
+`tools/town_motion_observe.py --workspace <工作区> --observation <本轮原ELF样本JSON> --uid <假人UID> --player-uid <真人UID> --player-cid <真人CID> --output <新JSON>` 可重复指定假人，核对完整同actor样本、真实方向/位移及随后停步、真人位置保持；可加 `--before <切换前JSON> --village <村庄> --area <区域>` 关联180秒内同game/actor的异区到达。只分析指定证据，不执行新live，也不自动证明自然度或跟随配置因果。v33共用真实Auto窗口、两假人与一真人，已观察既有账号村庄跟随及停步、UID17000000自动闲逛、关闭Auto后的完整排空；自适应策略会覆盖隐藏摊位概率，UID17000001后段真实摆摊不算闲逛通过。资产/配置恢复及具体结果见`sessions/robot-follow-v33/acceptance.json`；`linux-robot-auto-town-follow-live`完整新轮编排仍planned，父项及Windows服务端另验。
+
 `python -B run.py run --batch native-ip-linux-quest-template --profile windows` 共用停止Windows源实例和当前Linux服务，顺序验native停止状态服务IP及GM非空任务模板。native仅复制真实19份cfg及auto.cnf标记，拒绝四种无效值、57处地址写入/其他字节保持、12份原件备份、同值无额外修改、重开保持和正常退出；不启动服务或数据库，不代替运行中拒绝/失败回滚/启动后的网络生效。GM真实导出/导入及触发写入失败回滚，`gm_guarded_regress.py --verify-table <schema.table>` 可为其他场景增加整表行/列指纹；本批两张任务表与既有角色/库存/账目/邮件/结构/触发器及INI均须恢复。两个单独批次为`native-ip-settings-regress`和`linux-gm-quest-template-regress`；native实际原ELF日志源留到Windows切端批次。
 
 `tools/party_low_mp_observe.py --workspace <工作区> --pcap <本轮抓包> --uid <假人UID> --peer <真人UID> --actor <8位引用> --started-at <有限输入开始ISO时间> --finished-at <结束ISO时间> --skill <技能号> --output <新JSON>` 复用CRC解析器，关联同actor/方向的近期可靠MP0、同可靠帧零速度普通攻击及输入结束后的付费技能/状态。输入区间最多60秒，MP先序最多2秒，结束后观察15秒；去重并拒绝冲突重传、序号倒退、正MP穿插、错误归属、未知速度或缺施法恢复。只分析指定证据；有怪、技能开启和候选、实际命中及恢复须另有当轮事实。v31有限人工MP0实战具体结果见`sessions/robot-low-mp-v31/acceptance.json`，不冒充自然耗尽；`linux-robot-low-mp-fallback-live`完整新轮编排仍planned。服务端State5或仅type27可出现在选图准备阶段，真实入房须核对新有怪room及type29/type30；加载暂停、重入和完整客户端同步另验。

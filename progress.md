@@ -2,6 +2,13 @@
 
 目标依据：桌面《DNF三项目验收与优化推进计划-审阅稿.md》，用户已授权按计划执行。
 
+- v31 当前接续点：按桌面v28收拢同一Linux原game28115、robot19756/96752da及真人9652、SkillBot17000060/CID41。真实map3四怪入房、Party技能开启且auto=true/learned_candidates2；明确8秒64包有限MP0人工输入，可靠同actor零MP先于4次普通state8，各攻击可靠帧均零速度停步；实际连续帧有活怪、普攻球和316/328伤害。输入结束后MP112、skill26/level1扣至111，同可靠帧state43，恢复施法成立。只对`ROBOT-LINUX-LOW-MP-FALLBACK-LIVE-001`有限具体范围实际审阅通过；不冒充自然耗尽，不提升资源/战斗/Web父项或Windows服务端。
+- 准备失败如实保留：首轮仅type27及选图阶段State5，不算真实入房或已采纳MP0；真实Web技能切换后要以入房profile而非上线时auto=false/candidates0判定。第二次先确认新有怪room与原ELF，再触发输入；真实type29→type30约2.611秒。本轮没在该窗口暂停，不能通过loading暂停。两份180秒tcpdump均有界终态124/内核丢包0；临近限时stop找不到所属目标的返回1保留，原句柄已核实终态，没有重复stop或重启。启动黑图同一进程一次Esc后可继续，不证明根因已修复。
+- 本批恢复独立核对：实际正常回城、真实Web定向下线且running0/无附着actor，Party技能off/原范围[17000024,17000026)；只恢复Dummylist四地点3/0/1100/300及原char地点1/1，恢复前后非地点字段指纹相同，保留战斗自然变化。真人正常stop7.503秒；最终两个账号login0、原ELF无两actor、DNF客户端及本批登录器已退出、诊断ready/USER/0丢弃，原game/robot保持。全局旧桥接/路由/坏库存/ItemInfo/部署配置及历史登录器等维护仍待，不能称全部环境已恢复。
+- 新`party_low_mp_observe.py`复用现有CRC解析器，按UID/peer/actor和有限时间关联可靠MP0先序、同帧停步、回复后付费技能；去重并拒绝冲突重传、序号倒退、错误归属、正MP插入、未知速度/移动攻击及缺施法恢复。只分析指定pcap，不执行新的live；新增具体清单/批次完整编排仍planned。工具100条：Windows99通过/1条Linux专属skip，Linux100全通过，原输出/时间/退出码在本批operations/checks-{windows,linux}/。清单178项/41注册工具/65批次有效，79父项不提升。
+- 总索引`sessions/robot-low-mp-v31/acceptance.json`关联本轮原始证据和工具来源哈希；首次准备失败及收尾均保留。三产品本轮源码未修改，只提交dnf-tool，不推送。
+- **下一步**：按桌面v28计划B从native原ELF/stdout/stderr/MySQL实际日志来源、GM其他管理各选必要未闭环项，复用服务与副本并顺序操作；穿插robot Web/社交/跟随/交易。真实loading暂停先换能捕获真实窗口的方法；重入保留、活动恢复后客户端完整同步、Windows同条件完整业务、全局恢复与固定版本全套复跑仍未完成，目标继续active。以下为历史接续点。
+
 - v30 当前接续点：按桌面v27先完成已开始的GM普通附件批次，再推进独立native日志查看器；不是只重新写计划。先轮询原stop句柄5712，确认正常stop7.494秒、真人10572/登录器5984均退出、UID17000015/CID21离线。原Linux game28115和robot19756/96752da保持，未重启。
 - GM具体项`GM-LINUX-MAIL-ATTACHMENT-CLAIM-LIVE-001`实际审阅通过：真实GM精确选CID21/贺龙，普通材料3037数量1、当前角色目标、中文正文标记独立DB一致；原在线会话邮箱最初为空，角色重入加载后可见，符合README由原游戏加载邮箱的边界，不直接定性通知缺陷。客户端领取后附件消失；正常回选角保存，库存slot105/type3/数量1；重入物品保持、邮件无附件/接收灰色，再点击仍只有一份。在线缓存尚未保存时DB未更新的原事实保留。该项及新批次完整live编排仍planned，不能把离线分析或旧收据当下一轮自动通过；特殊附件和Windows服务端另验。
 - 资产恢复完成且独立核对：恢复前验证原私有备份hash、目标离线、精确postal/letter ID及原slot105全零。仅清除本批新增槽和邮件，邮件两表均0、原计数器postal1/letter4、user_items491/creature_items40；非目标库存指纹保持、user_items430行/creature_items35行保持、目标其他当前库存字节及其他列未覆盖。恢复后的解压库存与原始完全一致，压缩blob可因重压缩字节不同；GM INI原hash核对。新增`inventory_attachment.py`复用真实三份库存原始字节验证offset7数量、精确增量及独立恢复，只做离线分析、不写DB；客户端辅助增加实际使用过的hover，只移动鼠标并沿用窗口/焦点/遮挡检查。

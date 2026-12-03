@@ -1,5 +1,7 @@
 # dnf-tool
 
+`tools/party_low_mp_observe.py --workspace <工作区> --pcap <本轮抓包> --uid <假人UID> --peer <真人UID> --actor <8位引用> --started-at <有限输入开始ISO时间> --finished-at <结束ISO时间> --skill <技能号> --output <新JSON>` 复用CRC解析器，关联同actor/方向的近期可靠MP0、同可靠帧零速度普通攻击及输入结束后的付费技能/状态。输入区间最多60秒，MP先序最多2秒，结束后观察15秒；去重并拒绝冲突重传、序号倒退、正MP穿插、错误归属、未知速度或缺施法恢复。只分析指定证据；有怪、技能开启和候选、实际命中及恢复须另有当轮事实。v31有限人工MP0实战具体结果见`sessions/robot-low-mp-v31/acceptance.json`，不冒充自然耗尽；`linux-robot-low-mp-fallback-live`完整新轮编排仍planned。服务端State5或仅type27可出现在选图准备阶段，真实入房须核对新有怪room及type29/type30；加载暂停、重入和完整客户端同步另验。
+
 `python -B run.py run --batch native-log-viewer-regress --profile windows` 在真实native查看器验证自动UTF8和显式UTF8/GBK/Big5/韩文、切源、追加/截短/替换、256KiB有界末尾及暂停/恢复跟随。只复制清单和小日志文件，不复制数据库或启动服务；核对实际构建身份、原数据及清单保持、正常退出。受控文件测试不能代替原ELF/stdout/stderr/MySQL实际日志来源或整个日志父项。
 
 `tools/inventory_attachment.py --workspace <工作区> --before <原库存.bin> --received <保存后库存.bin> --restored <恢复后独立读回.bin> --item-id <普通物品> --quantity <数量> --output <新JSON>` 分析本轮原始库存，数量按61字节槽的offset7读取，拒绝原本已有、原槽非空、错误类型、缺少/多份及意外数量，核对恢复仅清除本批新增槽并保留其他当前字节。只做离线证据分析，不写数据库，不证明GM发送、客户端领取或新一轮live验收。Linux普通附件v30已实际领取/重入/重复拒绝并独立恢复；`linux-gm-mail-attachment-claim-live`完整编排仍planned，特殊附件和Windows服务端另验。客户端辅助新增`hover`动作，只移动鼠标，沿用所属窗口、坐标和焦点/遮挡检查。

@@ -76,12 +76,27 @@
     "next":"已有Linux代表场景证据见progress.md；需完成剩余适用场景和Windows同条件对照。采样工具completed不代表自然度或业务通过"
   },
   {
-    "id":"ROBOT-RESOURCE-001","project":["dnf-robot"],"title":"简单自有 HP/MP 损耗、恢复与必要状态","profiles":["windows","linux"],"mode":"planned",
-    "expected":"简单规则实际扣减及恢复，数值不越界，房间/战斗状态衔接正确，不复刻完整客户端资源系统",
-    "source":"dnf-robot/internal/protocol/dnf/party_dungeon_resource.go","batch":"combat",
-    "steps":["用现有可施法假人验证技能MP扣费及恢复；无技能假人只验普通攻击和HP，不能冒充MP用例", "合并观察受击HP损耗、逐次恢复、上下限及切房值；同时保存实际报文和日志读回", "依既定简单规则补缺MP、零HP、加载/离图/活动过期暂停及不累计回复；发送失败/可靠重传另以真实UDP回环检查并注明层次", "夹具精确还原并实际读回；复用已恢复的原收据，另开新记录，不覆盖旧证据"],
-    "next":"基础损耗/回复、v23四个有限边界及v29同一角色非满HP/MP切房保留已有具体证据；有怪缺MP回退、真实加载暂停、重入保留、活动恢复后客户端完整同步及Windows对照仍待。切房通过不提升整个资源父项，不扩展客户端装备/被动公式。"
-  },
+  "id": "ROBOT-RESOURCE-001",
+  "project": [
+    "dnf-robot"
+  ],
+  "title": "简单自有 HP/MP 损耗、恢复与必要状态",
+  "profiles": [
+    "windows",
+    "linux"
+  ],
+  "mode": "planned",
+  "expected": "简单规则实际扣减及恢复，数值不越界，房间/战斗状态衔接正确，不复刻完整客户端资源系统",
+  "source": "dnf-robot/internal/protocol/dnf/party_dungeon_resource.go",
+  "batch": "combat",
+  "steps": [
+    "用现有可施法假人验证技能MP扣费及恢复；无技能假人只验普通攻击和HP，不能冒充MP用例",
+    "合并观察受击HP损耗、逐次恢复、上下限及切房值；同时保存实际报文和日志读回",
+    "依既定简单规则补缺MP、零HP、加载/离图/活动过期暂停及不累计回复；发送失败/可靠重传另以真实UDP回环检查并注明层次",
+    "夹具精确还原并实际读回；复用已恢复的原收据，另开新记录，不覆盖旧证据"
+  ],
+  "next": "基础损耗/回复、v23有限边界、v29非满HP/MP切房保持及v31有怪有限MP0停步普攻/回复施法已有具体证据；真实加载暂停、重入保留、活动恢复后客户端完整同步及Windows对照仍待。各具体结果不提升资源父项，不扩展客户端装备/被动公式。"
+},
   {
     "id":"ROBOT-COMBAT-001","project":["dnf-robot"],"title":"随队进图、主动攻击、换房与回城","profiles":["windows","linux"],"mode":"planned",
     "expected":"实际进出图、伤害、死亡和换房状态有效；职业现有能力及技能开关符合配置，清怪后继续跟随",

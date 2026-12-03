@@ -329,6 +329,12 @@
     }
   },
   "batches": {
+    "linux-robot-low-mp-fallback-live": {
+      "description": "真实有怪低MP回退、回复施法及本批恢复；完整live编排待接入，离线关联不代替新轮实战",
+      "cases": [
+        "ROBOT-LINUX-LOW-MP-FALLBACK-LIVE-001"
+      ]
+    },
     "native-log-viewer-regress": {
       "description": "复用当前核验产物和停止的源实例，仅复制清单及小日志文件，完成真实日志查看器检查",
       "cases": ["NATIVE-GUI-LOG-VIEWER-REG-001"]
@@ -659,6 +665,39 @@
     }
   },
   "cases": [
+    {
+      "id": "ROBOT-LINUX-LOW-MP-FALLBACK-LIVE-001",
+      "project": [
+        "dnf-robot"
+      ],
+      "title": "真实有怪房间低MP停步普攻及回复后恢复施法",
+      "profiles": [
+        "windows"
+      ],
+      "mode": "planned",
+      "layers": [
+        "web",
+        "kernel",
+        "relay",
+        "client-observation",
+        "recovery"
+      ],
+      "parent_cases": [
+        "ROBOT-RESOURCE-001",
+        "ROBOT-COMBAT-001",
+        "ROBOT-PARTY-WEB-001"
+      ],
+      "expected": "Linux实际有怪副本中，Party技能开启且存在已学可用候选；同actor近期可靠MP0先于普通攻击，同可靠帧明确零速度停步，实际客户端有活怪和攻击命中；有限输入结束后资源回复并恢复付费技能。自然耗尽和人工夹具分别标记，准备阶段State5、仅MP0/状态8/同秒日志或采集成功不能通过；本批正常回城下线及地点/Party设置恢复独立核对。",
+      "steps": [
+        "核实当轮game/robot/真人和假人身份，保存必要地点与Party恢复点，准备有界诊断/报文采集",
+        "真实Web开启技能，确认真正入房后的auto和已学候选；实际type29/type30及有怪房间与原ELF状态交叉核对，不能仅以State5发起输入",
+        "如使用有限MP0输入，记录准确起止、UID和actor，并由robot可靠输出独立确认采纳；连续观察活怪与普通攻击命中",
+        "调用party_low_mp_observe.py分析本轮pcap，审阅MP0先序、同帧停步和输入结束后付费技能；结合实际画面、内核及独立状态判定",
+        "正常回城、Web定向下线、恢复本批配置与地点并读回，正常退出客户端；新轮必须有新场景及证据"
+      ],
+      "observed_evidence": "x/dnf-tool/sessions/robot-low-mp-v31/acceptance.json",
+      "next": "v31有限MP0夹具实战已有具体证据；完整新轮live编排仍planned。离线关联不执行新实战，不提升整个资源/战斗/Web父项或Windows服务端。"
+    },
     {
       "id": "ROBOT-LINUX-RESOURCE-ROOM-RETAIN-LIVE-001",
       "project": [

@@ -1,5 +1,23 @@
 [
   {
+    "id":"GM-LINUX-TASK-MATERIAL-LIST-REG-001","project":["dnf-gm"],"title":"实际PVF任务材料列表、说明及状态计数一致",
+    "profiles":["windows"],"mode":"automated","parent_cases":["GM-GRANT-001","GM-UI-001"],
+    "expected":"实际Linux目标、当前干净GM与PVF，点击加载任务材料得到非空列表，列表行数、说明和状态栏材料种数一致，原配置及受保护全表/结构/计数器恢复。无材料或跳过不得通过；不代替独立PVF语义审计或实际材料发放",
+    "checks":[{"tool":"linux-gm-material-gate-regress","kind":"json_equals","pointer":"/cases/item.tasknum_load/status","expected":"pass"},{"tool":"linux-gm-material-gate-regress","kind":"json_equals","pointer":"/collection_complete","expected":true},{"tool":"linux-gm-material-gate-regress","kind":"json_equals","pointer":"/fixture_restored","expected":true}]
+  },
+  {
+    "id":"GM-LINUX-TASK-MATERIAL-QUEUE-REG-001","project":["dnf-gm"],"title":"任务材料双击数量随行、全部入队及去重",
+    "profiles":["windows"],"mode":"automated","parent_cases":["GM-GRANT-001"],
+    "expected":"真实任务材料首行数量大于1，双击只加一行，状态数量与发放页表单读回一致；全部加入后队列行数等于材料种数且不压小已有首行数量。无数量区分或skip不能通过；独立数据/INI恢复，本项只验入队而不代表实际发放或领取",
+    "checks":[{"tool":"linux-gm-material-gate-regress","kind":"json_equals","pointer":"/cases/item.tasknum_queue/status","expected":"pass"},{"tool":"linux-gm-material-gate-regress","kind":"json_equals","pointer":"/collection_complete","expected":true},{"tool":"linux-gm-material-gate-regress","kind":"json_equals","pointer":"/fixture_restored","expected":true}]
+  },
+  {
+    "id":"GM-LINUX-ONLINE-ITEM-GATE-REG-001","project":["dnf-gm"],"title":"在线判定夹具下物品编辑和清空均先拒绝且不改库存",
+    "profiles":["windows"],"mode":"automated","parent_cases":["GM-INVENTORY-001","GM-UI-001"],
+    "expected":"无真人在线时显式备份并临时写入所属账号近期在线/正在使用角色记录；真实GM轮询后编辑与清空各提示在线，物品编辑或清空确认框不出现，inventory整行字节保持。原登录行/事件及受保护数据、计数器、配置独立恢复。是明确数据库在线状态夹具，不证明真实在线客户端行为或实际封停业务",
+    "checks":[{"tool":"linux-gm-material-gate-regress","kind":"json_equals","pointer":"/cases/ban.online_gate/status","expected":"pass"},{"tool":"linux-gm-material-gate-regress","kind":"json_equals","pointer":"/collection_complete","expected":true},{"tool":"linux-gm-material-gate-regress","kind":"json_equals","pointer":"/fixture_restored","expected":true}]
+  },
+  {
     "id":"GM-LINUX-GRAB-HOVER-LIVE-001","project":["dnf-gm"],"title":"真实客户端物品悬停取码、静默及发放队列去重",
     "profiles":["windows"],"mode":"automated","parent_cases":["GM-GRAB-001","GM-UI-001"],
     "expected":"UID17000015/CID21真实客户端800x600已入城、默认背包首格武器27600可见，DB第9槽独立确认。先清悬停再启动GM，8秒无悬停队列/日志保持，悬停通过builtin得到27600并回填、队列增1，继续停留2秒不重复；实际用例pass且0skip，账号所有角色inventory整行hash、INI原字节和原窗口层级保持。只读样本不新增/发放物品，不能代替其他客户端版本、热键项或Windows服务端对照",

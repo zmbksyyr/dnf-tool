@@ -29,6 +29,9 @@ python -B run.py run --batch linux-gm-input-queue-quest-regress --profile window
 python -B run.py run --batch linux-market-status --profile windows
 python -B run.py run --batch linux-market-iteminfo --profile windows
 python -B run.py run --batch native-independent-regress --profile windows
+python -B run.py run --batch native-client-regress --profile windows
+python -B run.py run --batch linux-gm-bubble-regress --profile windows
+python -B run.py run --batch native-client-linux-bubble-regress --profile windows
 python -B run.py run --batch linux-party-debug-cycle --profile windows
 python -B run.py run --batch linux-web-smoke --profile windows
 python -B run.py run --batch linux-web-feedback --profile windows
@@ -53,6 +56,10 @@ python -B run.py run --case ENV-NATIVE-001
 具体产品功能在 `coverage.json`，由 `case_files` 合并加载并统一校验。运行保存展开后的完整清单与来源哈希，不依赖外部清单才能查看本轮结果。`issues.json` 关联真实问题及复验；`acceptance-profile.json` 固定本轮规模和时限，`progress.md` 记录当前推进位置。
 
 `native-independent-regress` 共用已停止的 Windows 专属实例，依次运行真实元数据 GUI 交互和独立数据副本的离线备份/还原/失败保全/恢复检查；不启动游戏服务，不占用 Linux 固定端口。两个子批次为 `native-gui-regress`、`native-database-regress`。外部 `environment.json` 的 `native_probe_package` 选择已构建整包；适配器核对当前干净 native 源码、构建收据、实际二进制及源数据库未被运行实例占用。父项其他 GUI、服务互斥和协调维护仍需另验。
+
+`native-client-regress` 共用同一停止的实例，只在新文件副本中去除旧客户端关联，真实验 10 类同步/密钥/回滚/重开和主按钮启动独立 GM；原客户端逐文件保持。使用旧回归需要的两份不同 PVF 只读来源，不启动游戏/数据库，不代表同步后资源的业务兼容性。`linux-gm-bubble-regress` 共用一次真实 GM 运行三条泡点用例，逐项验证定时奖励、停止及在飞结算配置冻结；所有账目行、两个离线角色、四表/计数器和触发器前后独立核对。它不覆盖全部目标范围、在线刷新或客户端领取。
+
+可用 `native-client-linux-bubble-regress` 按阶段依次运行二者，共用桌面及既有 Windows 文件副本/Linux 服务，无需构造业务联动；GUI 不并行争抢焦点。三个泡点子项各自判定，缺结果或恢复不一致均不能通过。
 
 也可直接调用 `python -B tools/native_probe.py gui|database --workspace <工作区> --observation-dir <新的x/dnf-tool目录> --package <整包>`。证据保留既有 native 探针原始收据与真实截图；所有必要检查、实际产物、正常收尾及原数据未变必须一致，部分收据不能通过。数据库恢复窗口使用明确构造的真实磁盘状态，不宣称断电或跨实例恢复已通过。
 

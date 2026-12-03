@@ -9,6 +9,20 @@
     }
   },
   "tools": {
+    "native-client-regress": {
+      "description": "真实native客户端资源导入/失败回滚/重开保持和独立GM启动；只读原资源与文件副本，无服务启停",
+      "argv": ["{python}", "-B", "{tool_root}/tools/native_probe.py", "client", "--workspace", "{workspace}", "--observation-dir", "{observation_dir}"],
+      "timeout": 300,
+      "stage": 10,
+      "parallel_safe": false
+    },
+    "linux-gm-bubble-regress": {
+      "description": "Linux目标真实GM泡点奖励/停止/配置冻结三用例；独立核对两目标、完整账目/四表/计数器和触发器恢复",
+      "argv": ["{python}", "-B", "{tool_root}/tools/gm_bubble_regress.py", "--workspace", "{workspace}", "--server-platform", "linux", "--observation-dir", "{observation_dir}/bubble"],
+      "timeout": 600,
+      "stage": 20,
+      "parallel_safe": false
+    },
     "linux-market-iteminfo": {
       "description": "空系统库存前置下真实ItemInfo按钮；逐字节备份、业务响应、进程/端口与文件一致性独立核对",
       "argv": ["{python}", "-B", "{tool_root}/tools/robot_market_iteminfo.py", "--workspace", "{workspace}", "--observation-dir", "{observation_dir}"],
@@ -185,6 +199,9 @@
     }
   },
   "batches": {
+    "native-client-regress": {"cases":["NATIVE-CLIENT-IMPORT-REG-001"]},
+    "linux-gm-bubble-regress": {"cases":["GM-LINUX-BUBBLE-REWARDS-REG-001","GM-LINUX-BUBBLE-STOP-REG-001","GM-LINUX-BUBBLE-FROZEN-REG-001"]},
+    "native-client-linux-bubble-regress": {"cases":["NATIVE-CLIENT-IMPORT-REG-001","GM-LINUX-BUBBLE-REWARDS-REG-001","GM-LINUX-BUBBLE-STOP-REG-001","GM-LINUX-BUBBLE-FROZEN-REG-001"]},
     "linux-market-iteminfo": {
       "description": "两市场就绪、自动化关闭且系统库存为空；真实同步并恢复原运行状态，不执行交易",
       "cases": ["ROBOT-LINUX-MARKET-ITEMINFO-REG-001"]

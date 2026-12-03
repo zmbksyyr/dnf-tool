@@ -1,5 +1,23 @@
 [
   {
+    "id":"GM-LINUX-BUBBLE-REWARDS-REG-001","project":["dnf-gm"],"title":"真实泡点指定账号两种点券及指定角色复活币/物品邮件",
+    "profiles":["windows"],"mode":"automated","parent_cases":["GM-BUBBLE-001","GM-MAIL-001"],
+    "expected":"指定离线账号每5秒增加两种点券，14秒内至少两次；指定角色复活币和物品邮件也至少两轮。结束所有billing行、两角色源数据、四表/计数器和触发器独立一致；不代表所有目标范围、在线刷新或实际客户端领取",
+    "checks":[{"tool":"linux-gm-bubble-regress","kind":"json_equals","pointer":"/cases/db.bubble_rewards/status","expected":"pass"},{"tool":"linux-gm-bubble-regress","kind":"json_equals","pointer":"/collection_complete","expected":true},{"tool":"linux-gm-bubble-regress","kind":"json_equals","pointer":"/fixture_restored","expected":true},{"tool":"linux-gm-bubble-regress","kind":"json_equals","pointer":"/runtime/platform","expected":"linux"}]
+  },
+  {
+    "id":"GM-LINUX-BUBBLE-STOP-REG-001","project":["dnf-gm"],"title":"泡点实际增加后停止且后续余额不再增加",
+    "profiles":["windows"],"mode":"automated","parent_cases":["GM-BUBBLE-001"],
+    "expected":"启用后实际余额增加；真实关闭显示停用，等待在飞结算后连续9秒余额不变；独立资产/邮件/计数器及触发器恢复通过",
+    "checks":[{"tool":"linux-gm-bubble-regress","kind":"json_equals","pointer":"/cases/db.bubble_stop/status","expected":"pass"},{"tool":"linux-gm-bubble-regress","kind":"json_equals","pointer":"/collection_complete","expected":true},{"tool":"linux-gm-bubble-regress","kind":"json_equals","pointer":"/fixture_restored","expected":true}]
+  },
+  {
+    "id":"GM-LINUX-BUBBLE-FROZEN-REG-001","project":["dnf-gm"],"title":"泡点结算在飞时修改配置仍按原目标和奖励完成本轮",
+    "profiles":["windows"],"mode":"automated","parent_cases":["GM-BUBBLE-001"],
+    "expected":"实际锁等待期间切换指定角色3复活币为账号11点券/长间隔；放锁后本轮仍按角色加3、日志与原配置一致，账号新奖励留待下轮；原数据与计数器独立恢复，无测试触发器残留",
+    "checks":[{"tool":"linux-gm-bubble-regress","kind":"json_equals","pointer":"/cases/db.bubble_frozen_config/status","expected":"pass"},{"tool":"linux-gm-bubble-regress","kind":"json_equals","pointer":"/collection_complete","expected":true},{"tool":"linux-gm-bubble-regress","kind":"json_equals","pointer":"/fixture_restored","expected":true}]
+  },
+  {
     "id":"GM-LINUX-ONLINE-COIN-REG-001","project":["dnf-gm"],"title":"真实GM在线复活币保存与非当前角色拒绝",
     "profiles":["windows"],"mode":"automated","parent_cases":["GM-COIN-001","GM-BRIDGE-001"],
     "expected":"原Linux游戏和真实客户端CID21在线，GUI向同账号CID16改币被wrong_active_character拒绝；CID21原值→+2→原值，两次done/saved与修改前后内存值、GUI反馈及DB对应，两角色金币/币/库存内容恢复一致，GM正常退出。保留同一客户端三帧供另行审图；不以工具结果替代客户端显示、其他在线能力、离线重登或Windows服务端验收",

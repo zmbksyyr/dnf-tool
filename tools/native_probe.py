@@ -1,5 +1,6 @@
 """Reuse native's real GUI and offline database probes on owned test inputs."""
 import argparse
+import configparser
 import ctypes
 from datetime import datetime, timezone
 import json
@@ -34,15 +35,21 @@ DATABASE_CHECKS = (
     "automatic_rollback_after_original_datadir_rename", "owned_server_exits_when_wrapper_is_terminated",
 )
 RECOVERY_PHASES = ["before_rename", "between_renames", "after_activation"]
+CLIENT_CHECKS = (
+    "optional_without_client", "real_folder_selection_imports_pvf_and_client_keys",
+    "previous_pvf_backup_verified", "indicators_follow_external_changes", "invalid_key_preserves_instance",
+    "mid_commit_failure_rolls_back_files_and_selection", "missing_client_keys_use_default_pair_without_rename",
+    "selection_and_equality_survive_reopening", "main_button_opens_real_independent_gm", "source_client_unchanged",
+)
 
 
 def probe_passed(operation, receipt, returncode, executable_hash):
-    required = GUI_CHECKS if operation == "gui" else DATABASE_CHECKS
+    required = {"gui": GUI_CHECKS, "database": DATABASE_CHECKS, "client": CLIENT_CHECKS}[operation]
     checks = receipt.get("checks", {})
     if (returncode != 0 or receipt.get("error") or
             not all(checks.get(name) is True for name in required)):
         return False
-    if operation == "gui":
+    if operation in ("gui", "client"):
         return receipt.get("passed") is True and receipt.get("gui_sha256") == executable_hash
     return (receipt.get("exe_sha256") == executable_hash and receipt.get("forced_cleanup") is False and
             receipt.get("source_data_unchanged") is True and receipt.get("longest_shadow_data_path", 0) >= 260 and
@@ -51,7 +58,7 @@ def probe_passed(operation, receipt, returncode, executable_hash):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("gui", "database"))
+    parser.add_argument("operation", choices=("gui", "database", "client"))
     parser.add_argument("--workspace", required=True, type=Path)
     parser.add_argument("--observation-dir", required=True, type=Path)
     parser.add_argument("--package", type=Path, help="Current verified native package")
@@ -83,19 +90,40 @@ def main():
         raise ValueError("Build and verify clean native sources before acceptance")
     output = workspace / "x/dnf-tool/products/windows"
     build = output / "dnf-native-output"
-    executable = package / ("DNF-Native.exe" if args.operation == "gui" else "resources/mysql-control.exe")
-    build_receipt = json.loads((build / ("gui" if args.operation == "gui" else "mysql-tools") /
+    is_gui = args.operation in ("gui", "client")
+    executable = package / ("DNF-Native.exe" if is_gui else "resources/mysql-control.exe")
+    build_receipt = json.loads((build / ("gui" if is_gui else "mysql-tools") /
                                 "build-receipt.json").read_text(encoding="utf-8"))
-    sources = build_receipt["sources" if args.operation == "gui" else "source_files"]
+    sources = build_receipt["sources" if is_gui else "source_files"]
     actual_hash = sha256(executable)
     if actual_hash != build_receipt["output_sha256"] or any(sha256(source / name) != value for name, value in sources.items()):
         raise ValueError("Native package/build receipts do not match current source and executable")
-    name = "gui-interactions" if args.operation == "gui" else "mysql-maintenance"
+    name = {"gui": "gui-interactions", "database": "mysql-maintenance", "client": "gui-client"}[args.operation]
     before = set((build / "probes").glob("*/" + name + "/receipt.json"))
-    script = source / "tests" / ("test_gui_interactions.py" if args.operation == "gui" else "test_mysql_maintenance.py")
-    argv = [sys.executable, "-B", str(script),
-            "--gui" if args.operation == "gui" else "--exe", str(executable),
-            "--instance" if args.operation == "gui" else "--database-source", str(instance)]
+    script = source / "tests" / ("test_" + name.replace("-", "_") + ".py")
+    if args.operation == "client":
+        client_state = json.loads((workspace / "x/dnf-tool/sessions/client/state.json").read_text(encoding="utf-8"))
+        client = Path(client_state["source"]).resolve(strict=True)
+        if sha256(client / "Script.pvf") == sha256(instance / "home/neople/game/Script.pvf"):
+            raise ValueError("Client import probe needs differing read-only PVF sources")
+        # The original regression starts with no linked client. Reused instances
+        # may already have one, so sanitize only this new file-only source copy.
+        fixture = directory / "source-fixture"
+        game = fixture / "home/neople/game"
+        game.mkdir(parents=True)
+        cfg = configparser.ConfigParser(interpolation=None)
+        cfg.read(instance / "services.ini", encoding="utf-16")
+        cfg.remove_section("client")
+        with (fixture / "services.ini").open("w", encoding="utf-16") as stream:
+            cfg.write(stream)
+        for filename in ("Script.pvf", "privatekey.pem", "publickey.pem"):
+            (game / filename).symlink_to((instance / "home/neople/game" / filename).resolve(strict=True))
+        argv = [sys.executable, "-B", str(script), "--gui", str(executable),
+                "--source-instance", str(fixture), "--client", str(client)]
+    else:
+        argv = [sys.executable, "-B", str(script),
+                "--gui" if is_gui else "--exe", str(executable),
+                "--instance" if is_gui else "--database-source", str(instance)]
     env = dict(os.environ, DNF_NATIVE_OUTPUT_ROOT=str(output), PYTHONUNBUFFERED="1", PYTHONIOENCODING="utf-8")
     env["PYTHONPATH"] = os.pathsep.join(settings.get("python_dependency_paths", []))
     result = run(argv, source, directory, env)
@@ -110,6 +138,8 @@ def main():
              "native_commit": subprocess.check_output(["git", "-C", str(source), "rev-parse", "HEAD"], text=True).strip(),
              "executable_sha256": actual_hash, "script_sha256": sha256(script),
              "scope": receipt.get("scope"), "limits": receipt.get("limits", [])}
+    if args.operation == "client":
+        facts["bundled_gm_sha256"] = sha256(package / "resources/DNF_GM.exe")
     (directory / "facts.json").write_text(json.dumps(facts, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(facts, ensure_ascii=False, indent=2))
     return 0 if facts["passed"] else 1

@@ -4,16 +4,21 @@
     "project": [
       "dnf-gm"
     ],
-    "title": "搜索后GM表单与角色信息一致性及加载中写入约束",
+    "title": "中文搜索后一次性设值框、目标归属及侧栏读回",
     "profiles": [
       "windows"
     ],
-    "mode": "planned",
+    "mode": "automated",
     "parent_cases": [
       "GM-CONNECT-001",
       "GM-UI-001"
     ],
-    "expected": "复用离线角色，中文搜索/重新选择后等待真实载入完成，GM数值框与左侧、DB同一目标一致；加载期间不可将清零占位误写为新值；实际尝试受控单字段修改并精确恢复。区分0.5秒瞬时画面和稳定状态，不凭截图推断写入风险。来源OBS-002。"
+    "expected": "依既有产品语义：数值框是一次性设值输入，0表示不改，当前值看侧栏。两个离线角色依次中文搜索并等待载入可写；八个0和金币空值失焦不排设置作业，所有角色金币/复活币不变；非零金币只改选中目标、框回0、侧栏与DB更新，真实GUI恢复原值；全表/结构/计数器独立恢复核对。来源OBS-002；不替代加载中写入竞态或其他字段全部业务验收。",
+    "checks": [
+      {"tool": "linux-gm-search-form", "kind": "json_equals", "pointer": "/cases/gm.search.command_form/status", "expected": "pass"},
+      {"tool": "linux-gm-search-form", "kind": "json_equals", "pointer": "/collection_complete", "expected": true},
+      {"tool": "linux-gm-search-form", "kind": "json_equals", "pointer": "/fixture_restored", "expected": true}
+    ]
   },
   {
     "id": "GM-LINUX-ENCODING-PVF-REG-001",

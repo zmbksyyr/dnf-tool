@@ -36,6 +36,9 @@ python -B run.py run --batch linux-gm-connection-encoding-regress --profile wind
 python -B run.py run --batch linux-gm-connection-regress --profile windows
 python -B run.py run --case GM-LINUX-CONNECTION-SERIAL-REG-001 --profile windows
 python -B run.py run --batch linux-gm-encoding-regress --profile windows
+python -B run.py run --batch linux-gm-search-form --profile windows
+python -B run.py run --batch linux-robot-create-cycle --profile windows
+python -B run.py run --batch linux-search-create-cycle --profile windows
 python -B run.py run --batch linux-party-debug-cycle --profile windows
 python -B run.py run --batch linux-web-smoke --profile windows
 python -B run.py run --batch linux-web-feedback --profile windows
@@ -68,6 +71,12 @@ python -B run.py run --case ENV-NATIVE-001
 `linux-gm-connection-encoding-regress` 复用当前 Linux 服务、PVF 和独立 GM，按阶段顺序验九条具体用例：五条连接/排队/锁等待/退出、一条查询串行、三条中文显示与改名存储。可用连接子批次、编码子批次或串行单项分别复验。共用 `gm_guarded_regress.py` 独立比较全部角色/库存/选角槽位、两种账目、四张邮件物品表/计数器/结构/触发器；全部测试账号须离线，既有驱动每条用例启动窗口。驱动最后清理遗留进程，因此正常退出只由显式退出用例证明。
 
 查询串行按被测 GM 进程的实际数据库 TCP 连接归属统计，必须观测到目标查询，不能把同数据库用户的游戏桥接算作 GM，也不能把零采样算通过。WSL localhost 转发会改变源端口，该单项显式使用临时直连；先备份原配置，结束核对所有配置值并恢复原字节，拒绝覆盖其他修改。配置、数据库恢复缺失均不能通过。中文用例同时保存/还原角色主表与选角槽位的原始字节；只检查主表不足以证明恢复。九条用例的分批实测不代表新增合并批次已经整批复跑，也不代表在线客户端或 Windows 服务端全部通过。
+
+`linux-gm-search-form` 验证现有一次性设值语义：数值框的0表示本次不改，当前值看侧栏。中文搜索切换两个离线角色，八个0及金币空值不排设置作业；小幅金币设置只影响选中目标，输入框回0、侧栏和数据库一致，再由真实GUI恢复原值。共用独立全表/结构/计数器恢复检查，不代表全部字段或加载中写入竞态已通过。
+
+`linux-robot-create-cycle` 从手动、全部离线及无创建作业开始，保存当前655张应用表的原行、业务计数器、列定义及配置字节，再实际创建两个假人并核对初始化资源。现有Web没有独立创建按钮，因此创建调用已有Web API；列表刷新、选中上线/下线和解锁后按单UID Purge均操作真实页面。工具等待作业、Web、数据库和actor归属/释放一致，不把作业done当作实际状态已收敛；Purge须匹配具体UID及非零删除收据。最后核对原业务数据/计数器及配置恢复，只允许明确宿主心跳、3011频道时间和保留原行的原ELF周期统计自然变化。当前适配这套小型Linux验收库，快照上限100MiB，直接调用可选1至5个新假人；不覆盖全部职业/宠物、客户端视觉、Cleanup、其他Purge模式或Windows服务端。
+
+`linux-search-create-cycle` 将上述GM单项和robot两项按阶段串行执行，共用Linux服务、桌面和数据基线；各项独立判定。中断后先核实原执行句柄及实际状态，再用 `python -B tools/robot_create_cycle.py --workspace <工作区> --observation-dir <新的恢复目录> --restore-from <原cycle目录>` 调用恢复入口。它核对原运行身份、终态创建归属与原行未变，仅清理能证明为本批新增的残留行并恢复业务计数器；已成功的单UID删除复用唯一原收据，不因观察超时重发。恢复另存收据，保留原失败；恢复成功不将原失败改为通过。
 
 也可直接调用 `python -B tools/native_probe.py gui|database --workspace <工作区> --observation-dir <新的x/dnf-tool目录> --package <整包>`。证据保留既有 native 探针原始收据与真实截图；所有必要检查、实际产物、正常收尾及原数据未变必须一致，部分收据不能通过。数据库恢复窗口使用明确构造的真实磁盘状态，不宣称断电或跨实例恢复已通过。
 

@@ -10,6 +10,8 @@
 
 `gm_account_session.py` 提供同一明确 UID/CID 的 prepare/password/ban/unban/inspect/restore，原行和配置只存外部私有恢复点，具体 GM 操作另存事实；`client_login_probe.py` 观察原登录器的真实决定和所属客户端进程，明确不自动判游戏入场。新密码通过指定环境变量传入。`robot_web_session.py logout --uid <UID>` 可正常释放上线未完成但仍附着的指定 actor；需要作业完成与目标实际释放同时成立，便于联调失败后的复用收尾。
 
+GM账号批次明确拥有真实登录造成的地点变化时，可在 `restore` 加 `--restore-character-location`，只恢复本轮prepare保存的village/village_prev，并独立核对角色其他当前字段指纹保持。未保存地点的旧恢复点会明确拒绝。`linux-account-login-cycle-live` 将封停、解封和未确认任务反馈列为同场景三项，自动组合仍planned；已有Linux实测索引`sessions/robot-async-v27/acceptance.json`，不能用旧收据给新一轮补通过。
+
 副本走跑观察可用 `tools/client_observe.py --key 0x27 --double-tap`（同时传 workspace、server-platform、observation-dir 及有限 samples/interval），短按松开再按住方向；仍遵守所属窗口、焦点和五秒输入上限。它只采集真实帧，不自动判动作自然度。
 
 `python -B tools/party_relay_observe.py --workspace <工作区> --pcap <本轮抓包> --output <新JSON路径>` 解析本轮 relay TCP command4/5，以及12/13/20/25的HP、MP、受击结果和技能扣费后MP。支持 classic PCAP 的 Ethernet/Linux cooked IPv4，输入输出都在 `x/dnf-tool`，最多64MiB；可靠帧按长度拆包，TCP空洞、冲突重传、截断及CRC错误均拒绝。资源长度、目标引用和有符号HP按真实报文读取，负MP拒绝；应用层可靠重传保留，不能把同一帧的重传当成重复扣费。结果只证明收到的动作/资源字段，需结合本轮实际画面、内核及业务效果；处理旧pcap不算新一轮实战，显式夹具输入也不等于自然战斗触发。

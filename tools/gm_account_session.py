@@ -37,7 +37,11 @@ def main():
     parser.add_argument('--uid', required=True, type=int)
     parser.add_argument('--cid', required=True, type=int)
     parser.add_argument('--password-env')
+    parser.add_argument('--restore-character-location', action='store_true',
+                        help='Restore only the two saved location fields after this batch owned real logins')
     args = parser.parse_args()
+    if args.restore_character_location and args.action != 'restore':
+        parser.error('restore-character-location is only valid during explicit restoration')
     root, output, record = args.workspace.resolve(), args.observation_dir.resolve(), args.record.resolve()
     if (os.name != 'nt' or output.exists() or not output.is_relative_to(root / 'x/dnf-tool')
             or not record.is_relative_to(root / 'x/dnf-tool') or min(args.uid, args.cid) <= 0):
@@ -128,6 +132,27 @@ def main():
                     raise ValueError('Target password was changed by an unowned operation')
                 if current['bans']:
                     raise ValueError('Use the real GM unban operation before final restoration')
+                if args.restore_character_location:
+                    if not original.get('character_location'):
+                        raise ValueError('This restoration point did not save the original character location')
+                    with connection.cursor() as query:
+                        query.execute('SELECT * FROM taiwan_cain.charac_stat WHERE charac_no=%s', (args.cid,))
+                        before_location = query.fetchone()
+                        saved = original['character_location']
+                        query.execute('UPDATE taiwan_cain.charac_stat SET village=%s,village_prev=%s '
+                                      'WHERE charac_no=%s AND village=%s AND village_prev=%s',
+                                      (saved['village'], saved['village_prev'], args.cid,
+                                       current['character_location']['village'], current['character_location']['village_prev']))
+                        query.execute('SELECT * FROM taiwan_cain.charac_stat WHERE charac_no=%s', (args.cid,))
+                        after_location = query.fetchone()
+                    other = lambda row: {key: value for key, value in row.items() if key not in ('village', 'village_prev')}
+                    facts['other_character_fields_before_sha256'] = fingerprint(other(before_location))
+                    facts['other_character_fields_after_sha256'] = fingerprint(other(after_location))
+                    facts['character_location_restored'] = (
+                        {key: after_location[key] for key in saved} == saved and
+                        facts['other_character_fields_before_sha256'] == facts['other_character_fields_after_sha256'])
+                    if not facts['character_location_restored']:
+                        raise ValueError('Independent character location restoration failed')
                 with connection.cursor() as query:
                     query.execute('UPDATE d_taiwan.accounts SET password=%s WHERE UID=%s',
                                   (original['account']['password'], args.uid))

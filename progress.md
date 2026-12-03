@@ -2,6 +2,11 @@
 
 目标依据：桌面《DNF三项目验收与优化推进计划-审阅稿.md》，用户已授权按计划执行。
 
+- v27 当前接续点：robot `96752da`已完整备份旧程序及整个7类配置目录后fresh部署，独立验证原/新程序hash与旧配置29文件，实际新PID19756就绪，原Linux game28115未重启。真实Web设手动target20/Auto off、Party技能off及安全范围[17000024,17000026)，保持这些明确集成配置；旧整套备份`/root/dnf-tool/robot-runtime/deploy-backups/20261203T080837635257Z`，未迁移原配置单文件。
+- ISSUE-012 Linux真实复验完成：同UID17000060在新副本先正常上线/下线，真实GM封停后该次上线工具仍按自身标准正确返回1；但新作业3已明确failed、error=`1/1 robot actions not confirmed`，保持实际requested1/accepted1/confirmed0/failed0。真实页面watchOperation对这条实际终态作业回显同一失败原因，未再次提交上线。定向Web释放pending actor、真实GM解封后7.80秒再次running，DB在线1，随后正常下线。总索引`sessions/robot-async-v27/acceptance.json`引用81个证据文件；具体异步反馈及解封项实际审阅通过，主执行器组合仍planned，封停明确原服务拒绝原因仍缺，不能提升GM-BAN或ROBOT-WEB完整父项。
+- 本批独立恢复账号原行/封停、非目标账号/封停指纹和GM INI；新增`restore --restore-character-location`从本批prepare原值只恢复CID41地点1/1，角色其他当前字段指纹保持。最终Web running0且该UID无actor，DB登录0；无真人客户端或本批活跃采集。两端最终工具检查85条：Windows84通过/1条Linux专属跳过，Linux85通过；原输出/退出码/时间在v27`checks/tool-{windows,linux}/`。清单172项/38注册工具/58批次有效，数量不是完成率。
+- **下一步优先回到计划B**：核实新robot及原游戏当前身份，采用当前真实页面/已证实入口准备客户端场景，补有怪低MP普攻回退、真实loading暂停、重入/换房资源保留及恢复后客户端同步。v26客户端黑屏观察只记OBS-005；不要把超时当退出或重复无依据启动。若该场景受阻，换有依据的方法并穿插独立GM/native未闭环完整项。Windows业务对照、其余实有功能、旧全局恢复及最终固定版本整套均未完成。以下保留前批历史，不覆盖本段接续点。
+
 - v26 当前接续点：GM真实密码认证完整工具批次`runs/20261203T075928-ac14fad8/`PASS1/FAIL0/PENDING0，107.68秒；新增`gm_account_session.py`、`client_login_probe.py`与`gm_password_cycle.py`，初始/恢复后原凭据接受、重置后原凭据拒绝/随机新凭据接受、恢复后新凭据拒绝，真实GM确认和所属客户端正常退出齐全。原账号/封停、非目标账号/封停指纹、INI原字节独立恢复。只验原登录器凭据认证，不代表游戏入场或封停效果；首轮正式批次因过早停止时尚无窗口而失败，恢复成功且原失败保留，client stop现轮询同一进程新出现的窗口并正常关闭。
 - v26 GM封停/解封实际链路：封停期原服务处理登录但DB在线0、robot确认0；尚无明确拒绝原因，不能把超时归因封停后标PASS。真实解封后旧actor仍占用，指定Web下线释放，再次同UID 7.84秒成功running、DB在线1，之后正常下线。有限实际观察和本批恢复见`x/dnf-tool/sessions/gm-auth-v26/`；主执行器封停/解封具体项仍planned。原Linux日志15:49:39与DB该次last_login_date同秒，Linux/DB/Windows观察时钟均+0800，作为时间业务基准；Windows服务端对照仍待。
 - 新真实ISSUE-012：robotsOnlineAsync作业5实际`requested=1 accepted=1 confirmed=0 failed=0`却显示done且actor仍附着。robot已本地提交`96752da`，异步未确认项明确报错，实际计数保持；增加全未确认/部分确认回归。Linux完整源码回归通过，Windows前两轮原进程时间测试失败、独立10轮通过，改用精确Win32当前时间核对精确创建时间后Windows全回归通过；两项既有集成skip仍保留。双端干净构建在`products/{windows,linux}/robot-async-confirm-v26/`，实际运行副本仍13dfc99，**下一步完整备份/fresh配置部署96752da并同场景复验Web失败及解封成功**，不能把源码测试当live修复结论。

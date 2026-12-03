@@ -314,6 +314,10 @@
     }
   },
   "batches": {
+    "linux-account-login-cycle-live": {
+      "description": "同一专用账号的GM封停/解封及Robot未确认任务反馈；共享场景、逐项判定，完整自动编排仍待接入",
+      "cases": ["GM-LINUX-ACCOUNT-BAN-LOGIN-LIVE-001", "GM-LINUX-ACCOUNT-UNBAN-LOGIN-LIVE-001", "ROBOT-LINUX-ASYNC-CONFIRM-LIVE-001"]
+    },
     "linux-gm-password-cycle": {
       "description": "真实密码重置、新旧密码原登录器认证及恢复；不代替游戏入场或封停效果",
       "cases": ["GM-LINUX-PASSWORD-AUTH-LIVE-001"]
@@ -616,6 +620,11 @@
     }
   },
   "cases": [
+    {
+      "id":"ROBOT-LINUX-ASYNC-CONFIRM-LIVE-001","project":["dnf-robot"],"title":"异步上线未确认时任务明确失败并在真实Web显示原因",
+      "profiles":["windows"],"mode":"planned","parent_cases":["ROBOT-WEB-001"],
+      "expected":"同一新运行副本先真实成功上线并正常下线，有限实际限制场景使上线请求已受理但确认0；该次新作业须failed并保留真实计数和明确原因，真实页面针对该作业显示失败。释放残留actor、解除限制后原账号能再次running并正常下线，配置/账号/地点恢复；预期受限上线工具返回失败属于本项的负对照，不能直接把它改为上线PASS"
+    },
     {
       "id": "ROBOT-LINUX-RUN-APPROACH-LIVE-001",
       "project": [

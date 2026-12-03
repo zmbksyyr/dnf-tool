@@ -6,10 +6,32 @@ import unittest
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
-from gm_guarded_regress import TABLES, restoration_matches, restore_route
+from gm_guarded_regress import TABLES, preserve_configuration, restoration_matches, restore_route
 
 
 class GuardedRestorationTests(unittest.TestCase):
+    def test_config_restores_equivalent_ini_bytes_but_keeps_unexpected_changes(self):
+        location = Path(__file__).resolve().parents[3] / 'x/dnf-tool/tests'
+        location.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=location) as temporary:
+            workspace = Path(temporary)
+            path = workspace / 'x/dnf-tool/sessions/gm/config/settings.ini'
+            path.parent.mkdir(parents=True)
+            original = b'\xef\xbb\xbf[grab]\r\nauto=1\r\n[ui]\r\nhotkey=Tab\r\n'
+            path.write_bytes(original)
+            receipt = preserve_configuration(workspace, workspace)
+            changed = b'[grab]\nauto = 0\n[ui]\nhotkey = Tab\n'
+            path.write_bytes(changed)
+            with self.assertRaises(ValueError):
+                restore_route(receipt, workspace)
+            self.assertEqual(path.read_bytes(), changed)
+            path.write_bytes(b'[grab]\nauto = 1\n[ui]\nhotkey = Tab\n')
+            self.assertTrue(restore_route(receipt, workspace))
+            self.assertEqual(path.read_bytes(), original)
+            Path(receipt['backup']).write_bytes(b'changed backup')
+            with self.assertRaises(ValueError):
+                restore_route(receipt, workspace)
+
     def test_route_restoration_preserves_later_configuration_changes(self):
         location = Path(__file__).resolve().parents[3] / 'x/dnf-tool/tests'
         location.mkdir(parents=True, exist_ok=True)

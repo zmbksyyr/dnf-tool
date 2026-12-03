@@ -1,5 +1,11 @@
 [
   {
+    "id":"NATIVE-GUI-METRICS-REG-001","project":["dnf-native"],"title":"native真实控制台七阶段CPU/内存、所属进程及停止重采样",
+    "profiles":["windows"],"mode":"automated","parent_cases":["NATIVE-METRICS-001","NATIVE-GUI-001"],
+    "expected":"GUI空闲、真实MySQL、32/64位受控ELF负载、无关进程、单服务停止、重启及全停七阶段，显示与独立Windows计数器在既有容差内，所属子进程纳入、无关进程排除、退出移除且正常停止，无runtime fault/gap。此项覆盖Windows控制台指标，不代替原游戏业务、时区或Linux ABI一致性",
+    "checks":[{"tool":"native-metrics-regress","kind":"json_equals","pointer":"/passed","expected":true}]
+  },
+  {
     "id":"NATIVE-CLIENT-IMPORT-REG-001","project":["dnf-native"],"title":"真实native客户端同步、错误与中途失败回滚及GM启动",
     "profiles":["windows"],"mode":"automated","parent_cases":["NATIVE-CLIENT-001","NATIVE-GUI-001"],
     "expected":"真实目录选择导入不同PVF及客户端密钥、原PVF备份、外部变化指标、错误密钥拒绝、中途锁文件失败完整回滚、缺钥按默认文件名配对、重开保持、主按钮打开真实GM及原客户端文件不变，共10类全部完成。源配置在新文件副本中去除旧client关联，无数据库/游戏启停，不代表客户端实际登录或双端兼容通过",

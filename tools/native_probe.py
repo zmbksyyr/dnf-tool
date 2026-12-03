@@ -4,6 +4,7 @@ import configparser
 import ctypes
 from datetime import datetime, timezone
 import json
+import math
 import os
 from pathlib import Path
 import subprocess
@@ -41,14 +42,39 @@ CLIENT_CHECKS = (
     "mid_commit_failure_rolls_back_files_and_selection", "missing_client_keys_use_default_pair_without_rename",
     "selection_and_equality_survive_reopening", "main_button_opens_real_independent_gm", "source_client_unchanged",
 )
+METRICS_CHECKS = (
+    "database_does_not_create_hidden_console_helpers", "gui_wrapper_and_nested_mysqld_included",
+    "service_hosts_do_not_create_hidden_console_helpers", "both_service_working_sets_and_cpu_included",
+    "unrelated_process_excluded", "exit_removed_and_restart_resampled_without_cpu_spike",
+    "returns_to_gui_only_after_shutdown",
+)
+METRICS_PHASES = ("gui_only", "database_only", "two_architectures", "unrelated_running",
+                  "one_service", "restarted", "all_stopped")
 
 
 def probe_passed(operation, receipt, returncode, executable_hash):
-    required = {"gui": GUI_CHECKS, "database": DATABASE_CHECKS, "client": CLIENT_CHECKS}[operation]
+    required = {"gui": GUI_CHECKS, "database": DATABASE_CHECKS, "client": CLIENT_CHECKS,
+                "metrics": METRICS_CHECKS}[operation]
     checks = receipt.get("checks", {})
     if (returncode != 0 or receipt.get("error") or
             not all(checks.get(name) is True for name in required)):
         return False
+    if operation == "metrics":
+        runtime = receipt.get("runtime", {})
+        phases = receipt.get("measurements", {})
+        if (receipt.get("passed") is not True or receipt.get("gui_sha256") != executable_hash
+                or receipt.get("forced_cleanup") is not False
+                or runtime.get("faults") != [] or runtime.get("gaps") != []):
+            return False
+        for phase in METRICS_PHASES:
+            row = phases.get(phase, {})
+            if not row.get("processes"):
+                return False
+            for field in ("displayed_cpu", "windows_cpu", "displayed_memory_mb", "windows_memory_mb"):
+                value = row.get(field)
+                if not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value) or value < 0:
+                    return False
+        return True
     if operation in ("gui", "client"):
         return receipt.get("passed") is True and receipt.get("gui_sha256") == executable_hash
     return (receipt.get("exe_sha256") == executable_hash and receipt.get("forced_cleanup") is False and
@@ -58,7 +84,7 @@ def probe_passed(operation, receipt, returncode, executable_hash):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("gui", "database", "client"))
+    parser.add_argument("operation", choices=("gui", "database", "client", "metrics"))
     parser.add_argument("--workspace", required=True, type=Path)
     parser.add_argument("--observation-dir", required=True, type=Path)
     parser.add_argument("--package", type=Path, help="Current verified native package")
@@ -90,7 +116,7 @@ def main():
         raise ValueError("Build and verify clean native sources before acceptance")
     output = workspace / "x/dnf-tool/products/windows"
     build = output / "dnf-native-output"
-    is_gui = args.operation in ("gui", "client")
+    is_gui = args.operation in ("gui", "client", "metrics")
     executable = package / ("DNF-Native.exe" if is_gui else "resources/mysql-control.exe")
     build_receipt = json.loads((build / ("gui" if is_gui else "mysql-tools") /
                                 "build-receipt.json").read_text(encoding="utf-8"))
@@ -98,7 +124,8 @@ def main():
     actual_hash = sha256(executable)
     if actual_hash != build_receipt["output_sha256"] or any(sha256(source / name) != value for name, value in sources.items()):
         raise ValueError("Native package/build receipts do not match current source and executable")
-    name = {"gui": "gui-interactions", "database": "mysql-maintenance", "client": "gui-client"}[args.operation]
+    name = {"gui": "gui-interactions", "database": "mysql-maintenance", "client": "gui-client",
+            "metrics": "gui-metrics"}[args.operation]
     before = set((build / "probes").glob("*/" + name + "/receipt.json"))
     script = source / "tests" / ("test_" + name.replace("-", "_") + ".py")
     if args.operation == "client":
@@ -125,6 +152,8 @@ def main():
                 "--gui" if is_gui else "--exe", str(executable),
                 "--instance" if is_gui else "--database-source", str(instance)]
     env = dict(os.environ, DNF_NATIVE_OUTPUT_ROOT=str(output), PYTHONUNBUFFERED="1", PYTHONIOENCODING="utf-8")
+    if settings.get("native_local"):
+        env["DNF_NATIVE_LOCAL"] = settings["native_local"]
     env["PYTHONPATH"] = os.pathsep.join(settings.get("python_dependency_paths", []))
     result = run(argv, source, directory, env)
     created = set((build / "probes").glob("*/" + name + "/receipt.json")) - before
@@ -140,6 +169,10 @@ def main():
              "scope": receipt.get("scope"), "limits": receipt.get("limits", [])}
     if args.operation == "client":
         facts["bundled_gm_sha256"] = sha256(package / "resources/DNF_GM.exe")
+    if args.operation == "metrics":
+        facts["measurements"] = receipt.get("measurements", {})
+        facts["runtime"] = receipt.get("runtime", {})
+        facts["forced_cleanup"] = receipt.get("forced_cleanup")
     (directory / "facts.json").write_text(json.dumps(facts, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(facts, ensure_ascii=False, indent=2))
     return 0 if facts["passed"] else 1

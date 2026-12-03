@@ -20,6 +20,18 @@ from runtime_context import runtime_session
 TABLES = ('taiwan_cain.charac_info', 'taiwan_cain.charac_view', 'taiwan_cain_2nd.inventory')
 
 
+def preserve_configuration(workspace, directory):
+    path = workspace / 'x/dnf-tool/sessions/gm/config/settings.ini'
+    original = path.read_bytes()
+    backup = directory / 'settings-before.private.ini'
+    backup.write_bytes(original)
+    digest = hashlib.sha256(original).hexdigest()
+    receipt = {'path': str(path), 'backup': str(backup), 'status': 'prepared',
+               'before_sha256': digest, 'applied_sha256': digest}
+    (directory / 'database-route.json').write_text(json.dumps(receipt, indent=2), encoding='utf-8')
+    return receipt
+
+
 def direct_linux_route(workspace, directory):
     """A localhost WSL proxy rewrites client ports; use the owned server directly."""
     addresses = subprocess.check_output(['wsl.exe', '-d', 'dnf-linux', '-u', 'root', '--', 'hostname', '-I'],
@@ -51,11 +63,12 @@ def restore_route(receipt, directory):
     path, backup = Path(receipt['path']), Path(receipt['backup'])
     original, current = backup.read_bytes(), path.read_bytes()
     matches = hashlib.sha256(current).hexdigest() == receipt['applied_sha256']
-    if not matches and receipt.get('direct_host'):
+    if not matches:
         try:
             expected, actual = configparser.RawConfigParser(), configparser.RawConfigParser()
             expected.read_string(original.decode('utf-8-sig'))
-            expected.set('db', 'host', receipt['direct_host'])
+            if receipt.get('direct_host'):
+                expected.set('db', 'host', receipt['direct_host'])
             actual.read_string(current.decode('utf-8-sig'))
             values = lambda cfg: {section: dict(cfg.items(section)) for section in cfg.sections()}
             # GM saves equivalent INI values using its own layout.
@@ -123,6 +136,8 @@ def main():
     parser.add_argument('--case-prefix', action='append', required=True)
     parser.add_argument('--direct-linux-db', action='store_true',
                         help='Temporary direct WSL database route for TCP session ownership observations')
+    parser.add_argument('--preserve-config', action='store_true',
+                        help='Back up and restore exact INI bytes after cases restore the original values')
     args = parser.parse_args()
     workspace, directory = args.workspace.resolve(), args.observation_dir.resolve()
     if not directory.is_relative_to(workspace / 'x/dnf-tool') or directory.exists():
@@ -137,10 +152,12 @@ def main():
     facts = {'started_at': datetime.now(timezone.utc).isoformat(), 'runtime': runtime,
              'expected_cases': expected, 'passed': False, 'collection_complete': False, 'fixture_restored': False}
     before = route = None
-    facts['configuration_restored'] = not args.direct_linux_db
+    facts['configuration_restored'] = not (args.direct_linux_db or args.preserve_config)
     try:
         if args.direct_linux_db:
             route = direct_linux_route(workspace, directory)
+        elif args.preserve_config:
+            route = preserve_configuration(workspace, directory)
         before = inspect(workspace, args.server_platform, runtime)
         (directory / 'before.private.json').write_text(json.dumps(before, ensure_ascii=False, indent=2), encoding='utf-8')
         command = [sys.executable, '-B', str(workspace / 'src/dnf-tool/tools/product_checks.py'), 'gm-regress',

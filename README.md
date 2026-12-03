@@ -12,6 +12,8 @@
 
 `linux-robot-run-approach-live` 是具体走跑/停步攻击的观察批次，目前保留 planned/PENDING。Linux代表两房审阅索引为 `sessions/linux/combat-v21/acceptance.json`；缺MP、零HP等资源必要实战及Windows目标另验，不以代表场景替代父项全部通过。
 
+`python -B run.py run --batch independent-native-gm-controls --profile windows` 共享已停止的 Windows 源实例和当前 Linux 数据库/PVF，串行完成 native 资源指标与 GM 连续取码控制三个具体项。native 使用随机端口独立副本，七阶段实际显示与 Windows 独立计数器比较，含真实 MySQL 和受控 32/64 位 ELF 负载、无关进程排除、停止与重启；不代替原游戏兼容业务或时区验收。GM 验缺省开启、复选框和后台热键，要求所有测试账号离线；复用全表恢复核对，`gm_guarded_regress.py --preserve-config` 先保存 INI，原值等价才恢复原字节，有未预期的值变化则拒绝覆盖。真实物品悬停取码及 Windows 服务端对照另验。
+
 在 `src/dnf-tool` 下执行，Windows 作为双端编排入口，Linux 通过 WSL `dnf-linux` 执行：
 
 ```powershell

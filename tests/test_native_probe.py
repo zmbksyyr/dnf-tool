@@ -12,6 +12,31 @@ spec.loader.exec_module(probe)
 
 
 class NativeProbeTests(unittest.TestCase):
+    def test_metrics_requires_all_real_phases_finite_counters_and_clean_shutdown(self):
+        row = {"processes": {"123": "DNF-Native.exe"}, "displayed_cpu": 0.1,
+               "windows_cpu": 0.1, "displayed_memory_mb": 20.0, "windows_memory_mb": 20.0}
+        receipt = {"checks": dict.fromkeys(probe.METRICS_CHECKS, True), "passed": True,
+                   "gui_sha256": "actual", "forced_cleanup": False,
+                   "runtime": {"faults": [], "gaps": []},
+                   "measurements": {phase: copy.deepcopy(row) for phase in probe.METRICS_PHASES}}
+        self.assertTrue(probe.probe_passed("metrics", receipt, 0, "actual"))
+        for phase in probe.METRICS_PHASES:
+            partial = copy.deepcopy(receipt)
+            del partial["measurements"][phase]
+            self.assertFalse(probe.probe_passed("metrics", partial, 0, "actual"))
+        for field, value in (("windows_cpu", float('nan')), ("displayed_cpu", -1),
+                             ("windows_memory_mb", True), ("processes", {})):
+            partial = copy.deepcopy(receipt)
+            partial["measurements"]["restarted"][field] = value
+            self.assertFalse(probe.probe_passed("metrics", partial, 0, "actual"))
+        for field, value in (("forced_cleanup", True), ("runtime", {"faults": ["fault"], "gaps": []}),
+                             ("runtime", {}), ("passed", False)):
+            partial = copy.deepcopy(receipt)
+            partial[field] = value
+            self.assertFalse(probe.probe_passed("metrics", partial, 0, "actual"))
+        self.assertFalse(probe.probe_passed("metrics", receipt, 1, "actual"))
+        self.assertFalse(probe.probe_passed("metrics", receipt, 0, "replaced"))
+
     def test_client_import_requires_rollback_key_checks_and_unchanged_original(self):
         receipt = {"checks": dict.fromkeys(probe.CLIENT_CHECKS, True), "passed": True, "gui_sha256": "actual"}
         self.assertTrue(probe.probe_passed("client", receipt, 0, "actual"))

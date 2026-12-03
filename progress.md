@@ -2,8 +2,12 @@
 
 目标依据：桌面《DNF三项目验收与优化推进计划-审阅稿.md》，用户已授权按计划执行。
 
+- 当前阶段（桌面v22执行）：已有走跑工具本地提交`ea339ea`；新增合批`independent-native-gm-controls`实际运行`runs/20261203T062009-c3139811/`，PASS3/FAIL0/PENDING0，分别是native七阶段资源指标、GM取码缺省开启和复选框/后台热键。没有提升三个项目完整父项、Windows服务端对照或最终交付。
+- native真实GUI与Windows独立计数器首轮44.96秒通过，主执行器再次全七阶段通过；受控双架构负载首轮显示298.6MB/15.875%，独立298.605MB/15.791%。真实MySQL/宿主及子进程纳入、无关进程排除、退出移除、重启重采样、全部正常停止，无runtime fault/gap。独立副本随机端口；只证明控制台指标，不代替原游戏兼容业务和时区。
+- GM两条真实GUI用例全pass/0skip，验证缺grab.auto默认开启并建发放页、鼠标与后台热键双向开关、勾选/INI/日志一致；受保护全表/结构/计数器及INI原字节独立恢复。原账号客户端已正常退出，原Linux game/robot未重启。实际物品悬停取码仍待验。
+- 清单159项/34注册工具/52批次；新增防误报保护验证七阶段完整/有效数值/正常停止，以及INI等价还原与意外更改拒绝覆盖。Windows77条自检中76通过、1条Linux专属skip，Linux77全通过，原输出/时间/退出码在`sessions/independent-v22/tool-checks/{windows,linux}/`。简单资源必要live状态、社交/自动跟随等其余功能、Windows对照、全局恢复及最终固定版本复跑继续保留缺口。
 
-- 当前阶段（桌面v21执行）：完成Linux代表两房走跑接敌/近处步行/停步攻击，robot本地提交13dfc99；总索引`sessions/linux/combat-v21/acceptance.json`。三项目全功能、资源必要live状态、Windows对照、全局恢复与最终固定版本复跑仍未完成；79父项不提升。
+- 上一阶段（桌面v21执行）：完成Linux代表两房走跑接敌/近处步行/停步攻击，robot本地提交13dfc99；总索引`sessions/linux/combat-v21/acceptance.json`。三项目全功能、资源必要live状态、Windows对照、全局恢复与最终固定版本复跑仍未完成；79父项不提升。
 - 真实协议依据：同一真人UID17000015，步行121.55px/s，双击跑动243.10，command4速度/位置与可靠command5状态14同帧，结束状态0。旧内核只有120步行；新增简单远处240/近处120规则，状态切换可靠有序，受击恢复后重新启动跑姿，失败不提交位置/跑动标记。初次完整回归因旧闭环仅接受一条移动记录失败，补校验真实起跑状态14后双端完整源码回归全通过，两项既有集成skip保留；双端clean构建对应13dfc99，LinuxSHA efd0fb2b1aaa212d8e79c34caaa16c16730f90cdac68ba442445bce617b16a62。
 - Linux新版SkillBot UID17000060/CID41/job8两房真实观察：完整entry32帧、transition16帧拼图和原08/09/10/11均已实际查看，09前倾跑姿，10/11转步行，后续停步攻击并清房。同期relay135条校验记录，4次状态14、5次普攻8及1次技能20均有同可靠帧零速度；真人保持入口，第二房清完正常回城。HP1417多次28/56损耗，按14点恢复封顶；MP1400/1405恢复1406再次实测。不能替代缺MP、零HP、加载/离图暂停及Windows实战。
 - 已正常下线且running0，独立恢复两轮SkillBot Dummylist四地点字段及charac_stat两字段，保留自然战斗所得；收据`location-fixture{,-recheck}.json`均restored。本次部署完整备份程序/配置、fresh配置启动，原game28115未重启；新版robot3814就绪，客户端已重开原账号并正常完成两房。当前保留手动target20、Auto off、Party技能off和安全范围[17000024,17000026)，没有恢复fresh默认包含真人的宽范围；配置不是逐字恢复，原完整备份见deployment/fresh-deploy。本批地点恢复不等于全环境恢复，旧桥接/路由/坏库存/ItemInfo及部署备份仍待全局维护。

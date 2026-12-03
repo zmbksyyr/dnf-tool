@@ -2,6 +2,13 @@
 
 目标依据：桌面《DNF三项目验收与优化推进计划-审阅稿.md》，用户已授权按计划执行。
 
+- v32 当前接续点：按桌面v28计划B穿插GM管理与native独立缺口；native原ELF/stdout/stderr/MySQL实际日志需固定端口，集中到Windows切端批次，当前选择不占共享端口的停止状态服务IP设置。新合批`native-ip-linux-quest-template`正式`runs/20261203T111528-33a68d6d/`PASS2/FAIL0/PENDING0，15.885秒；三个产品源码未改，原Linux game28115/robot19756保持。
+- `GM-LINUX-QUEST-TEMPLATE-REG-001`：实际选中离线CID44，两张任务表均非空，真实导出确认与文件、原样导入、触发真实INSERT错误后回滚，逐表校验和保持；独立额外核对两任务表全部行/列，以及原有角色/库存/选角/账目/邮件/结构/触发器，INI原字节恢复。新增`gm_guarded_regress.py --verify-table schema.table`复用整表指纹检查；缺表、非目标行变更、非法标识符拒绝，不提升任务父项或在线/Windows目标。
+- `NATIVE-IP-SETTINGS-REG-001`：只复制真实19份cfg和auto.cnf初始化标记，不复制数据库、不启动服务。真实GUI拒绝0.0.0.0/广播/非法IPv4/IPv6且无写入；57处服务端点改为192.0.2.42，12份变化配置原件备份逐字节一致，数据库字段/注释及其他字节保持；再次同值应用不改文件/不增备份，关闭重开仍192.0.2.42、正常退出，源数据/清单/cfg保持。实际查看重开截图0/19、MySQL未启动；不证明运行中拒绝、失败回滚或启动后连接生效。
+- ENV-021保留准备及工具失败：SetWindowTextW返回1但跨进程EDIT实际仍原值，补读证实并改WM_SETTEXT/准确回读；备份原路径含./及混合分隔符，字符串比较误拒，改按真实路径定位并保留字节核对。首合批GM因输出目录已存在，在任何用例前拒绝，改guarded子目录后正式通过。均未改产品或放宽判据。
+- 本批新增两个自动具体项、两个注册工具和三个批次，可单独或顺序合并调用；清单180项/43工具/68批次，79功能父项仍待全部适用要求闭环。工具104条：Windows103通过/1条Linux专属skip，Linux104全通过，原输出/退出码/时间在`sessions/gm-quest-native-v32/operations/checks-{windows,linux}/`。总索引`sessions/gm-quest-native-v32/acceptance.json`；最终无客户端/GM/native窗口，原ELF无两目标actor，原服务保持，旧全局恢复仍待。
+- **下一步**：继续缺口表中的robot Web/社交/自动跟随/交易和GM其他真实管理效果；集中安排Windows切端，验native真实原ELF日志源、运行/维护约束及可比业务，再逐项对照Linux。robot真实loading暂停须新触发方法，重入保留及活动恢复完整客户端同步仍待。固定版本全套复跑和三项目完整交付尚未完成，目标继续active。以下为历史接续点。
+
 - v31 当前接续点：按桌面v28收拢同一Linux原game28115、robot19756/96752da及真人9652、SkillBot17000060/CID41。真实map3四怪入房、Party技能开启且auto=true/learned_candidates2；明确8秒64包有限MP0人工输入，可靠同actor零MP先于4次普通state8，各攻击可靠帧均零速度停步；实际连续帧有活怪、普攻球和316/328伤害。输入结束后MP112、skill26/level1扣至111，同可靠帧state43，恢复施法成立。只对`ROBOT-LINUX-LOW-MP-FALLBACK-LIVE-001`有限具体范围实际审阅通过；不冒充自然耗尽，不提升资源/战斗/Web父项或Windows服务端。
 - 准备失败如实保留：首轮仅type27及选图阶段State5，不算真实入房或已采纳MP0；真实Web技能切换后要以入房profile而非上线时auto=false/candidates0判定。第二次先确认新有怪room与原ELF，再触发输入；真实type29→type30约2.611秒。本轮没在该窗口暂停，不能通过loading暂停。两份180秒tcpdump均有界终态124/内核丢包0；临近限时stop找不到所属目标的返回1保留，原句柄已核实终态，没有重复stop或重启。启动黑图同一进程一次Esc后可继续，不证明根因已修复。
 - 本批恢复独立核对：实际正常回城、真实Web定向下线且running0/无附着actor，Party技能off/原范围[17000024,17000026)；只恢复Dummylist四地点3/0/1100/300及原char地点1/1，恢复前后非地点字段指纹相同，保留战斗自然变化。真人正常stop7.503秒；最终两个账号login0、原ELF无两actor、DNF客户端及本批登录器已退出、诊断ready/USER/0丢弃，原game/robot保持。全局旧桥接/路由/坏库存/ItemInfo/部署配置及历史登录器等维护仍待，不能称全部环境已恢复。

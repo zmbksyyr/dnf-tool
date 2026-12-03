@@ -1,5 +1,52 @@
 [
   {
+    "id": "GM-LINUX-QUEST-TEMPLATE-REG-001",
+    "project": [
+      "dnf-gm"
+    ],
+    "title": "Linux非空任务模板导出导入与写入失败原子回滚",
+    "profiles": [
+      "windows"
+    ],
+    "mode": "automated",
+    "parent_cases": [
+      "GM-QUEST-DATA-001"
+    ],
+    "expected": "真实GM已选离线角色，两张任务表非空；导出生成实际文件、原样导入逐表校验和相同，触发真实INSERT错误后整体回滚且GUI存活；独立核对两任务表全部行/列、角色/库存/选角/账目/邮件/结构/触发器及INI原字节。不能把空模板、skip、仅队列done或缺恢复算通过，不代表其他任务入口/在线客户端或Windows服务端。",
+    "checks": [
+      {
+        "tool": "linux-gm-quest-template-regress",
+        "kind": "json_equals",
+        "pointer": "/passed",
+        "expected": true
+      },
+      {
+        "tool": "linux-gm-quest-template-regress",
+        "kind": "json_equals",
+        "pointer": "/collection_complete",
+        "expected": true
+      },
+      {
+        "tool": "linux-gm-quest-template-regress",
+        "kind": "json_equals",
+        "pointer": "/fixture_restored",
+        "expected": true
+      },
+      {
+        "tool": "linux-gm-quest-template-regress",
+        "kind": "json_equals",
+        "pointer": "/configuration_restored",
+        "expected": true
+      },
+      {
+        "tool": "linux-gm-quest-template-regress",
+        "kind": "json_equals",
+        "pointer": "/cases/db.quest_tpl_roundtrip/status",
+        "expected": "pass"
+      }
+    ]
+  },
+  {
     "id":"GM-LINUX-MAIL-ATTACHMENT-CLAIM-LIVE-001","project":["dnf-gm"],"title":"Linux普通邮件附件实际领取、重入持久化与不可重复领取",
     "profiles":["windows"],"mode":"planned","parent_cases":["GM-MAIL-001"],
     "expected":"真实GM精确选择目标发送一份普通附件，中文正文和DB目标/物品/数量一致；真人重入原角色加载邮件并领取，正常保存后背包新增一份，重入仍在、邮件无附件且接收按钮禁用，重复点击不增加；离线后只恢复本批新增槽和精确邮件ID，非目标、其他当前库存及列、配置和计数器独立核对。v30实际审阅不等于下轮自动live通过，特殊附件及Windows服务端另验",

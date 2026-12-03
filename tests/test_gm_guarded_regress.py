@@ -6,7 +6,7 @@ import unittest
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
-from gm_guarded_regress import TABLES, preserve_configuration, restoration_matches, restore_route
+from gm_guarded_regress import TABLES, preserve_configuration, restoration_matches, restore_route, verified_tables
 
 
 class GuardedRestorationTests(unittest.TestCase):
@@ -82,6 +82,22 @@ class GuardedRestorationTests(unittest.TestCase):
             self.assertFalse(restoration_matches(before, after))
         for missing in ({}, {'rewards': before['rewards']}, {**before, 'schema_sha256': ''}):
             self.assertFalse(restoration_matches(missing, missing))
+        extra = ('taiwan_cain.new_charac_quest', 'taiwan_cain.charac_quest_shop')
+        for table in extra:
+            before['tables'][table] = {'sha256': 'quest-original', 'columns': ['charac_no', 'data'], 'count': 44}
+        self.assertTrue(restoration_matches(before, copy.deepcopy(before), extra))
+        after = copy.deepcopy(before)
+        after['tables'][extra[0]]['sha256'] = 'lost-other-character-quest'
+        self.assertFalse(restoration_matches(before, after, extra))
+        before['tables'].pop(extra[1])
+        self.assertFalse(restoration_matches(before, copy.deepcopy(before), extra))
+
+    def test_extra_table_names_cannot_inject_queries(self):
+        self.assertEqual(verified_tables([TABLES[0], 'taiwan_cain.new_charac_quest']),
+                         TABLES + ('taiwan_cain.new_charac_quest',))
+        for table in ('quest', 'a.b;drop table c', 'a.b c', 'a.`b`', 'a.b.c'):
+            with self.subTest(table=table), self.assertRaises(ValueError):
+                verified_tables([table])
 
 
 if __name__ == '__main__':

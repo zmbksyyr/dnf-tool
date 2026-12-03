@@ -8,6 +8,7 @@ import ipaddress
 import json
 import os
 from pathlib import Path
+import re
 import sys
 import subprocess
 
@@ -18,6 +19,13 @@ from runtime_context import runtime_session
 
 
 TABLES = ('taiwan_cain.charac_info', 'taiwan_cain.charac_view', 'taiwan_cain_2nd.inventory')
+
+
+def verified_tables(extra_tables=()):
+    for table in extra_tables:
+        if not re.fullmatch(r'[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*', table):
+            raise ValueError('Verification table must be an explicit schema.table identifier')
+    return tuple(dict.fromkeys((*TABLES, *extra_tables)))
 
 
 def preserve_configuration(workspace, directory):
@@ -83,16 +91,16 @@ def restore_route(receipt, directory):
     return hashlib.sha256(path.read_bytes()).hexdigest() == receipt['before_sha256']
 
 
-def restoration_matches(before, after):
+def restoration_matches(before, after, extra_tables=()):
     if (not isinstance(before, dict) or not isinstance(after, dict) or before != after
             or not rewards_restored(before.get('rewards'), after.get('rewards'))
-            or set(before.get('tables', {})) != set(TABLES) or not before.get('schema_sha256')):
+            or set(before.get('tables', {})) != set(verified_tables(extra_tables)) or not before.get('schema_sha256')):
         return False
     return all(row.get('sha256') and row.get('columns') and isinstance(row.get('count'), int)
                for row in before['tables'].values())
 
 
-def inspect(workspace, platform, runtime, targets=None):
+def inspect(workspace, platform, runtime, targets=None, extra_tables=()):
     import pymysql
     rewards = inspect_rewards(workspace, platform, runtime, targets)
     cfg = configparser.RawConfigParser()
@@ -109,7 +117,7 @@ def inspect(workspace, platform, runtime, targets=None):
             if cursor.fetchone()[0]:
                 raise ValueError('These database-wide regression checks require all test accounts offline')
             tables = {}
-            for table in TABLES:
+            for table in verified_tables(extra_tables):
                 cursor.execute('SELECT * FROM ' + table + ' ORDER BY 1')
                 rows = cursor.fetchall()
                 tables[table] = {'sha256': fingerprint(rows), 'count': len(rows),
@@ -134,11 +142,14 @@ def main():
     parser.add_argument('--server-platform', required=True, choices=('windows', 'linux'))
     parser.add_argument('--observation-dir', required=True, type=Path)
     parser.add_argument('--case-prefix', action='append', required=True)
+    parser.add_argument('--verify-table', action='append', default=[],
+                        help='Also fingerprint every row/column in this schema.table before and after the cases')
     parser.add_argument('--direct-linux-db', action='store_true',
                         help='Temporary direct WSL database route for TCP session ownership observations')
     parser.add_argument('--preserve-config', action='store_true',
                         help='Back up and restore exact INI bytes after cases restore the original values')
     args = parser.parse_args()
+    verified_tables(args.verify_table)
     workspace, directory = args.workspace.resolve(), args.observation_dir.resolve()
     if not directory.is_relative_to(workspace / 'x/dnf-tool') or directory.exists():
         parser.error('Use a fresh observation directory under x/dnf-tool')
@@ -150,7 +161,8 @@ def main():
     sys.path[:0] = settings.get('python_dependency_paths', [])
     runtime = runtime_session(workspace, args.server_platform)
     facts = {'started_at': datetime.now(timezone.utc).isoformat(), 'runtime': runtime,
-             'expected_cases': expected, 'passed': False, 'collection_complete': False, 'fixture_restored': False}
+             'expected_cases': expected, 'verified_tables': list(verified_tables(args.verify_table)),
+             'passed': False, 'collection_complete': False, 'fixture_restored': False}
     before = route = None
     facts['configuration_restored'] = not (args.direct_linux_db or args.preserve_config)
     try:
@@ -158,7 +170,7 @@ def main():
             route = direct_linux_route(workspace, directory)
         elif args.preserve_config:
             route = preserve_configuration(workspace, directory)
-        before = inspect(workspace, args.server_platform, runtime)
+        before = inspect(workspace, args.server_platform, runtime, extra_tables=args.verify_table)
         (directory / 'before.private.json').write_text(json.dumps(before, ensure_ascii=False, indent=2), encoding='utf-8')
         command = [sys.executable, '-B', str(workspace / 'src/dnf-tool/tools/product_checks.py'), 'gm-regress',
                    '--workspace', str(workspace), '--server-platform', args.server_platform,
@@ -177,9 +189,9 @@ def main():
     finally:
         if before is not None:
             try:
-                after = inspect(workspace, args.server_platform, runtime, before['rewards']['data']['targets'])
+                after = inspect(workspace, args.server_platform, runtime, before['rewards']['data']['targets'], args.verify_table)
                 (directory / 'after.private.json').write_text(json.dumps(after, ensure_ascii=False, indent=2), encoding='utf-8')
-                facts['fixture_restored'] = restoration_matches(before, after)
+                facts['fixture_restored'] = restoration_matches(before, after, args.verify_table)
             except Exception as exc:
                 facts['restoration_error'] = str(exc)
         if route is not None:
@@ -192,7 +204,7 @@ def main():
         facts['passed'] = bool(facts['passed'] and facts['fixture_restored'])
         facts['collection_complete'] = bool(facts['collection_complete'] and facts['fixture_restored'])
         facts['finished_at'] = datetime.now(timezone.utc).isoformat()
-        facts['scope'] = ('Only selected real GUI/database cases. Independent full character/inventory/view hashes, '
+        facts['scope'] = ('Only selected real GUI/database cases. Independent full character/inventory/view and requested extra table hashes, '
                           'billing, four mail/item tables/counters, schema and triggers must match afterwards. '
                           'The existing driver starts a separate GUI per case; its cleanup terminates residual GUI '
                           'processes, so normal exit is proven only by an explicit exit case. '

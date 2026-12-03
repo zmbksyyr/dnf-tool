@@ -1,5 +1,397 @@
 [
   {
+    "id": "GM-LINUX-SEARCH-FORM-LIVE-001",
+    "project": [
+      "dnf-gm"
+    ],
+    "title": "搜索后GM表单与角色信息一致性及加载中写入约束",
+    "profiles": [
+      "windows"
+    ],
+    "mode": "planned",
+    "parent_cases": [
+      "GM-CONNECT-001",
+      "GM-UI-001"
+    ],
+    "expected": "复用离线角色，中文搜索/重新选择后等待真实载入完成，GM数值框与左侧、DB同一目标一致；加载期间不可将清零占位误写为新值；实际尝试受控单字段修改并精确恢复。区分0.5秒瞬时画面和稳定状态，不凭截图推断写入风险。来源OBS-002。"
+  },
+  {
+    "id": "GM-LINUX-ENCODING-PVF-REG-001",
+    "project": [
+      "dnf-gm"
+    ],
+    "title": "真实PVF中文查询名称与发放队列显示",
+    "profiles": [
+      "windows"
+    ],
+    "mode": "automated",
+    "parent_cases": [
+      "GM-PVF-001",
+      "GM-UI-001"
+    ],
+    "expected": "驱动Windows、服务端Linux。真实物品查询返回PVF自身语言的复活币名称，加入发放队列后文本一致；逐页保存真实GUI画面供观察，未发送物品。截图存在不代表逐页业务全部通过。独立核对全部角色/库存/槽位、billing、邮件物品表/计数器/结构/触发器恢复；不代表客户端实际显示或Windows服务端通过。",
+    "checks": [
+      {
+        "tool": "linux-gm-encoding-regress",
+        "kind": "json_equals",
+        "pointer": "/cases/encoding.pvf_ui/status",
+        "expected": "pass"
+      },
+      {
+        "tool": "linux-gm-encoding-regress",
+        "kind": "json_equals",
+        "pointer": "/collection_complete",
+        "expected": true
+      },
+      {
+        "tool": "linux-gm-encoding-regress",
+        "kind": "json_equals",
+        "pointer": "/fixture_restored",
+        "expected": true
+      },
+      {
+        "tool": "linux-gm-encoding-regress",
+        "kind": "json_equals",
+        "pointer": "/runtime/platform",
+        "expected": "linux"
+      }
+    ]
+  },
+  {
+    "id": "GM-LINUX-ENCODING-NAME-REG-001",
+    "project": [
+      "dnf-gm"
+    ],
+    "title": "中文改名经界面回填和搜索且原ELF读回字节正确",
+    "profiles": [
+      "windows"
+    ],
+    "mode": "automated",
+    "parent_cases": [
+      "GM-RENAME-001",
+      "GM-CONNECT-001"
+    ],
+    "expected": "驱动Windows、服务端Linux。真实GUI改中文名，数据库CONVERT到latin1仍返回原始UTF-8字节，界面回填与中文搜索可找到角色；原名完整字节恢复。独立核对全部角色/库存/槽位、billing、邮件物品表/计数器/结构/触发器恢复；不代表客户端实际显示或Windows服务端通过。",
+    "checks": [
+      {
+        "tool": "linux-gm-encoding-regress",
+        "kind": "json_equals",
+        "pointer": "/cases/encoding.name_write/status",
+        "expected": "pass"
+      },
+      {
+        "tool": "linux-gm-encoding-regress",
+        "kind": "json_equals",
+        "pointer": "/collection_complete",
+        "expected": true
+      },
+      {
+        "tool": "linux-gm-encoding-regress",
+        "kind": "json_equals",
+        "pointer": "/fixture_restored",
+        "expected": true
+      },
+      {
+        "tool": "linux-gm-encoding-regress",
+        "kind": "json_equals",
+        "pointer": "/runtime/platform",
+        "expected": "linux"
+      }
+    ]
+  },
+  {
+    "id": "GM-LINUX-ENCODING-STORAGE-REG-001",
+    "project": [
+      "dnf-gm"
+    ],
+    "title": "中文角色名按原ELF存储约定写入并完整还原",
+    "profiles": [
+      "windows"
+    ],
+    "mode": "automated",
+    "parent_cases": [
+      "GM-RENAME-001"
+    ],
+    "expected": "驱动Windows、服务端Linux。GUI中文改名按原ELF的UTF-8经latin1存储约定读取，存储字符数及字节长度符合该约定；改回后原HEX、长度和字符数一致。独立核对全部角色/库存/槽位、billing、邮件物品表/计数器/结构/触发器恢复；不代表客户端实际显示或Windows服务端通过。",
+    "checks": [
+      {
+        "tool": "linux-gm-encoding-regress",
+        "kind": "json_equals",
+        "pointer": "/cases/db.charset_char/status",
+        "expected": "pass"
+      },
+      {
+        "tool": "linux-gm-encoding-regress",
+        "kind": "json_equals",
+        "pointer": "/collection_complete",
+        "expected": true
+      },
+      {
+        "tool": "linux-gm-encoding-regress",
+        "kind": "json_equals",
+        "pointer": "/fixture_restored",
+        "expected": true
+      },
+      {
+        "tool": "linux-gm-encoding-regress",
+        "kind": "json_equals",
+        "pointer": "/runtime/platform",
+        "expected": "linux"
+      }
+    ]
+  },
+  {
+    "id": "GM-LINUX-CONNECTION-SELFCHECK-REG-001",
+    "project": [
+      "dnf-gm"
+    ],
+    "title": "缺可选邮件表时连接自检明确点名并恢复表",
+    "profiles": [
+      "windows"
+    ],
+    "mode": "automated",
+    "parent_cases": [
+      "GM-CONNECT-001"
+    ],
+    "expected": "驱动Windows、服务端Linux。临时改名letter表，真实连接状态栏及日志点名缺表，finally还原表；完整表结构、角色库存和邮件账目结束一致。独立核对全部角色/库存/槽位、两种billing、四张邮件物品表及计数器/结构/触发器恢复；其他连接入口、在线效果及Windows服务端另验。",
+    "checks": [
+      {
+        "tool": "linux-gm-connection-regress",
+        "kind": "json_equals",
+        "pointer": "/cases/db.selfcheck_missing/status",
+        "expected": "pass"
+      },
+      {
+        "tool": "linux-gm-connection-regress",
+        "kind": "json_equals",
+        "pointer": "/collection_complete",
+        "expected": true
+      },
+      {
+        "tool": "linux-gm-connection-regress",
+        "kind": "json_equals",
+        "pointer": "/fixture_restored",
+        "expected": true
+      },
+      {
+        "tool": "linux-gm-connection-regress",
+        "kind": "json_equals",
+        "pointer": "/runtime/platform",
+        "expected": "linux"
+      }
+    ]
+  },
+  {
+    "id": "GM-LINUX-CONNECTION-DISCONNECT-REG-001",
+    "project": [
+      "dnf-gm"
+    ],
+    "title": "扫描阻塞时断开丢弃排队动作且重连不补写",
+    "profiles": [
+      "windows"
+    ],
+    "mode": "automated",
+    "parent_cases": [
+      "GM-CONNECT-001",
+      "GM-UI-001"
+    ],
+    "expected": "驱动Windows、服务端Linux。真实库存锁阻塞扫描，排队疲劳/负重动作后断开，按钮及两段状态栏正确、无未连接失败刷屏；重连不补执行疲劳，进程保持响应，数据恢复。独立核对全部角色/库存/槽位、两种billing、四张邮件物品表及计数器/结构/触发器恢复；其他连接入口、在线效果及Windows服务端另验。",
+    "checks": [
+      {
+        "tool": "linux-gm-connection-regress",
+        "kind": "json_equals",
+        "pointer": "/cases/db.disc_queue/status",
+        "expected": "pass"
+      },
+      {
+        "tool": "linux-gm-connection-regress",
+        "kind": "json_equals",
+        "pointer": "/collection_complete",
+        "expected": true
+      },
+      {
+        "tool": "linux-gm-connection-regress",
+        "kind": "json_equals",
+        "pointer": "/fixture_restored",
+        "expected": true
+      },
+      {
+        "tool": "linux-gm-connection-regress",
+        "kind": "json_equals",
+        "pointer": "/runtime/platform",
+        "expected": "linux"
+      }
+    ]
+  },
+  {
+    "id": "GM-LINUX-CONNECTION-JOBSTOP-REG-001",
+    "project": [
+      "dnf-gm"
+    ],
+    "title": "后台作业30秒未结束时拒绝断开并可重试",
+    "profiles": [
+      "windows"
+    ],
+    "mode": "automated",
+    "parent_cases": [
+      "GM-CONNECT-001",
+      "GM-UI-001"
+    ],
+    "expected": "驱动Windows、服务端Linux。以数据库实际metadata lock阻塞扫描，等待一次30秒取消断开；窗口响应、连接保留；放锁后作业收尾且再次断开成功。独立核对全部角色/库存/槽位、两种billing、四张邮件物品表及计数器/结构/触发器恢复；其他连接入口、在线效果及Windows服务端另验。",
+    "checks": [
+      {
+        "tool": "linux-gm-connection-regress",
+        "kind": "json_equals",
+        "pointer": "/cases/db.jobstop_cancel/status",
+        "expected": "pass"
+      },
+      {
+        "tool": "linux-gm-connection-regress",
+        "kind": "json_equals",
+        "pointer": "/collection_complete",
+        "expected": true
+      },
+      {
+        "tool": "linux-gm-connection-regress",
+        "kind": "json_equals",
+        "pointer": "/fixture_restored",
+        "expected": true
+      },
+      {
+        "tool": "linux-gm-connection-regress",
+        "kind": "json_equals",
+        "pointer": "/runtime/platform",
+        "expected": "linux"
+      }
+    ]
+  },
+  {
+    "id": "GM-LINUX-CONNECTION-CONNSTOP-REG-001",
+    "project": [
+      "dnf-gm"
+    ],
+    "title": "连接查询阻塞时断开等待并保留可重试状态",
+    "profiles": [
+      "windows"
+    ],
+    "mode": "automated",
+    "parent_cases": [
+      "GM-CONNECT-001",
+      "GM-UI-001"
+    ],
+    "expected": "驱动Windows、服务端Linux。真实角色表metadata lock阻塞连接查询，断开等待30秒后状态栏和日志明确拒绝且进程存活；放锁后再次断开成功。独立核对全部角色/库存/槽位、两种billing、四张邮件物品表及计数器/结构/触发器恢复；其他连接入口、在线效果及Windows服务端另验。",
+    "checks": [
+      {
+        "tool": "linux-gm-connection-regress",
+        "kind": "json_equals",
+        "pointer": "/cases/db.connstop_wait/status",
+        "expected": "pass"
+      },
+      {
+        "tool": "linux-gm-connection-regress",
+        "kind": "json_equals",
+        "pointer": "/collection_complete",
+        "expected": true
+      },
+      {
+        "tool": "linux-gm-connection-regress",
+        "kind": "json_equals",
+        "pointer": "/fixture_restored",
+        "expected": true
+      },
+      {
+        "tool": "linux-gm-connection-regress",
+        "kind": "json_equals",
+        "pointer": "/runtime/platform",
+        "expected": "linux"
+      }
+    ]
+  },
+  {
+    "id": "GM-LINUX-CONNECTION-SHUTDOWN-REG-001",
+    "project": [
+      "dnf-gm"
+    ],
+    "title": "退出遇未完成作业只等待一次且正常保存配置",
+    "profiles": [
+      "windows"
+    ],
+    "mode": "automated",
+    "parent_cases": [
+      "GM-CONNECT-001",
+      "GM-UI-001"
+    ],
+    "expected": "驱动Windows、服务端Linux。真实扫描锁等待中关闭GM，在45秒内以0正常退出，日志明确跳过释放并完成退出；外部改脏poll_sec被内存配置覆盖，原配置finally恢复。独立核对全部角色/库存/槽位、两种billing、四张邮件物品表及计数器/结构/触发器恢复；其他连接入口、在线效果及Windows服务端另验。",
+    "checks": [
+      {
+        "tool": "linux-gm-connection-regress",
+        "kind": "json_equals",
+        "pointer": "/cases/db.shutdown_skip/status",
+        "expected": "pass"
+      },
+      {
+        "tool": "linux-gm-connection-regress",
+        "kind": "json_equals",
+        "pointer": "/collection_complete",
+        "expected": true
+      },
+      {
+        "tool": "linux-gm-connection-regress",
+        "kind": "json_equals",
+        "pointer": "/fixture_restored",
+        "expected": true
+      },
+      {
+        "tool": "linux-gm-connection-regress",
+        "kind": "json_equals",
+        "pointer": "/runtime/platform",
+        "expected": "linux"
+      }
+    ]
+  },
+  {
+    "id": "GM-LINUX-CONNECTION-SERIAL-REG-001",
+    "project": [
+      "dnf-gm"
+    ],
+    "title": "扫描与排队备份共用连接串行执行",
+    "profiles": [
+      "windows"
+    ],
+    "mode": "automated",
+    "parent_cases": [
+      "GM-CONNECT-001",
+      "GM-UI-001"
+    ],
+    "expected": "驱动Windows、服务端Linux。扫描实际锁等待中排队备份，PROCESSLIST连续4秒观察最多1条目标账号查询；放锁后扫描和备份完成，无作业并发日志；不证明全量备份还原正确。独立核对全部角色/库存/槽位、两种billing、四张邮件物品表及计数器/结构/触发器恢复；其他连接入口、在线效果及Windows服务端另验。",
+    "checks": [
+      {
+        "tool": "linux-gm-query-serial-regress",
+        "kind": "json_equals",
+        "pointer": "/cases/db.single_query_invariant/status",
+        "expected": "pass"
+      },
+      {
+        "tool": "linux-gm-query-serial-regress",
+        "kind": "json_equals",
+        "pointer": "/collection_complete",
+        "expected": true
+      },
+      {
+        "tool": "linux-gm-query-serial-regress",
+        "kind": "json_equals",
+        "pointer": "/fixture_restored",
+        "expected": true
+      },
+      {
+        "tool": "linux-gm-query-serial-regress",
+        "kind": "json_equals",
+        "pointer": "/runtime/platform",
+        "expected": "linux"
+      }
+    ]
+  },
+  {
     "id":"GM-LINUX-BUBBLE-REWARDS-REG-001","project":["dnf-gm"],"title":"真实泡点指定账号两种点券及指定角色复活币/物品邮件",
     "profiles":["windows"],"mode":"automated","parent_cases":["GM-BUBBLE-001","GM-MAIL-001"],
     "expected":"指定离线账号每5秒增加两种点券，14秒内至少两次；指定角色复活币和物品邮件也至少两轮。结束所有billing行、两角色源数据、四表/计数器和触发器独立一致；不代表所有目标范围、在线刷新或实际客户端领取",

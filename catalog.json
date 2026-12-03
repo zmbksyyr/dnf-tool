@@ -9,6 +9,76 @@
     }
   },
   "tools": {
+    "linux-gm-encoding-regress": {
+      "description": "真实GM的PVF中文查询/队列与中文改名回填搜索/原ELF字节边界；相关全表与结构独立恢复检查",
+      "argv": [
+        "{python}",
+        "-B",
+        "{tool_root}/tools/gm_guarded_regress.py",
+        "--workspace",
+        "{workspace}",
+        "--server-platform",
+        "linux",
+        "--observation-dir",
+        "{observation_dir}/guarded",
+        "--case-prefix",
+        "encoding.pvf_ui",
+        "--case-prefix",
+        "encoding.name_write",
+        "--case-prefix",
+        "db.charset_char"
+      ],
+      "timeout": 300,
+      "stage": 40,
+      "parallel_safe": false
+    },
+    "linux-gm-query-serial-regress": {
+      "description": "按真实GM进程的数据库TCP连接核对扫描与排队备份串行，独立恢复检查；可单独复验",
+      "argv": [
+        "{python}",
+        "-B",
+        "{tool_root}/tools/gm_guarded_regress.py",
+        "--workspace",
+        "{workspace}",
+        "--server-platform",
+        "linux",
+        "--observation-dir",
+        "{observation_dir}/guarded",
+        "--direct-linux-db",
+        "--case-prefix",
+        "db.single_query_invariant"
+      ],
+      "timeout": 300,
+      "stage": 30,
+      "parallel_safe": false
+    },
+    "linux-gm-connection-regress": {
+      "description": "复用所属Linux环境，5条真实GM连接/排队/锁等待/退出用例；全表和结构独立恢复检查，GUI串行",
+      "argv": [
+        "{python}",
+        "-B",
+        "{tool_root}/tools/gm_guarded_regress.py",
+        "--workspace",
+        "{workspace}",
+        "--server-platform",
+        "linux",
+        "--observation-dir",
+        "{observation_dir}/guarded",
+        "--case-prefix",
+        "db.selfcheck_missing",
+        "--case-prefix",
+        "db.disc_queue",
+        "--case-prefix",
+        "db.jobstop_cancel",
+        "--case-prefix",
+        "db.connstop_wait",
+        "--case-prefix",
+        "db.shutdown_skip"
+      ],
+      "timeout": 900,
+      "stage": 20,
+      "parallel_safe": false
+    },
     "native-client-regress": {
       "description": "真实native客户端资源导入/失败回滚/重开保持和独立GM启动；只读原资源与文件副本，无服务启停",
       "argv": ["{python}", "-B", "{tool_root}/tools/native_probe.py", "client", "--workspace", "{workspace}", "--observation-dir", "{observation_dir}"],
@@ -199,6 +269,29 @@
     }
   },
   "batches": {
+    "linux-gm-connection-encoding-regress": {
+      "description": "共享所属Linux服务/PVF/GM产物，依stage依次验5条生命周期、1条进程归属串行与3条中文用例；各项独立判定及恢复",
+      "cases": ["GM-LINUX-CONNECTION-SELFCHECK-REG-001", "GM-LINUX-CONNECTION-DISCONNECT-REG-001", "GM-LINUX-CONNECTION-JOBSTOP-REG-001", "GM-LINUX-CONNECTION-CONNSTOP-REG-001", "GM-LINUX-CONNECTION-SHUTDOWN-REG-001", "GM-LINUX-CONNECTION-SERIAL-REG-001", "GM-LINUX-ENCODING-PVF-REG-001", "GM-LINUX-ENCODING-NAME-REG-001", "GM-LINUX-ENCODING-STORAGE-REG-001"]
+    },
+    "linux-gm-encoding-regress": {
+      "description": "复用当前Linux环境和独立GM，三个现有GUI/数据库用例，数据结束精确恢复",
+      "cases": [
+        "GM-LINUX-ENCODING-PVF-REG-001",
+        "GM-LINUX-ENCODING-NAME-REG-001",
+        "GM-LINUX-ENCODING-STORAGE-REG-001"
+      ]
+    },
+    "linux-gm-connection-regress": {
+      "description": "全部测试账号离线；共用数据库/PVF/GM产物，既有驱动每条单独启动窗口，逐项判断并核对全库相关状态恢复",
+      "cases": [
+        "GM-LINUX-CONNECTION-SELFCHECK-REG-001",
+        "GM-LINUX-CONNECTION-DISCONNECT-REG-001",
+        "GM-LINUX-CONNECTION-JOBSTOP-REG-001",
+        "GM-LINUX-CONNECTION-CONNSTOP-REG-001",
+        "GM-LINUX-CONNECTION-SHUTDOWN-REG-001",
+        "GM-LINUX-CONNECTION-SERIAL-REG-001"
+      ]
+    },
     "native-client-regress": {"cases":["NATIVE-CLIENT-IMPORT-REG-001"]},
     "linux-gm-bubble-regress": {"cases":["GM-LINUX-BUBBLE-REWARDS-REG-001","GM-LINUX-BUBBLE-STOP-REG-001","GM-LINUX-BUBBLE-FROZEN-REG-001"]},
     "native-client-linux-bubble-regress": {"cases":["NATIVE-CLIENT-IMPORT-REG-001","GM-LINUX-BUBBLE-REWARDS-REG-001","GM-LINUX-BUBBLE-STOP-REG-001","GM-LINUX-BUBBLE-FROZEN-REG-001"]},

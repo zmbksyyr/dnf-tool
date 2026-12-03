@@ -32,6 +32,10 @@ python -B run.py run --batch native-independent-regress --profile windows
 python -B run.py run --batch native-client-regress --profile windows
 python -B run.py run --batch linux-gm-bubble-regress --profile windows
 python -B run.py run --batch native-client-linux-bubble-regress --profile windows
+python -B run.py run --batch linux-gm-connection-encoding-regress --profile windows
+python -B run.py run --batch linux-gm-connection-regress --profile windows
+python -B run.py run --case GM-LINUX-CONNECTION-SERIAL-REG-001 --profile windows
+python -B run.py run --batch linux-gm-encoding-regress --profile windows
 python -B run.py run --batch linux-party-debug-cycle --profile windows
 python -B run.py run --batch linux-web-smoke --profile windows
 python -B run.py run --batch linux-web-feedback --profile windows
@@ -57,9 +61,13 @@ python -B run.py run --case ENV-NATIVE-001
 
 `native-independent-regress` 共用已停止的 Windows 专属实例，依次运行真实元数据 GUI 交互和独立数据副本的离线备份/还原/失败保全/恢复检查；不启动游戏服务，不占用 Linux 固定端口。两个子批次为 `native-gui-regress`、`native-database-regress`。外部 `environment.json` 的 `native_probe_package` 选择已构建整包；适配器核对当前干净 native 源码、构建收据、实际二进制及源数据库未被运行实例占用。父项其他 GUI、服务互斥和协调维护仍需另验。
 
-`native-client-regress` 共用同一停止的实例，只在新文件副本中去除旧客户端关联，真实验 10 类同步/密钥/回滚/重开和主按钮启动独立 GM；原客户端逐文件保持。使用旧回归需要的两份不同 PVF 只读来源，不启动游戏/数据库，不代表同步后资源的业务兼容性。`linux-gm-bubble-regress` 共用一次真实 GM 运行三条泡点用例，逐项验证定时奖励、停止及在飞结算配置冻结；所有账目行、两个离线角色、四表/计数器和触发器前后独立核对。它不覆盖全部目标范围、在线刷新或客户端领取。
+`native-client-regress` 共用同一停止的实例，只在新文件副本中去除旧客户端关联，真实验 10 类同步/密钥/回滚/重开和主按钮启动独立 GM；原客户端逐文件保持。使用旧回归需要的两份不同 PVF 只读来源，不启动游戏/数据库，不代表同步后资源的业务兼容性。`linux-gm-bubble-regress` 共用当前 GM 产物和测试环境，依次运行三条泡点用例，逐项验证定时奖励、停止及在飞结算配置冻结；所有账目行、两个离线角色、四表/计数器和触发器前后独立核对。既有驱动每条用例各启动一个窗口。它不覆盖全部目标范围、在线刷新或客户端领取。
 
 可用 `native-client-linux-bubble-regress` 按阶段依次运行二者，共用桌面及既有 Windows 文件副本/Linux 服务，无需构造业务联动；GUI 不并行争抢焦点。三个泡点子项各自判定，缺结果或恢复不一致均不能通过。
+
+`linux-gm-connection-encoding-regress` 复用当前 Linux 服务、PVF 和独立 GM，按阶段顺序验九条具体用例：五条连接/排队/锁等待/退出、一条查询串行、三条中文显示与改名存储。可用连接子批次、编码子批次或串行单项分别复验。共用 `gm_guarded_regress.py` 独立比较全部角色/库存/选角槽位、两种账目、四张邮件物品表/计数器/结构/触发器；全部测试账号须离线，既有驱动每条用例启动窗口。驱动最后清理遗留进程，因此正常退出只由显式退出用例证明。
+
+查询串行按被测 GM 进程的实际数据库 TCP 连接归属统计，必须观测到目标查询，不能把同数据库用户的游戏桥接算作 GM，也不能把零采样算通过。WSL localhost 转发会改变源端口，该单项显式使用临时直连；先备份原配置，结束核对所有配置值并恢复原字节，拒绝覆盖其他修改。配置、数据库恢复缺失均不能通过。中文用例同时保存/还原角色主表与选角槽位的原始字节；只检查主表不足以证明恢复。九条用例的分批实测不代表新增合并批次已经整批复跑，也不代表在线客户端或 Windows 服务端全部通过。
 
 也可直接调用 `python -B tools/native_probe.py gui|database --workspace <工作区> --observation-dir <新的x/dnf-tool目录> --package <整包>`。证据保留既有 native 探针原始收据与真实截图；所有必要检查、实际产物、正常收尾及原数据未变必须一致，部分收据不能通过。数据库恢复窗口使用明确构造的真实磁盘状态，不宣称断电或跨实例恢复已通过。
 

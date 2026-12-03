@@ -2,7 +2,16 @@
 
 目标依据：桌面《DNF三项目验收与优化推进计划-审阅稿.md》，用户已授权按计划执行。
 
-- 当前阶段：最近实际完成GM搜索一次性设值、robot真实创建/初始化/上下线、单UID Purge共3项，最终合并批次PASS3；三项目全功能、Windows服务端对照、最终维护及整套复跑仍未完成，79个父项不提升。本次仅校准桌面v19审阅稿与既有记录，没有新增产品实测或启停服务。接下来优先robot未覆盖的城镇/社交/摊位/邮件及对应Web操作，穿插独立GM/native缺口，再补战斗跑动和必要live资源状态、非空Party诊断。
+- 当前阶段（桌面v20执行）：已完成代表手动城镇移动/喊话及本批恢复3个具体Linux项，修复真实站姿滑动和长间隔位置跃变；3项索引`sessions/linux/town-social-v20/acceptance.json`。三项目全功能、Windows服务端对照、最终维护及整套复跑仍未完成，79父项不提升。接下来补战斗跑动/接敌衔接与简单HP/MP必要live状态，同时按共享条件穿插独立GM/native及社交/跟随/摊位/邮件缺口。
+- 本批先对照真人和原Linux ELF：左右上下分别4/6/8/2、左上7/右下3、停步5；旧默认5导致站姿滑动。robot`3053e59`改方向/最终停步后，真实帧仍有明显位置跃变，未判通过；原ELF SetPos `081c97a6`/`GameWorld::move_position 086c5706`证明当前位置和持续方向直接转发。最终`168b39d`按不超过12像素定时推进，每段到位停步再等待。双端全源码回归及构建通过，两个既有集成测试仍skip，不能当运行验收通过。
+- Linux新版`current-position-cycle/`实际完成：UID17000000从(725,325)到(855,318)，UID17000001从(845,325)到(484,281)，原ELF方向9/7和停步5、Web坐标一致，真人(785,315)不动；32帧完整拼图和原03/18帧已实际查看，两个目标走动腿姿/左右朝向及到位停步支持本代表场景。聊天原图已实际查看，本地和世界各收到两目标唯一`DNFTOOL1203050230`标记，发送完整计数一致。仅手动城镇，不代替自动/跨区跟随、战斗跑动、所有地图方向和Windows目标。
+- 正式可复跑`linux-robot-town-controls`主执行器运行`runs/20261203T050701-db73614e/`：PASS1/FAIL0/PENDING0，72.171秒，独立实际完成上线/移动/喊话/下线和恢复。两个视觉/接收具体项仍为planned，完整`linux-robot-town-cycle`会保留PENDING，需要显式实际审阅；本次审阅结论和逐帧哈希在上述acceptance索引，不伪称执行器自动判断自然度。`machine_checks_passed`与整体`passed=false/visual_review_required=true`分开。
+- 恢复补缺：从v19最早baseline精确恢复CID1/2的charac_stat.village/village_prev原2/2，保留其他字段；独立收据`operations/restore-old-locations/`。正式工具每轮恢复候选四位置字段、角色两地点字段、喊话模板原字节及INI，等频道人数/职业统计回到原状态，再保护全部655表业务和非目标。正常登录时间、已有安全日志计数/周期统计保留；没有覆盖库存金币技能。旧GM桥接、Linux路由、CID21坏库存、ItemInfo原文件及旧部署/配置仍属全局维护待办。
+- 首次工具失败记ENV-017：JS引号错误、Windows长参数模板恢复失败、actor online尚不能Move、私人房间不可共见，以及旧地点恢复遗漏均保留原收据；原模板已有真实独立恢复，正式工具已加严。一次人类移动诊断刻意触发真人保护FAIL，未改为通过；原角色CID16断开只记OBS-004，根因未证实。滑动/跃变记ISSUE-011，Linux代表修复已证实，Windows和自动跟随仍待。
+- 工具新增只读原ELF城镇观察器和合并周期、7条误判/布局/身份/恢复保护回归；71项工具自检：Windows70通过1条Linux专属跳过，Linux71全通过，原stdout/stderr/退出码/时间在`sessions/town-v20-tool-checks/{win32,linux}/`。清单155项/32工具/48批次有效；native/GM本批未改。新版独立部署两次均完整备份程序/配置并生成fresh配置，普通trace重启保留配置，原game28115未重启，真人客户端均先正常退出再切产物，诊断trace已随新部署清除。
+- 最新现场读回`sessions/linux/town-social-v20/final-state/web-action-result.json`：原game28115、新robot`168b39d`产物SHA`fd8f0b0b40085398a10407c3301ea76b4d965f8dc19a9dda647fa27701b51bd0`，running0、无目标actor，真人客户端仍在城镇供下一批接续。PID仅为该时刻证据，下次先核实当前状态。四仓库只做本地提交，无推送。
+
+- 上一阶段（以下保留历史）：GM搜索一次性设值、robot创建/初始化/上下线及单UID Purge共3项最终合并PASS3，旧桌面v19为当时快照。
 - 最新证据索引：`sessions/search-create-v18/acceptance.json`；最终真实合并运行`runs/20261203T034152-7de9f0b4/`，PASS3/FAIL0/PENDING0。仅这3个具体Linux项，不代表各父项或Windows服务端通过。GM、robot GUI按阶段串行，复用原Linux服务和数据基线。
 - GM观察OBS-002已实测收口：数值框是一次性设值输入，0表示不改，当前值在侧栏。真实中文搜索43→44、等待可写；八个0及金币空值不排设置作业，全角色金币/复活币保持；44金币1000000→1000017→1000000，输入框回0、侧栏/DB一致、非目标不变，相关全表/结构/计数器恢复。GM仅新增回归，已提交`2115950`；不代替其他字段、加载中竞态或Windows对照。
 - 新增可复用`robot_create_cycle.py`：按现有Web API创建2个新账号/角色，核对基础属性、库存/装备、两套技能及选角槽位，再真实Web选中上线/下线、解锁后逐UID Purge。作业done还须等待Web/DB/actor一致，最终下线在2.225秒收敛；两次Purge各明确删除1账号/1角色/1注册。截图已实际查看，仅证明顶部Online2/Selected2/AutoOff和服务状态，视口不含完整新角色列表；列表归属另有DOM及数据事实。

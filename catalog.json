@@ -9,6 +9,11 @@
     }
   },
   "tools": {
+    "linux-robot-town-cycle": {
+      "description": "共用公共城镇客户端和2个假人，真实Web移动/喊话/上下线，原ELF连续读回、全表保护及精确恢复；动作和聊天需另行实际审阅",
+      "argv": ["{python}", "-B", "{tool_root}/tools/robot_town_cycle.py", "--workspace", "{workspace}", "--observation-dir", "{observation_dir}/cycle", "--uid", "17000000", "--uid", "17000001", "--player-uid", "17000015", "--player-cid", "21"],
+      "timeout": 300, "stage": 60, "parallel_safe": false
+    },
     "linux-robot-create-cycle": {
       "description": "创建2个真实假人，初始化读回与Web选中上线/下线、逐UID解锁Purge；全表核对业务恢复并保留自然统计",
       "argv": ["{python}", "-B", "{tool_root}/tools/robot_create_cycle.py", "--workspace", "{workspace}", "--observation-dir", "{observation_dir}/cycle", "--count", "2"],
@@ -279,6 +284,8 @@
     }
   },
   "batches": {
+    "linux-robot-town-cycle": {"cases": ["ROBOT-LINUX-TOWN-CONTROL-LIVE-001", "ROBOT-LINUX-TOWN-MOTION-LIVE-001", "ROBOT-LINUX-SHOUT-RECEIPT-LIVE-001"]},
+    "linux-robot-town-controls": {"cases": ["ROBOT-LINUX-TOWN-CONTROL-LIVE-001"]},
     "linux-robot-create-cycle": {"cases": ["ROBOT-LINUX-CREATE-CYCLE-LIVE-001", "ROBOT-LINUX-PURGE-UID-LIVE-001"]},
     "linux-search-create-cycle": {"description": "复用Linux服务和账号基线，GM搜索设值后依次完成robot创建/上下线/逐UIDPurge；GUI串行", "cases": ["GM-LINUX-SEARCH-FORM-LIVE-001", "ROBOT-LINUX-CREATE-CYCLE-LIVE-001", "ROBOT-LINUX-PURGE-UID-LIVE-001"]},
     "linux-gm-search-form": {"cases": ["GM-LINUX-SEARCH-FORM-LIVE-001"]},
@@ -555,6 +562,30 @@
     }
   },
   "cases": [
+    {
+      "id": "ROBOT-LINUX-TOWN-CONTROL-LIVE-001", "project": ["dnf-robot"],
+      "title": "公共城镇选中移动喊话、方向停步读回及夹具恢复",
+      "profiles": ["windows"], "mode": "automated", "layers": ["web","kernel","original-elf","database","recovery"],
+      "parent_cases": ["ROBOT-TOWN-001","ROBOT-SHOUT-001","ROBOT-ONLINE-001","ROBOT-WEB-002"],
+      "expected": "Linux原ELF、Windows真实Web/客户端宿主；真人17000015/CID21已进入村1区0，手动模式且无假人。仅选2个既有目标上线，等待actor可执行；实际Move/Shout按钮完整计数与身份成功，每个目标在原ELF有实际方向、位置变化及终态5停步，Web与原ELF坐标一致。真实下线后释放actor，地点2字段/候选4字段/模板原字节恢复，库存技能等业务与非目标保持，仅保留已明确登录时间和原有日志统计的自然变化。自动项不证明动作自然或消息接收，另列人工实际观察项。",
+      "checks": [{"tool":"linux-robot-town-cycle","kind":"json_equals","pointer":"/machine_checks_passed","expected":true}]
+    },
+    {
+      "id": "ROBOT-LINUX-TOWN-MOTION-LIVE-001", "project": ["dnf-robot"],
+      "title": "城镇实际走动朝向、连续位移和到位停步",
+      "profiles": ["windows"], "mode": "planned", "layers": ["client","original-elf"],
+      "parent_cases": ["ROBOT-TOWN-001"],
+      "expected": "与城镇控制项共用本次采集，实际检查完整连续画面：两个目标至少覆盖左右分量、正确朝向与可见走动姿态，位移连续，无明显站姿滑动/远距离跳回；到位后保持停步且原ELF/Web坐标一致。连续样本未覆盖、角色离开视野或机器项失败不算通过。只覆盖选中手动城镇移动；自动跟随、战斗跑动和Windows服务端另验。",
+      "tool": "linux-robot-town-cycle", "steps": ["复用本次cycle的moving-client连续真实帧与continuous_game_motion", "核对两个目标位移、腿姿、朝向和停步，必要时查看原帧", "明确写入实际审阅结论、版本、证据哈希及覆盖限制，不能把采集完成当通过"]
+    },
+    {
+      "id": "ROBOT-LINUX-SHOUT-RECEIPT-LIVE-001", "project": ["dnf-robot"],
+      "title": "手动本地与世界喊话真实接收",
+      "profiles": ["windows"], "mode": "planned", "layers": ["web","kernel","client"],
+      "parent_cases": ["ROBOT-SHOUT-001","ROBOT-WEB-002"],
+      "expected": "与城镇控制项共用本次采集，在实际客户端聊天窗确认每个选中目标的唯一模板标记分别出现在本地与世界频道，名字与目标归属一致，Web反馈和实际发送计数一致。未打开接收窗、标记缺失或旧标记均不能通过。结束模板原字节恢复；自动间隔、其他频道与Windows服务端另验。",
+      "tool": "linux-robot-town-cycle", "steps": ["核对本次facts.marker与两UID对应名字", "实际观察received-chat或客户端接收窗，分别核对本地/世界的四条消息", "结论引用本次机器结果和原图哈希，旧接收图不作新实测"]
+    },
     {
       "id": "ROBOT-LINUX-CREATE-CYCLE-LIVE-001", "project": ["dnf-robot"],
       "title": "两个假人实际创建、初始化及Web选中上线下线",

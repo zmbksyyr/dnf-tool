@@ -162,6 +162,12 @@ Linux robot 通过 WSL 调用 `tools/linux_robot_session.py prepare|start|status
 
 ## 推进原则
 
+`linux-robot-town-controls` 共用公共城镇真人17000015/CID21和两个既有假人，真实Web选中上线、等待actor可执行、Move/Shout、下线，核对Web/原ELF方向坐标停步及数据库。工具`robot_town_cycle.py`也可直接指定`--uid`（1—5个）、`--player-uid`、`--player-cid`，另传workspace和新的observation-dir；当前仅支持已验证共享公共城镇村1区0，拒绝私人房间。原ELF观察器只读指定SHA的/proc内存，最多1000用户节点，检测身份/链表/进程变化，不暂停服务或调用游戏函数。
+
+每轮先保存候选位置、角色village/village_prev和模板原字节；正常结束真实下线、释放actor，精确恢复这些字段并保留自然登录时间。等待原频道人数/职业统计回到开测前状态后，核对全部应用表结构、业务资产和非目标，配置原字节保持。明确的登录元数据和原有安全日志计数可自然前进，不把整库倒回旧时刻。首次工具故障、已完成的旧地点恢复及诊断轮结果分别保留，不能改写为通过。
+
+此自动项只判定机器可核对的控制、状态和恢复，`machine_checks_passed`与`passed`分开：后者保留false，`visual_review_required=true`。完整`linux-robot-town-cycle`另含两个人工实际观察项，当前执行器会保留PENDING；需要真实检查同一轮32帧的姿态/连续位移/朝向/停步和客户端本地/世界四条唯一标记，再在外部acceptance索引记录证据哈希及结论。不能单凭采集完成、作业done或发送成功判定自然度/实际接收。当前Linux代表手动场景已有证据，自动跟随、间隔喊话、战斗跑动及Windows服务端仍另验。
+
 `linux_robot_session.py deploy --workspace /mnt/d/cache/dnf --build-dir <本轮Linux构建目录>` 仅更新已正常停止的独立副本。收据须对应当前干净Robot提交；完整备份旧程序、配置和会话身份（保留最近三份），创建全新分类配置，不自动迁移旧配置。`start`/`stop` 普通重启继续保留当前配置。运行中部署拒绝及真实停止、部署、启动已有实测；备份恢复仍需单独验收。
 
 `robot_web_session.py feedback`（同样传workspace、observation-dir及server-platform）要求手动模式且无在线假人，通过真实按钮完成上线1个成功、离线假人退会失败、同次下线1成功1失败，核对提交提示、页面释放、本轮完整任务计数、最终反馈及实际状态。混合场景临时将独立离线测试账号的login_status设为1，真实下线确认因此失败；这明确是可恢复的残留标记夹具，不是真实在线会话。`robot_login_fixture.py`核实所属数据库、排除真人、先写收据，只修改此字段，结束自动还原且拒绝覆盖其他字段的变化。正常结束无在线假人。中断留下的prepared/applied收据可用`python -B tools/robot_login_fixture.py --workspace <工作区> --record <原login-status-fixture.json> --server-platform linux`显式还原。该场景需要既有Python依赖中的pymysql及GM连接配置，不输出口令。

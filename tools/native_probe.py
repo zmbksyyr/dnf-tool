@@ -60,15 +60,29 @@ METRICS_CHECKS = (
 )
 METRICS_PHASES = ("gui_only", "database_only", "two_architectures", "unrelated_running",
                   "one_service", "restarted", "all_stopped")
+LOG_VIEWER_CHECKS = (
+    "automatic_utf8_unprefixed_text", "explicit_utf8_gbk_big5_korean", "source_switch_matches_selected_file",
+    "automatic_append", "shorter_file_replaces_old_content", "same_path_rotation_reopened", "bounded_256k_tail",
+    "follow_scrolls_to_latest", "paused_view_has_scroll_position", "paused_follow_preserves_scroll_and_selection",
+    "follow_resumes", "normal_exit", "source_database_and_manifest_unchanged",
+)
 
 
 def probe_passed(operation, receipt, returncode, executable_hash):
     required = {"gui": GUI_CHECKS, "layout": LAYOUT_CHECKS, "database": DATABASE_CHECKS, "client": CLIENT_CHECKS,
-                "metrics": METRICS_CHECKS}[operation]
+                "metrics": METRICS_CHECKS, "logs": LOG_VIEWER_CHECKS}[operation]
     checks = receipt.get("checks", {})
     if (returncode != 0 or receipt.get("error") or
             not all(checks.get(name) is True for name in required)):
         return False
+    if operation == "logs":
+        return (receipt.get("passed") is True and receipt.get("gui_sha256") == executable_hash
+                and receipt.get("exit_code") == 0 and receipt.get("forced_cleanup") is False
+                and not receipt.get("normal_stop_pending")
+                and [row.get("codepage") for row in receipt.get("encoding_samples", [])] ==
+                    ["utf-8", "gbk", "big5", "cp949"]
+                and all(row.get("actual") == row.get("expected", "") + "\r\n"
+                        for row in receipt.get("encoding_samples", [])))
     if operation == "metrics":
         runtime = receipt.get("runtime", {})
         phases = receipt.get("measurements", {})
@@ -95,7 +109,7 @@ def probe_passed(operation, receipt, returncode, executable_hash):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("gui", "layout", "database", "client", "metrics"))
+    parser.add_argument("operation", choices=("gui", "layout", "database", "client", "metrics", "logs"))
     parser.add_argument("--workspace", required=True, type=Path)
     parser.add_argument("--observation-dir", required=True, type=Path)
     parser.add_argument("--package", type=Path, help="Current verified native package")
@@ -127,7 +141,7 @@ def main():
         raise ValueError("Build and verify clean native sources before acceptance")
     output = workspace / "x/dnf-tool/products/windows"
     build = output / "dnf-native-output"
-    is_gui = args.operation in ("gui", "layout", "client", "metrics")
+    is_gui = args.operation in ("gui", "layout", "client", "metrics", "logs")
     executable = package / ("DNF-Native.exe" if is_gui else "resources/mysql-control.exe")
     build_receipt = json.loads((build / ("gui" if is_gui else "mysql-tools") /
                                 "build-receipt.json").read_text(encoding="utf-8"))
@@ -136,10 +150,15 @@ def main():
     if actual_hash != build_receipt["output_sha256"] or any(sha256(source / name) != value for name, value in sources.items()):
         raise ValueError("Native package/build receipts do not match current source and executable")
     name = {"gui": "gui-interactions", "layout": "gui-layout", "database": "mysql-maintenance", "client": "gui-client",
-            "metrics": "gui-metrics"}[args.operation]
+            "metrics": "gui-metrics", "logs": "gui-log-viewer"}[args.operation]
     before = set((build / "probes").glob("*/" + name + "/receipt.json"))
-    script = source / "tests" / ("test_" + name.replace("-", "_") + ".py")
-    if args.operation == "client":
+    script = (Path(__file__).with_name("native_log_viewer.py") if args.operation == "logs" else
+              source / "tests" / ("test_" + name.replace("-", "_") + ".py"))
+    if args.operation == "logs":
+        argv = [sys.executable, "-B", str(script), "--workspace", str(workspace),
+                "--gui", str(executable), "--instance", str(instance),
+                "--observation-dir", str(directory / "viewer")]
+    elif args.operation == "client":
         client_state = json.loads((workspace / "x/dnf-tool/sessions/client/state.json").read_text(encoding="utf-8"))
         client = Path(client_state["source"]).resolve(strict=True)
         if sha256(client / "Script.pvf") == sha256(instance / "home/neople/game/Script.pvf"):
@@ -167,7 +186,8 @@ def main():
         env["DNF_NATIVE_LOCAL"] = settings["native_local"]
     env["PYTHONPATH"] = os.pathsep.join(settings.get("python_dependency_paths", []))
     result = run(argv, source, directory, env)
-    created = set((build / "probes").glob("*/" + name + "/receipt.json")) - before
+    created = ({directory / "viewer/receipt.json"} if args.operation == "logs" else
+               set((build / "probes").glob("*/" + name + "/receipt.json")) - before)
     if len(created) != 1:
         raise RuntimeError("Expected exactly one new native probe receipt; see raw child output")
     receipt_path = created.pop()

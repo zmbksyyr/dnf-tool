@@ -1,5 +1,9 @@
 # dnf-tool
 
+`python -B run.py run --batch native-log-viewer-regress --profile windows` 在真实native查看器验证自动UTF8和显式UTF8/GBK/Big5/韩文、切源、追加/截短/替换、256KiB有界末尾及暂停/恢复跟随。只复制清单和小日志文件，不复制数据库或启动服务；核对实际构建身份、原数据及清单保持、正常退出。受控文件测试不能代替原ELF/stdout/stderr/MySQL实际日志来源或整个日志父项。
+
+`tools/inventory_attachment.py --workspace <工作区> --before <原库存.bin> --received <保存后库存.bin> --restored <恢复后独立读回.bin> --item-id <普通物品> --quantity <数量> --output <新JSON>` 分析本轮原始库存，数量按61字节槽的offset7读取，拒绝原本已有、原槽非空、错误类型、缺少/多份及意外数量，核对恢复仅清除本批新增槽并保留其他当前字节。只做离线证据分析，不写数据库，不证明GM发送、客户端领取或新一轮live验收。Linux普通附件v30已实际领取/重入/重复拒绝并独立恢复；`linux-gm-mail-attachment-claim-live`完整编排仍planned，特殊附件和Windows服务端另验。客户端辅助新增`hover`动作，只移动鼠标，沿用所属窗口、坐标和焦点/遮挡检查。
+
 `tools/party_resource_observe.py --workspace <工作区> --pcap <本轮抓包> --debug-status <本轮Party停止收据> --uid <UID> --max-hp <上限> --max-mp <上限> --output <新JSON>` 关联真实type29/type30原包与CRC校验后的可靠HP/MP对，核对同actor在换房前与开始后首对非满值保持。拒绝满值、缺通知/资源对、旧时段、错误actor和冲突重传。仅分析指定证据，不执行新的live验收，也不证明加载暂停、重入或客户端完整接收。具体项`ROBOT-LINUX-RESOURCE-ROOM-RETAIN-LIVE-001`及`linux-robot-resource-room-retention-live`编排仍planned；v29实测索引`sessions/client-startup-v29/acceptance.json`，以后新一轮仍需实际场景与恢复。
 
 客户端黑色启动画面可在核实同一所属进程/当前画面后，使用现有`client_session.py key --key 0x1b`正常按一次Esc，随后重新观察。v29同一进程由此出现服务器页并实际进城/副本；不推断视频或驱动根因，不自动循环按键，不依据观察超时重复启动。进入副本应按当前界面操作：v29洛兰点击即开始入场，回访已清房间的type29→30仅282ms，日志落盘后再暂停客户端已太迟，不能据此声称真实加载暂停回复通过。

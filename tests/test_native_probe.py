@@ -12,6 +12,27 @@ spec.loader.exec_module(probe)
 
 
 class NativeProbeTests(unittest.TestCase):
+    def test_log_viewer_requires_all_encodings_checks_and_normal_restoration(self):
+        receipt = {"checks":dict.fromkeys(probe.LOG_VIEWER_CHECKS, True), "passed":True,
+                   "gui_sha256":"actual", "exit_code":0, "forced_cleanup":False,
+                   "encoding_samples":[{"codepage":name,"expected":"original","actual":"original\r\n"}
+                                       for name in ("utf-8","gbk","big5","cp949")]}
+        self.assertTrue(probe.probe_passed("logs", receipt, 0, "actual"))
+        for name in probe.LOG_VIEWER_CHECKS:
+            partial = copy.deepcopy(receipt)
+            del partial["checks"][name]
+            self.assertFalse(probe.probe_passed("logs", partial, 0, "actual"))
+        partial = copy.deepcopy(receipt)
+        partial["encoding_samples"][2]["actual"] = "garbled"
+        self.assertFalse(probe.probe_passed("logs", partial, 0, "actual"))
+        for field,value in (("exit_code",None),("normal_stop_pending",True),("forced_cleanup",True),
+                            ("encoding_samples",[]),("error","failed after collection")):
+            partial = copy.deepcopy(receipt)
+            partial[field] = value
+            self.assertFalse(probe.probe_passed("logs", partial, 0, "actual"))
+        self.assertFalse(probe.probe_passed("logs", receipt, 1, "actual"))
+        self.assertFalse(probe.probe_passed("logs", receipt, 0, "other"))
+
     def test_layout_missing_checks_wrong_binary_or_abnormal_exit_cannot_pass(self):
         receipt = {"checks": dict.fromkeys(probe.LAYOUT_CHECKS, True), "passed": True,
                    "gui_sha256": "actual", "exit_code": 0}

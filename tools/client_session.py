@@ -69,7 +69,7 @@ def processes():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("prepare", "align", "start", "status", "key", "type", "click", "stop"))
+    parser.add_argument("action", choices=("prepare", "align", "start", "status", "key", "type", "click", "hover", "stop"))
     parser.add_argument("--workspace", required=True, type=Path)
     parser.add_argument("--source", type=Path)
     parser.add_argument("--account", default="test")
@@ -230,7 +230,7 @@ def main():
             if gui.user.GetForegroundWindow() != window:
                 gui.user.SetForegroundWindow(window)
             time.sleep(0.15)
-            if args.action in ("key", "type", "click"):
+            if args.action in ("key", "type", "click", "hover"):
                 gui.user.GetForegroundWindow.restype = wintypes.HWND
                 if gui.user.GetForegroundWindow() != window:
                     raise RuntimeError("Owned client did not receive input focus")
@@ -242,9 +242,9 @@ def main():
                     time.sleep(args.hold)
                 finally:
                     keyboard(gui, args.key, True)
-            elif args.action == "click":
+            elif args.action in ("click", "hover"):
                 if args.x is None or args.y is None or not 0 <= args.x < rect.right-rect.left or not 0 <= args.y < rect.bottom-rect.top:
-                    parser.error("click requires coordinates inside the owned client window")
+                    parser.error("click/hover requires coordinates inside the owned client window")
                 gui.user.SetCursorPos(rect.left + args.x, rect.top + args.y)
                 # Let the game's frame-driven cursor consume the move before
                 # pressing. Sending both immediately can target its old point.
@@ -256,12 +256,13 @@ def main():
                 hit = gui.user.WindowFromPoint(wintypes.POINT(rect.left + args.x, rect.top + args.y))
                 if gui.user.GetForegroundWindow() != window or gui.user.GetAncestor(hit, 2) != window:
                     raise RuntimeError("Owned client mouse target is covered or lost focus")
-                down, up = (8, 16) if args.button == "right" else (2, 4)
-                gui.user.mouse_event(down, 0, 0, 0, 0)
-                try:
-                    time.sleep(0.06)
-                finally:
-                    gui.user.mouse_event(up, 0, 0, 0, 0)
+                if args.action == "click":
+                    down, up = (8, 16) if args.button == "right" else (2, 4)
+                    gui.user.mouse_event(down, 0, 0, 0, 0)
+                    try:
+                        time.sleep(0.06)
+                    finally:
+                        gui.user.mouse_event(up, 0, 0, 0, 0)
             elif args.action == "type":
                 if not args.text or not args.text.isascii() or not args.text.isalnum():
                     parser.error("type accepts ASCII letters and digits only")
@@ -280,7 +281,7 @@ def main():
                 for character in args.text:
                     gui.user.PostMessageW(window, 0x102, ord(character), 0)
                     time.sleep(0.06)
-            if args.action in ("key", "type", "click"):
+            if args.action in ("key", "type", "click", "hover"):
                 with (root / "input-history.jsonl").open("a", encoding="utf-8") as stream:
                     record = {"at": state["checked_at"], "action": args.action, "hwnd": window, "window": args.window,
                               "key": args.key, "hold": args.hold, "text": args.text, "x": args.x, "y": args.y,

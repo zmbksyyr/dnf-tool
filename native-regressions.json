@@ -1,5 +1,11 @@
 [
   {
+    "id":"NATIVE-GUI-LOG-VIEWER-REG-001","project":["dnf-native"],"title":"真实日志查看器编码、切源、文件更新及暂停恢复跟随",
+    "profiles":["windows"],"mode":"automated","parent_cases":["NATIVE-LOGS-001","NATIVE-GUI-001"],
+    "expected":"核实实际GUI与当前源码构建身份，独立清单和小文件实例验证自动UTF8及显式UTF8/GBK/Big5/韩文原文，切源与文件一致，自动追加、截短及同路径文件替换正确，256KiB末尾有界，暂停跟随后非底部视口与选区保持、恢复后滚至末尾；正常退出，原数据库及清单不变。受控文件只证明真实查看器行为，原ELF/stdout/stderr/MySQL实际来源及完整父项另验",
+    "checks":[{"tool":"native-log-viewer-regress","kind":"json_equals","pointer":"/passed","expected":true}]
+  },
+  {
     "id":"NATIVE-GUI-LAYOUT-REG-001","project":["dnf-native"],"title":"native真实三组尺寸/DPI布局、卡片命中及日志过滤",
     "profiles":["windows"],"mode":"automated","parent_cases":["NATIVE-GUI-001","NATIVE-LOGS-001"],
     "expected":"同一停止的独立实例上，默认/最小尺寸和125% DPI消息布局无越界或重叠，全部服务卡片鼠标命中与详情一致，功能窗口控件与两行四列维护入口布局正确；真实控制台日志大小写过滤、无匹配及清空还原正确；原数据库不变且正常退出。复用既有GUI探针，不启动游戏或占用服务端口；DPI消息不等于物理显示器/跨系统测试，日志编码/轮转和维护业务另验",

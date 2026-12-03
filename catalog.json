@@ -284,6 +284,7 @@
     }
   },
   "batches": {
+    "linux-robot-run-approach-live": {"description": "共用两房代表场景，走跑/停步攻击需实际连续观察，采集工具不自动判业务通过", "cases": ["ROBOT-LINUX-RUN-APPROACH-LIVE-001"]},
     "linux-robot-town-cycle": {"cases": ["ROBOT-LINUX-TOWN-CONTROL-LIVE-001", "ROBOT-LINUX-TOWN-MOTION-LIVE-001", "ROBOT-LINUX-SHOUT-RECEIPT-LIVE-001"]},
     "linux-robot-town-controls": {"cases": ["ROBOT-LINUX-TOWN-CONTROL-LIVE-001"]},
     "linux-robot-create-cycle": {"cases": ["ROBOT-LINUX-CREATE-CYCLE-LIVE-001", "ROBOT-LINUX-PURGE-UID-LIVE-001"]},
@@ -562,6 +563,40 @@
     }
   },
   "cases": [
+    {
+      "id": "ROBOT-LINUX-RUN-APPROACH-LIVE-001",
+      "project": [
+        "dnf-robot"
+      ],
+      "title": "副本远处跑动、近处步行及停步攻击衔接",
+      "profiles": [
+        "windows"
+      ],
+      "mode": "planned",
+      "layers": [
+        "web",
+        "kernel",
+        "client",
+        "relay"
+      ],
+      "parent_cases": [
+        "ROBOT-MOVE-001",
+        "ROBOT-COMBAT-001"
+      ],
+      "expected": "真实Linux队伍至少连续完成两个房间：远处接敌有可见跑姿、近处有步行调整、朝向正确、攻击前停步，无站姿滑动或明显跳回；日志与本轮relay校验结果一致。Web定向上下线、Party范围/技能设置、正常回城及临时地点恢复另有读回。仅采集完成、状态14或速度240不能独自算通过。",
+      "preconditions": [
+        "核实当前游戏/robot/客户端所属及真实产物，Party账号范围排除真人；使用已有技能假人，不另建客户端仿真",
+        "先记录原地点及配置，约定两房/180秒代表战斗观察；遇加载异常核实原进程终态后再决定动作"
+      ],
+      "steps": [
+        "先共用真人步行和双击方向跑动采样确认字段；现有实测为121.55/243.10、状态14及结束0，后续复验可复用协议依据",
+        "开始本轮relay采集，核对选图仍有效，再进入副本；连续观察远处跑、近处走和停步攻击，换房后继续观察",
+        "正常回城及真实Web下线，确认actor释放后恢复地点并读回；保留自然战斗所得，不整行覆盖",
+        "用party_relay_observe.py解析本轮pcap，核对同帧起跑/结束状态、方向和攻击前零速度；实际查看连续画面并按编号记录审阅结论与hash"
+      ],
+      "source": "dnf-robot/internal/protocol/dnf/party_dungeon_navigation.go",
+      "next": "Linux代表两房实际审阅见x/dnf-tool/sessions/linux/combat-v21/acceptance.json。完整自动编排、资源必要live状态及Windows目标仍待；planned保留PENDING，旧记录不得冒充新实测。"
+    },
     {
       "id": "ROBOT-LINUX-TOWN-CONTROL-LIVE-001", "project": ["dnf-robot"],
       "title": "公共城镇选中移动喊话、方向停步读回及夹具恢复",

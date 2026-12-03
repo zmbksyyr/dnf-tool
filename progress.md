@@ -2,7 +2,16 @@
 
 目标依据：桌面《DNF三项目验收与优化推进计划-审阅稿.md》，用户已授权按计划执行。
 
-- 当前阶段（桌面v20执行）：已完成代表手动城镇移动/喊话及本批恢复3个具体Linux项，修复真实站姿滑动和长间隔位置跃变；3项索引`sessions/linux/town-social-v20/acceptance.json`。三项目全功能、Windows服务端对照、最终维护及整套复跑仍未完成，79父项不提升。接下来补战斗跑动/接敌衔接与简单HP/MP必要live状态，同时按共享条件穿插独立GM/native及社交/跟随/摊位/邮件缺口。
+
+- 当前阶段（桌面v21执行）：完成Linux代表两房走跑接敌/近处步行/停步攻击，robot本地提交13dfc99；总索引`sessions/linux/combat-v21/acceptance.json`。三项目全功能、资源必要live状态、Windows对照、全局恢复与最终固定版本复跑仍未完成；79父项不提升。
+- 真实协议依据：同一真人UID17000015，步行121.55px/s，双击跑动243.10，command4速度/位置与可靠command5状态14同帧，结束状态0。旧内核只有120步行；新增简单远处240/近处120规则，状态切换可靠有序，受击恢复后重新启动跑姿，失败不提交位置/跑动标记。初次完整回归因旧闭环仅接受一条移动记录失败，补校验真实起跑状态14后双端完整源码回归全通过，两项既有集成skip保留；双端clean构建对应13dfc99，LinuxSHA efd0fb2b1aaa212d8e79c34caaa16c16730f90cdac68ba442445bce617b16a62。
+- Linux新版SkillBot UID17000060/CID41/job8两房真实观察：完整entry32帧、transition16帧拼图和原08/09/10/11均已实际查看，09前倾跑姿，10/11转步行，后续停步攻击并清房。同期relay135条校验记录，4次状态14、5次普攻8及1次技能20均有同可靠帧零速度；真人保持入口，第二房清完正常回城。HP1417多次28/56损耗，按14点恢复封顶；MP1400/1405恢复1406再次实测。不能替代缺MP、零HP、加载/离图暂停及Windows实战。
+- 已正常下线且running0，独立恢复两轮SkillBot Dummylist四地点字段及charac_stat两字段，保留自然战斗所得；收据`location-fixture{,-recheck}.json`均restored。本次部署完整备份程序/配置、fresh配置启动，原game28115未重启；新版robot3814就绪，客户端已重开原账号并正常完成两房。当前保留手动target20、Auto off、Party技能off和安全范围[17000024,17000026)，没有恢复fresh默认包含真人的宽范围；配置不是逐字恢复，原完整备份见deployment/fresh-deploy。本批地点恢复不等于全环境恢复，旧桥接/路由/坏库存/ItemInfo及部署备份仍待全局维护。
+- 工具新增`party_relay_observe.py`：有限PCAP TCP精确重组，校验重传/空洞/CRC及可靠长度前缀，读command4/5；真实基准pcap解析204条，新第二房135条。`client_observe.py --double-tap`限时采真人跑动；四条解析保护回归通过。新增具体RUN-APPROACH项及批次仍planned，需要本轮连续实际审阅，不把旧pcap解析或采样完成算新一轮业务PASS。
+- 工具收口（桌面v22接续）：已完成的工具检查为Windows75条中74通过/1条Linux专属跳过，Linux75条全通过；清单156项/32注册工具/49批次。直接用Python subprocess读取本轮planned批次真实进程退出码为3，PASS0/FAIL0/PENDING1，结果`runs/20261203T061443-44a09811/`；先前外层PowerShell命令报告1并非执行器返回值，README与runner约定一致，无需改产品或执行器。
+- 首次选图在准备采集时已返回城镇，原帧保留；再次进入后成功，根因仍未证实。一次client start漏传账号用了默认值，已正常stop并核实终态后显式17000015重开。三次有界tcpdump均核实原session终态，kernel drop0；最早新版采集只含选图准备，第二房证据来自new-two-room-relay，未冒称前者覆盖成功进图。下一批补简单资源必要live状态，同时穿插独立GM/native缺口；最终Windows及整套复跑仍待。
+
+- 上一阶段（桌面v20执行）：已完成代表手动城镇移动/喊话及本批恢复3个具体Linux项，修复真实站姿滑动和长间隔位置跃变；3项索引`sessions/linux/town-social-v20/acceptance.json`。三项目全功能、Windows服务端对照、最终维护及整套复跑仍未完成，79父项不提升。接下来补战斗跑动/接敌衔接与简单HP/MP必要live状态，同时按共享条件穿插独立GM/native及社交/跟随/摊位/邮件缺口。
 - 本批先对照真人和原Linux ELF：左右上下分别4/6/8/2、左上7/右下3、停步5；旧默认5导致站姿滑动。robot`3053e59`改方向/最终停步后，真实帧仍有明显位置跃变，未判通过；原ELF SetPos `081c97a6`/`GameWorld::move_position 086c5706`证明当前位置和持续方向直接转发。最终`168b39d`按不超过12像素定时推进，每段到位停步再等待。双端全源码回归及构建通过，两个既有集成测试仍skip，不能当运行验收通过。
 - Linux新版`current-position-cycle/`实际完成：UID17000000从(725,325)到(855,318)，UID17000001从(845,325)到(484,281)，原ELF方向9/7和停步5、Web坐标一致，真人(785,315)不动；32帧完整拼图和原03/18帧已实际查看，两个目标走动腿姿/左右朝向及到位停步支持本代表场景。聊天原图已实际查看，本地和世界各收到两目标唯一`DNFTOOL1203050230`标记，发送完整计数一致。仅手动城镇，不代替自动/跨区跟随、战斗跑动、所有地图方向和Windows目标。
 - 正式可复跑`linux-robot-town-controls`主执行器运行`runs/20261203T050701-db73614e/`：PASS1/FAIL0/PENDING0，72.171秒，独立实际完成上线/移动/喊话/下线和恢复。两个视觉/接收具体项仍为planned，完整`linux-robot-town-cycle`会保留PENDING，需要显式实际审阅；本次审阅结论和逐帧哈希在上述acceptance索引，不伪称执行器自动判断自然度。`machine_checks_passed`与整体`passed=false/visual_review_required=true`分开。

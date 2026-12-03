@@ -6,6 +6,12 @@
 
 ## 使用
 
+副本走跑观察可用 `tools/client_observe.py --key 0x27 --double-tap`（同时传 workspace、server-platform、observation-dir 及有限 samples/interval），短按松开再按住方向；仍遵守所属窗口、焦点和五秒输入上限。它只采集真实帧，不自动判动作自然度。
+
+`python -B tools/party_relay_observe.py --workspace <工作区> --pcap <本轮抓包> --output <新JSON路径>` 解析本轮 relay TCP command4/5。支持 classic PCAP 的 Ethernet/Linux cooked IPv4，输入输出都在 `x/dnf-tool`，最多64MiB；可靠帧按长度拆包，TCP空洞、冲突重传、截断及CRC错误均拒绝。结果只证明实际位置/速度/动作字段，需结合本轮连续真实画面和业务效果；处理旧pcap不算新一轮实战。
+
+`linux-robot-run-approach-live` 是具体走跑/停步攻击的观察批次，目前保留 planned/PENDING。Linux代表两房审阅索引为 `sessions/linux/combat-v21/acceptance.json`；缺MP、零HP等资源必要实战及Windows目标另验，不以代表场景替代父项全部通过。
+
 在 `src/dnf-tool` 下执行，Windows 作为双端编排入口，Linux 通过 WSL `dnf-linux` 执行：
 
 ```powershell

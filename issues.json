@@ -1,5 +1,14 @@
 [
   {
+    "id": "ENV-025",
+    "project": ["dnf-tool"],
+    "cases": ["ROBOT-WINDOWS-ASYNC-CONFIRM-LIVE-001", "GM-WINDOWS-ACCOUNT-UNBAN-LOGIN-LIVE-001", "GM-WINDOWS-ACCOUNT-BAN-LOGIN-LIVE-001"],
+    "status": "tool-corrected-saved-data-reviewed-full-live-rerun-pending-handoff",
+    "kind": "account-cycle-driver-and-data-guard",
+    "summary": "v35首次账号周期因外层与Web子工具占用同一固定CDP端口，在上线前失败；改浏览器顺序交接后，真实正向/封停未确认failed/解封恢复周期均完成。原guard把原服务同日目标聚合统计更新误作异常，原周期返回1及facts保持。已修正精确目标统计判据，保护原行身份、资产、非目标和结构/计数器，原632张业务基表快照离线复核通过；账号/封停/地点/配置已独立恢复。Windows/Linux工具127条检查通过（Windows1条Linux专属skip），但guard修正后未完整live重跑，未取得封停原服务明确拒绝原因；用户要求收尾交接，不再开启新批次。",
+    "evidence": "x/dnf-tool/sessions/windows-account-v35/acceptance.json；account-cycle/；account-cycle-sequential-browser/facts.json；restore-result/facts.json及data-guard-reviewed.json（均在后者周期目录）；operations/closeout-checks-windows/；operations/closeout-checks-linux/"
+  },
+  {
     "id": "OBS-008",
     "project": [
       "dnf-tool",

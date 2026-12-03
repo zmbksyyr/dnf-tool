@@ -1,5 +1,7 @@
 # dnf-tool
 
+当前已按用户要求收尾交接；入口为 [HANDOFF.md](HANDOFF.md) 和 `progress.md` 顶部 v35。服务已停止，三个项目全面验收仍未完成；以下批次用法供以后安排继续时复用。
+
 `python -B tools/windows_session.py confirm --workspace <工作区>` 只确认已经存在的同一控制器、初始化原game、已启用robot及协议就绪，不启动或重启进程，供启动观察失败后接续。`start` 为每次真实启动保存日志大小/时间基准；`python -B run.py run --batch native-live-log-sources --profile windows` 复用当前运行，核对真实 init/stdout/stderr/MySQL 来源、GUI路径及原文。旧会话可显式调用 `native_live_logs.py --workspace <工作区> --log-baseline <真实启动前基准JSON> --observation-dir <新目录>`；没有启动前基准时拒绝借旧日志通过。
 
 `python -B tools/windows_town_observe.py --workspace <工作区> --uid <账号UID>` 通过当前原生宿主的只读进程句柄，复用 Linux 原 ELF 的用户映射解析器；核对当前控制器、初始化game、宿主路径、原ELF哈希及进程身份，可加 `--samples 20 --interval .2` 有界采样。只证明实际actor/位置等状态，不代替自然度或客户端观察。v34合并四类日志、GM离线五字段双服务端实际写入恢复及Windows单一假人Web上下线，索引为 `sessions/windows-integration-v34/acceptance.json`。整栈正常退出语义仍有缺口，完整新轮联合编排仍planned。

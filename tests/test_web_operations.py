@@ -7,12 +7,27 @@ import zipfile
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-from robot_web_session import key_archive_matches, market_services_match, operation_outcome, operation_result, operation_success, party_debug_cycle_matches
+from robot_web_session import key_archive_matches, market_services_match, operation_outcome, operation_result, operation_success, party_debug_cycle_matches, unconfirmed_operation
 from gm_data_fixture import fingerprint
 from robot_login_fixture import restore_guard, stale_login
 
 
 class WebOperationTests(unittest.TestCase):
+    def test_unconfirmed_negative_check_rejects_false_done_wrong_counts_and_missing_terminal(self):
+        observed = {'type': 'robotsOnlineAsync', 'state': 'failed', 'finished_at': '2026-12-03T12:00:00Z',
+                    'summary': 'requested=1 accepted=1 confirmed=0 failed=0', 'error': '1/1 robot actions not confirmed'}
+        self.assertTrue(unconfirmed_operation(observed, 1))
+        self.assertFalse(operation_success(observed, 1))
+        for changes in ({'state':'done'}, {'state':'running'}, {'type':'robotsLogoutAsync'},
+                        {'finished_at':''}, {'error':''}, {'error':'unrelated failure'},
+                        {'summary':'requested=1 accepted=0 confirmed=0 failed=1'},
+                        {'summary':'requested=1 accepted=1 confirmed=1 failed=0'},
+                        {'summary':'requested=1 accepted=1 confirmed=0 failed=0 failed=0'}):
+            with self.subTest(changes=changes):
+                self.assertFalse(unconfirmed_operation(dict(observed, **changes), 1))
+        self.assertFalse(unconfirmed_operation(observed, 2))
+        self.assertFalse(unconfirmed_operation(observed, 0))
+
     def test_key_download_wrong_pair_extra_duplicate_or_missing_file_cannot_pass(self):
         expected = {'privatekey.pem': b'private sample', 'publickey.pem': b'public sample'}
 

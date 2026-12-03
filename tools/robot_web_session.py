@@ -73,6 +73,17 @@ def operation_success(operation, requested):
     return operation_outcome(operation, requested)
 
 
+def unconfirmed_operation(operation, requested):
+    """An accepted request with no confirmed login must end as a failed operation."""
+    fields = re.findall(r"\b(requested|accepted|confirmed|failed)=(\d+)\b", operation.get('summary', ''))
+    return (requested > 0 and len(fields) == 4
+            and dict((key, int(value)) for key, value in fields) ==
+            {'requested': requested, 'accepted': requested, 'confirmed': 0, 'failed': 0}
+            and operation.get('type') == 'robotsOnlineAsync' and operation.get('state') == 'failed'
+            and operation.get('error') == f'{requested}/{requested} robot actions not confirmed'
+            and bool(operation.get('finished_at')))
+
+
 def market_services_match(services, observed):
     for name in ("auction", "point"):
         service, actual = services.get(name, {}), observed.get(name, {})
@@ -112,7 +123,7 @@ def open_robot_page(browser, url):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("status", "online", "logout", "manual-config", "feedback", "party-config", "market-status", "party-debug-cycle", "key-download"))
+    parser.add_argument("action", choices=("status", "online", "online-unconfirmed", "logout", "manual-config", "feedback", "party-config", "market-status", "party-debug-cycle", "key-download"))
     parser.add_argument("--workspace", required=True, type=Path)
     parser.add_argument("--observation-dir", required=True, type=Path)
     parser.add_argument("--count", type=int, default=5)
@@ -127,11 +138,13 @@ def main():
     if args.action in ("market-status", "key-download") and args.server_platform != "linux":
         parser.error(args.action + " currently verifies the owned Linux services only")
     if args.uid:
-        if args.action not in ("online", "logout") or args.synchronous or len(set(args.uid)) != len(args.uid) or min(args.uid) <= 0:
+        if args.action not in ("online", "online-unconfirmed", "logout") or args.synchronous or len(set(args.uid)) != len(args.uid) or min(args.uid) <= 0:
             parser.error("uid requires distinct positive existing targets and asynchronous online/logout")
         args.count = len(args.uid)
     profile = json.loads((args.workspace / "src/dnf-tool/acceptance-profile.json").read_text(encoding="utf-8"))
-    if args.action == "online" and not 1 <= args.count <= profile["manual_robot_count"]:
+    if args.action == 'online-unconfirmed' and not args.uid:
+        parser.error('Unconfirmed-login negative acceptance requires explicit existing UIDs')
+    if args.action in ("online", "online-unconfirmed") and not 1 <= args.count <= profile["manual_robot_count"]:
         parser.error("count must stay within the current manual Robot profile")
     if args.action == "manual-config" and (args.target is None or not 1 <= args.target <= profile["scheduler_target_count"]):
         parser.error("manual-config requires a target within the scheduler profile")
@@ -398,11 +411,13 @@ def main():
             facts["checks"]["saved_manual_mode"] = config.get("auto_actions") is False and config.get("auto_target_online_count") == args.target
             facts["checks"]["auto_stopped"] = facts["auto_after"].get("enabled") is False
             facts["after"] = status()
-        elif args.action == "online":
+        elif args.action in ("online", "online-unconfirmed"):
             if facts["before"].get("running") != 0:
                 raise ValueError("Online batch needs zero currently online Robots; do not disturb another batch")
             previous_operations = operations()
             previous_id = max((row["id"] for row in previous_operations), default=0)
+            if args.action == 'online-unconfirmed':
+                browser.evaluate("window.dnfToolToastEvents=[];window.dnfToolToastObserver?.disconnect();window.dnfToolToastObserver=new MutationObserver(()=>{const text=document.getElementById('toast').textContent;if(window.dnfToolToastEvents.at(-1)?.text!==text)window.dnfToolToastEvents.push({text,at_ms:performance.now(),busy})});window.dnfToolToastObserver.observe(document.getElementById('toast'),{childList:true,subtree:true,characterData:true});true")
             if args.uid:
                 known = {row["uid"] for row in facts["before"].get("robots", [])}
                 if not set(args.uid).issubset(known):
@@ -440,6 +455,28 @@ def main():
                 facts["checks"]["confirmed_online_targets"] = {row["uid"] for row in online} == set(args.uid)
             if not args.synchronous:
                 facts["checks"]["operation_confirmed"] = operation_success(operation, args.count)
+            if args.action == 'online-unconfirmed':
+                # The product online request stays failed; only this explicit
+                # negative feedback requirement can pass.
+                facts['product_operation_passed'] = operation_success(operation, args.count)
+                facts['checks'].pop('confirmed_online_count')
+                facts['checks'].pop('confirmed_online_targets', None)
+                facts['checks'].pop('operation_confirmed')
+                facts['operation'] = operation
+                facts['checks']['unconfirmed_operation_failed'] = unconfirmed_operation(operation, args.count)
+                target_rows = [row for row in current.get('robots', []) if row['uid'] in args.uid]
+                facts['checks']['no_confirmed_or_unrelated_online_actor'] = (len(target_rows) == args.count
+                    and current.get('running') == 0 and not any(row.get('online') for row in current.get('robots', [])))
+                expected = browser.evaluate("i18nFormat('result.failed',{action:i18nText('Online'),error:" + json.dumps(operation.get('error', '')) + "})")
+                wait(browser, "document.getElementById('toast').textContent===" + json.dumps(expected), timeout=8)
+                facts['final_feedback'] = browser.evaluate("({text:document.getElementById('toast').textContent,visible:getComputedStyle(document.getElementById('toast')).display!=='none'})")
+                facts['toast_events'] = browser.evaluate('window.dnfToolToastEvents')
+                pending = browser.evaluate("i18nFormat('result.pending',{action:i18nText('Online')})")
+                facts['checks']['pending_then_actual_failed_feedback'] = (bool(facts['toast_events'])
+                    and facts['toast_events'][0]['text'] == pending
+                    and facts['final_feedback'] == {'text': expected, 'visible': True})
+                facts['scope'] = 'Negative acceptance of this actual unconfirmed online request and same-page feedback; the product online operation remains failed; actor release and independent DB/core recovery are separate requirements'
+                browser.evaluate('window.dnfToolToastObserver?.disconnect();true')
         elif args.action == "logout":
             rows = facts["before"].get("robots", [])
             targets = args.uid or [row["uid"] for row in rows if row.get("online")]

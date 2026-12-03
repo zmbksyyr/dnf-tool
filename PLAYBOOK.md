@@ -60,7 +60,7 @@ python -B tools/build_all.py
 
 ### 1.2 实例与基线
 
-- 在 Native 点“+”创建空目录实例，例如 `<WORK>\instances\A`。创建成功后 MySQL 保持停止。核对 `.mysql\instance-setup.txt` 的种子 SHA-256、回导逐字节一致和正常停止记录。用既有实例复测时，先正常停服并保存完整冷副本，再打开副本。 [实例创建源码](../dnf-native/src/controller/instance_setup.h)
+- 在 Native 点“+”创建空目录实例，例如 `<WORK>\instances\A`。创建成功后 MySQL 保持停止。核对实例根目录下 `instance-setup.txt` 的种子 SHA-256、回导逐字节一致和正常停止记录。用既有实例复测时，先正常停服并保存完整冷副本，再打开副本。 [实例创建源码](../dnf-native/src/controller/instance_setup.h)
 - `services.ini`、`resources.ini` 及 `%LOCALAPPDATA%\DNF-Native\instances.ini` 按实际 BOM 读取。改 INI 时保留原编码，先记录原字节。游戏目录为 `<INST>\home\neople\game`。机器人日志、GM 配置与数据库备份按本轮实际路径记录。历史 jbz69 客户端 `Script.pvf` 为 232,274,613 B，本轮以实际 SHA-256 为准。
 - Native 新实例的默认数据库地址为 `127.0.0.1:3306`，预设数据库和游戏账号以登录器及 Native 使用文档为准。`login.private.cnf` 是登录用连接，`client.private.cnf` 是实例专属维护连接。客户端登录器识别 `private_key.pem`，同步也兼容旧名 `privatekey.pem`。game 侧使用 `privatekey.pem` 和 `publickey.pem`。现有实例以自己的配置及配对密钥为准。
 - 在“功能”启用 Robot 后，Native 才把它加入自动启动列表。首次启动通常生成 `<INST>\robot\conf\config.ini` 及宿主 profile，既有配置在普通重启时保留。核对实际 `[robot] config_dir`，其中 `[Robot] DfGameR`、`[Services] Root`、`RunScript`、数据库和端口均须属于本轮实例。Windows 以 Native 宿主 profile 管理服务，Linux 按独立部署配置。 [Robot 启动源码](../dnf-native/src/controller/service_processes.h) · [Windows 接入约定](../dnf-robot/doc/windows.md)
@@ -217,6 +217,7 @@ SELECT uid FROM d_starsky.robot_registry ORDER BY uid;
 - **X-01**。GM 封停专属账号，核对处罚行。让目标结束现有会话后重新登录，保存可判定的拒绝现象、Robot 作业终态和原服务证据。解封后重复同入口成功，并验证 actor、DB 及旧处罚记录恢复。封停的验证点是新的登录。若只有 Web 上线未确认，可记录 Web 负向反馈子场景。
 - **X-02**。绑定同一实例、UID/CID 和采样时间，核对 Robot 在线与位置、原 game actor、DB 登录与保存的位置字段，GM 对照角色等级和资产，Native 对照所属服务、当前端点和就绪。区分运行时位置与已保存位置，离线后再核对持久值。
 - **GM 在线操作**。在本轮实例按桥接说明备份、安装并正常重启，核对频道、近 5 秒心跳和对应版本队列。覆盖 B1 中支持在线的角色功能，观察队列回执、原游戏保存、客户端刷新与重登读回。等级先加载匹配 PVF。缺相应在线能力时验证明确拒绝。回执不确定时查账单、存档及未决队列后再操作。
+- Windows Native 使用本机 MySQL 时，在实例的 `dp2/gm-online.private.json` 中将 `host` 设置为 `127.0.0.1`。LuaSQL 对 `localhost` 会尝试 Unix socket，本轮出现错误 `(97)`。更正后正常重启 game，再采样核对频道心跳更新。
 - **G-L-01 泡点**。从专用账号集合验证仅在线、指定、全服含离线与停止。离线最小轮可用复活币 +3，按本轮有效间隔独立核对。在线使用桥接确认真实当前角色，点券看账单与游戏端刷新，物品选界面允许的范围。停止后等一个完整间隔再查无续发，恢复资产和配置。
 - **G-E-01 活动启停**。选择原 game 已注册编号（当前上限 165）及有效参数，验证启用、按编号启动、停用和清空，保存 `dnf_event_log`、已注册在线频道的确认及实际效果。导出的脚本或字典行只覆盖各自入口。 [桥接部署、心跳和活动范围](../dnf-gm/docs/bridge.md)
 

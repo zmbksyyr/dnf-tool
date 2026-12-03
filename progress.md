@@ -2,7 +2,11 @@
 
 目标依据：桌面《DNF三项目验收与优化推进计划-审阅稿.md》，用户已授权按计划执行。
 
-- 当前阶段：按v13继续完成真实Linux调度循环并沉淀批次，三项目整体交付仍未完成。下一批接续native未覆盖的GUI/协调维护、GM实际生效和robot市场/社交业务，继续补双端对照及最终恢复，不用已通过子项替代79个产品父项收口。
+- 当前阶段：按桌面v15接续，Linux真实GM桥接导出、在线复活币及最终三帧已核对，正在接续市场真实交易前置。三项目整体交付仍未完成；79个产品父项不得由已通过子项替代，Windows对照、完整功能缺口及最终恢复仍须完成。
+- 复活币固定批次`runs/20261203T002602-abc3106c/`终态PASS1/FAIL0/PENDING0：同账号非当前CID16被wrong_active_character拒绝；实际在线CID21原5→7→5，原游戏两次done/saved，GUI反馈与双角色金币/复活币/解压库存一致，无未决v1队列，GM正常退出0。最终原始三帧已通过view_image逐帧看过，清楚显示5、7、5及金币0；`windows/linux-gm-online-coin-cycle/visual-review.json`记录facts与三图SHA及实际观察。只覆盖本次在线复活币与拒绝场景，不提升GM-COIN/GM-BRIDGE父项，不覆盖重登或Windows服务端。
+- 桥接导出固定批次`runs/20261203T001045-c18dfd21/`PASS1，真实GM说明/目录选择/三文件/成功反馈/正常关闭，Lua与当前8cd9337源码完全一致，私有连接仅存外部导出目录。`gm_bridge_fixture.py apply/probe`已在独立Linux副本执行，23表、v1–v11新鲜频道心跳；`fixtures/gm-bridge/linux-install.json`当前active，restore尚待维护批次真实执行。选择性stop-game依services.ini用signal12在0.91秒正常停止原21356，其他15个服务PID/路径保持，新game28115初始化通过；不据此关闭monitor旧停止异常ENV-005。
+- 本次接续status独立核实：原客户端12452、game28115、robot8233/Web8294仍活且robot ready，未因观察超时重启。此前客户端11088黑屏按Esc可显示服务器页；CID16入场断线抓包有已建TCP后FIN，原因未证实。只读发现其slot3/4有当前PVF不存在的690426041/690426044，未修该角色、未认定因果；后续CID21实际进入城镇。首次桥接临时工具错误发送跨进程指针消息导致测试GM退出，以及后续关闭提示误按按钮，均属工具问题；正式工具改WM_SETTEXT和正常WM_CLOSE，首次失败保留，不冒称产品修复。
+- 新增`linux-gm-bridge-export`、`linux-gm-online-coin-cycle`工具/批次与两子项；桥接安装恢复是显式辅助工具，不自动重启或丢弃未决命令。加严queue_clear后47项工具自检Windows/Linux均通过，本次清单133项/23工具/36批次校验通过。产品提交仍native d250c53、GM 8cd9337、robot de7e000，三个产品工作树干净；本批仅整理dnf-tool并本地提交，不推送。以下保留旧批次事实与历史PID，不作为当前现场依据。
 - 调度固定批次`runs/20261202T233056-ea0d14d4/`终态PASS1/FAIL0/PENDING0，187.325秒：真实Auto表单补足20，121.864秒/60次观察，降至10、回补20、关闭后0，Web/内核actor/逐UID数据库登录读回一致。5次明确摆摊转换各约2.04秒恢复，实际fill策略限45秒，无未说明的掉线或超时；本轮累计store_success从5到10、store_failed/online_failed仍0，仅作对应操作观察，不提升市场交易父项。真实图`windows/linux-scheduler-cycle/cycle/stable-web.png`显示20/20及5个摊位(3普通/2分解)。
 - 正常排空后actors/leased/connecting/running均0，数据库无候选在线。真人UID17000015的两个角色源指纹未变，候选原行恢复且43条UID/CID归属与开测前一致；磁盘robot_config.ini前后SHA完全一致。显式`--restore-candidate`入口在已恢复状态再次核对通过，保持原批次结论；它只在无会话及持久化配置已恢复时操作保存的候选行，不覆盖后来变化。独立Web/status读回`sessions/linux/scheduler-cycle-final-readback/`通过；game21356、robot8233保持原PID，robot ready，没有因观察超时重启。
 - 调度初轮`sessions/linux/scheduler-cycle-first/`只读前置错误地限制真人仅一角色，实际两角色，未修改数据；改为保护全部现有角色。v2在有意离线写入的busy/store/executing阶段按瞬时20误判，且把自适应有效参数当作持久化配置比较；v3已记录4次约2秒的恢复，但在两个摆摊角色处采到数据库与内核不同协议阶段的UID集合差异。源码`store/workflow.go:prepareAutoSession`明确先离线写入再完整重登，`scheduler/config.go`明确base/effective分离；最终工具逐UID限定已说明的store转换并要求有界恢复、最终双侧确认，其他掉线/超时仍失败，磁盘配置独立核对。所有原失败保留，v2/v3均正常排空并恢复真人候选，未记作产品修复。

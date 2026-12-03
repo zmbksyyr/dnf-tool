@@ -1,5 +1,17 @@
 [
   {
+    "id":"GM-LINUX-ONLINE-COIN-REG-001","project":["dnf-gm"],"title":"真实GM在线复活币保存与非当前角色拒绝",
+    "profiles":["windows"],"mode":"automated","parent_cases":["GM-COIN-001","GM-BRIDGE-001"],
+    "expected":"原Linux游戏和真实客户端CID21在线，GUI向同账号CID16改币被wrong_active_character拒绝；CID21原值→+2→原值，两次done/saved与修改前后内存值、GUI反馈及DB对应，两角色金币/币/库存内容恢复一致，GM正常退出。保留同一客户端三帧供另行审图；不以工具结果替代客户端显示、其他在线能力、离线重登或Windows服务端验收",
+    "checks":[{"tool":"linux-gm-online-coin-cycle","kind":"json_equals","pointer":"/backend_passed","expected":true},{"tool":"linux-gm-online-coin-cycle","kind":"json_equals","pointer":"/fixture_restored","expected":true},{"tool":"linux-gm-online-coin-cycle","kind":"json_equals","pointer":"/runtime/platform","expected":"linux"},{"tool":"linux-gm-online-coin-cycle","kind":"json_equals","pointer":"/gm_exit_code","expected":0}]
+  },
+  {
+    "id":"GM-LINUX-BRIDGE-EXPORT-REG-001","project":["dnf-gm"],"title":"Linux连接下真实GM桥接说明及文件导出",
+    "profiles":["windows"],"mode":"automated","parent_cases":["GM-BRIDGE-001","GM-UI-001"],
+    "expected":"Windows真实GM连接Linux，打开桥接说明和目录选择器，导出脚本/私有配置/说明；脚本与当前构建源码字节一致，连接四字段与当前配置一致，频道3011，成功反馈及正常关闭。凭据不进入stdout，部署和在线生效另验",
+    "checks":[{"tool":"linux-gm-bridge-export","kind":"json_equals","pointer":"/passed","expected":true},{"tool":"linux-gm-bridge-export","kind":"json_equals","pointer":"/runtime/platform","expected":"linux"},{"tool":"linux-gm-bridge-export","kind":"json_equals","pointer":"/checks/dialogs_closed","expected":true},{"tool":"linux-gm-bridge-export","kind":"json_equals","pointer":"/checks/normal_exit","expected":true}]
+  },
+  {
     "id":"GM-LINUX-GRANT-TARGET-REG-001","project":["dnf-gm"],"title":"真实发放阻塞时切换角色仍投递原目标",
     "profiles":["windows"],"mode":"automated","parent_cases":["GM-GRANT-001","GM-MAIL-001"],
     "expected":"驱动Windows、服务端Linux；真实直接入包和邮件两轮阻塞时切角色，原目标收到材料、第二角色库存不变；两角色源数据及四表完整内容/计数器/触发器结束一致。不代表客户端领取或在线发放",

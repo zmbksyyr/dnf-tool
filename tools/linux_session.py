@@ -215,6 +215,53 @@ def start_services(workspace, state, state_path):
     save_state(state_path, state)
 
 
+def stop_game(workspace, state, state_path):
+    """Normally stop only the recorded game, preserving the other services."""
+    import select
+    root = isolated_root(state["root"])
+    expected = str(root / "home/neople/game/df_game_r")
+    before = owned_services(root)
+    matches = [row for row in before if row["exe"] == expected]
+    if len(matches) != 1:
+        raise ValueError("Expected exactly one owned game before a selective stop")
+    pid = matches[0]["pid"]
+    if pid != state["game_attempts"][-1]["pid"]:
+        raise ValueError("The live game differs from its recorded launch")
+    manifest = read_ini(root / "services.ini")
+    stop_signal = int(manifest["game"].get("stop_signal", "15"))
+    timeout = json.loads((workspace / "src/dnf-tool/acceptance-profile.json").read_text(encoding="utf-8"))["shutdown_timeout_seconds"]
+    facts = {"pid": pid, "signal": stop_signal, "started_at": datetime.now(timezone.utc).isoformat(),
+             "process_exited": False, "other_services_before": [row for row in before if row["pid"] != pid]}
+    state.setdefault("game_stop_attempts", []).append(facts)
+    save_state(state_path, state)
+    descriptor = os.pidfd_open(pid)
+    started = time.monotonic()
+    try:
+        if Path(f"/proc/{pid}/exe").resolve(strict=True) != Path(expected):
+            raise ValueError("Game process identity changed before signaling")
+        signal.pidfd_send_signal(descriptor, stop_signal)
+        poller = select.poll()
+        poller.register(descriptor, select.POLLIN)
+        while time.monotonic() - started < timeout:
+            if poller.poll(200):
+                facts["process_exited"] = True
+                break
+        if not facts["process_exited"]:
+            raise TimeoutError("The recorded game is still alive after normal stop; inspect the same process")
+        after = owned_services(root)
+        facts["other_services_after"] = [row for row in after if row["exe"] != expected]
+        facts["other_services_preserved"] = facts["other_services_after"] == facts["other_services_before"]
+        if any(row["exe"] == expected for row in after) or not facts["other_services_preserved"]:
+            raise RuntimeError("Selective stop did not preserve the expected service set")
+        state["phase"] = "game-stopped"
+    finally:
+        os.close(descriptor)
+        facts["finished_at"] = datetime.now(timezone.utc).isoformat()
+        facts["elapsed_seconds"] = round(time.monotonic() - started, 3)
+        save_state(state_path, state)
+    return facts
+
+
 def stop_session(workspace, state, state_path, database=True):
     root = isolated_root(state["root"])
     manifest = read_ini(root / "services.ini")
@@ -318,7 +365,7 @@ def prepare(workspace, root):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("prepare", "init-db", "start-db", "start-services", "start-game", "runtime", "status", "stop", "stop-services"))
+    parser.add_argument("action", choices=("prepare", "init-db", "start-db", "start-services", "start-game", "stop-game", "runtime", "status", "stop", "stop-services"))
     parser.add_argument("--workspace", required=True, type=Path)
     parser.add_argument("--root", type=Path, default=Path("/root/dnf-tool/game-root"))
     args = parser.parse_args()
@@ -343,6 +390,10 @@ def main():
             start_services(workspace, state, state_path)
         elif args.action == "start-game":
             start_game(workspace, state, state_path)
+        elif args.action == "stop-game":
+            facts = stop_game(workspace, state, state_path)
+            print(json.dumps(facts, ensure_ascii=False, indent=2))
+            return 0
         elif args.action in ("stop", "stop-services"):
             stop_session(workspace, state, state_path, database=args.action == "stop")
         elif args.action == "init-db":

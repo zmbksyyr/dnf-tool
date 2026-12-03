@@ -155,6 +155,10 @@ Linux robot 通过 WSL 调用 `tools/linux_robot_session.py prepare|start|status
 
 ## 自检
 
+`linux-gm-bridge-export --profile windows`复用Linux目标及当前GM产物，通过真实说明窗和目录选择器导出三文件；私有配置只存本轮外部export目录。`gm_bridge_fixture.py apply|probe|restore --workspace <WSL工作区> --record <外部收据>`仅操作独立Linux副本；apply另传成功导出的`--export-directory`，须先正常停止game且无在线账号。probe核对23表和11版本新鲜心跳；restore拒绝外部文件/schema变化或未决队列，恢复原文件并读回清理。当前`fixtures/gm-bridge/linux-install.json`为active，apply/probe已实跑，restore仍待维护批次，不能把安装成功当恢复完成。`linux_session.py stop-game`只正常停止记录中的game并核对其他服务保持，超时保留现场。
+
+`linux-gm-online-coin-cycle --profile windows`须有已部署桥接、真实CID21在线及同账号CID16，两角色复活币均为可恢复正余额。真实GUI先验非当前角色拒绝，再对当前角色原值→+2→原值，核对原游戏saved回执、页面反馈、双角色资产恢复与无未决队列，并正常关闭GM。工具保存同客户端三帧，自动结果不代替画面结论；逐帧核对后在该批次目录保存绑定facts/图片哈希的`visual-review.json`。现有批次已实测且最终三帧显示5→7→5，不代表其他在线能力、重登持久化或Windows目标通过。
+
 ```powershell
 python -B -m unittest discover -s tests
 python -B run.py validate

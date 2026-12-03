@@ -12,7 +12,7 @@ import subprocess
 import time
 import urllib.request
 
-from linux_session import runtime_facts
+from linux_session import isolated_root, runtime_facts
 from runtime_context import file_hash
 from windows_session import read_ini
 
@@ -44,6 +44,16 @@ def client_address(value=None):
     raise ValueError("Use a reachable Linux IPv4 address for cross-host party transport")
 
 
+def market_environment(root, inherited):
+    environment = dict(inherited)
+    # Market children run directly from Robot, outside the isolated game root.
+    # Keep its 32-bit libraries; old 64-bit libraries would break the host shell.
+    environment["LD_LIBRARY_PATH"] = ":".join(str(root / directory) for directory in
+        ("lib", "usr/lib", "dp2/lib", "home/neople/game"))
+    environment["GCONV_PATH"] = str(root / "usr/lib/gconv")
+    return environment
+
+
 def fresh_config(workspace, source, server, config, root, connect_address=None):
     (config / "conf").mkdir(parents=True)
     cfg = read_ini(workspace / "x/dnf-tool/sessions/windows/instance/robot/conf/config.ini")
@@ -59,6 +69,12 @@ def fresh_config(workspace, source, server, config, root, connect_address=None):
     rc["auto"]["auto_actions"] = "false"
     with (config / "conf/robot_config.ini").open("w", encoding="utf-8") as stream:
         rc.write(stream)
+    targets = [str(Path(server["root"]) / "home/neople" / name / "iteminfo.dat")
+               for name in ("auction", "point")]
+    # Seed only the integration paths. Robot supplies the remaining defaults.
+    market = config / "conf/market_config.ini"
+    market.write_text("[iteminfo]\ntargets = " + ",".join(targets) + "\n", encoding="utf-8")
+    market.chmod(0o600)
 
 
 def status(workspace, state):
@@ -181,7 +197,9 @@ def main():
     elif args.action == "start":
         if processes(executable):
             raise ValueError("Owned Robot processes already exist; do not restart them")
-        runtime_facts(workspace, json.loads((evidence.parent / "state.json").read_text(encoding="utf-8")))
+        server = json.loads((evidence.parent / "state.json").read_text(encoding="utf-8"))
+        runtime_facts(workspace, server)
+        environment = market_environment(isolated_root(server["root"]), os.environ)
         for port in (8111, 8112):
             with socket.socket() as probe:
                 probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -189,7 +207,8 @@ def main():
         (config / "logs").mkdir(exist_ok=True)
         with (config / "logs/start_error.private.log").open("ab") as errors:
             robot = subprocess.Popen([str(executable), "--config-dir", str(config)], cwd=root,
-                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
+                                     env=environment, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                     start_new_session=True)
             sink = subprocess.Popen([str(executable), "--bounded-log-sink", str(config / "logs/stdout.log")],
                                     stdin=robot.stdout, stdout=subprocess.DEVNULL, stderr=errors,
                                     cwd=root, start_new_session=True)

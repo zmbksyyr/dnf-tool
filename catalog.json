@@ -9,6 +9,12 @@
     }
   },
   "tools": {
+    "linux-market-iteminfo": {
+      "description": "空系统库存前置下真实ItemInfo按钮；逐字节备份、业务响应、进程/端口与文件一致性独立核对",
+      "argv": ["{python}", "-B", "{tool_root}/tools/robot_market_iteminfo.py", "--workspace", "{workspace}", "--observation-dir", "{observation_dir}"],
+      "timeout": 240,
+      "parallel_safe": false
+    },
     "linux-gm-online-coin-cycle": {
       "description": "真实GM对在线角色改复活币并恢复；同账号非当前角色拒绝，游戏存档回执/双角色资产独立核对，客户端实图另审",
       "argv": ["{python}", "-B", "{tool_root}/tools/gm_online_coin_cycle.py", "--workspace", "{workspace}", "--server-platform", "linux", "--uid", "17000015", "--target-cid", "21", "--other-cid", "16", "--observation-dir", "{observation_dir}"],
@@ -179,6 +185,10 @@
     }
   },
   "batches": {
+    "linux-market-iteminfo": {
+      "description": "两市场就绪、自动化关闭且系统库存为空；真实同步并恢复原运行状态，不执行交易",
+      "cases": ["ROBOT-LINUX-MARKET-ITEMINFO-REG-001"]
+    },
     "linux-gm-online-coin-cycle": {
       "description": "须先有已部署GM桥接与真实客户端CID21在线、复活币正余额；三次GUI操作及回执/恢复，客户端帧另审",
       "cases": ["GM-LINUX-ONLINE-COIN-REG-001"]
@@ -422,6 +432,8 @@
     }
   },
   "cases": [
+    {"id":"ROBOT-LINUX-ITEM-TRADE-LIVE-001","project":["dnf-robot"],"parent_cases":["ROBOT-AUCTION-ITEM-001","ROBOT-MAIL-001"],"title":"单条物品拍卖实际成交、领取、存档与资产恢复","layers":["web-api","kernel","client","database","recovery"],"profiles":["windows"],"mode":"planned","expected":"本轮实际产物单次受控API补货，上架编号与独立DB一致；真实客户端搜索/成交，精确扣价、附件领取并重进持久化；卖家手续费押金、目标及非目标状态一致，实际恢复本批数据。API不代替Restock按钮；已保存Linux实测通过，但可重跑完整链路尚待接入工具，不能复读旧证据当新实测。","observed_evidence":"x/dnf-tool/sessions/linux/market-cera-first/trade-acceptance-v17.json"},
+    {"id":"ROBOT-LINUX-GOLD-TRADE-LIVE-001","project":["dnf-robot"],"parent_cases":["ROBOT-AUCTION-GOLD-001","ROBOT-MAIL-001"],"title":"单条金币寄售等级拒绝、成交、领取与资产恢复","layers":["web-api","kernel","client","database","recovery"],"profiles":["windows"],"mode":"planned","expected":"单次受控API上架金币，低等级真实拒绝且资产不变，满足前置后实际扣明确点券并领取金币和存档；精确恢复临时等级及关联数据、仅返实际消费保留自然奖励，恢复本批新增记录。已有Linux实测收据；完整可重跑工具待接入，Windows服务端对照另验。","observed_evidence":"x/dnf-tool/sessions/linux/market-cera-first/{before-confirm30.private.json,after-confirm30.private.json,after-iteminfo-failure.private.json,level-restore-diff.json,asset-restore-v17.private.json}"},
     {
       "id": "ROBOT-LINUX-SCHEDULE-CYCLE-REG-001", "project": ["dnf-robot"],
       "title": "Linux真实Web自动调度补足、降载、回补与排空",
@@ -446,6 +458,7 @@
       "expected": "驱动宿主Windows，实际Linux目标；无在线假人且无活动采集时，通过Diagnostics真实Start及Stop & Analyze按钮执行新空采集。新started_at与旧报告区分，capturing/ready按钮状态准确，USER停止、零事件/丢弃，页面完整报告与内核report_lines逐字一致，在线状态保持。缺字段、旧结果、截断报告和超时停止均不能通过；不代表非空战斗、内存/时限保护及其他Party控制通过",
       "checks": [{"tool":"linux-party-debug-cycle","kind":"json_equals","pointer":"/passed","expected":true}]
     },
+    {"id":"ROBOT-LINUX-MARKET-ITEMINFO-REG-001","project":["dnf-robot"],"title":"Linux真实ItemInfo按钮同步私有文件并恢复两市场就绪","profiles":["windows"],"mode":"automated","parent_cases":["ROBOT-MARKET-CONFIG-001","ROBOT-WEB-002"],"expected":"驱动Windows、服务端Linux；两市场原ready、库存为空、自动化关闭。实际按钮只提交一次，业务成功；两目标与源文件哈希一致且模式保留，前后文件精确备份；两市场更换PID且独立路径/端口与API一致，game与robot主PID保持，无浏览器异常。失败响应、四个错误路径被跳过、采集退出0或只监听端口均不能通过。不代表非空清理、交易或Windows目标通过；同步后的资源作为本隔离实例的正确配置保留，原字节另备份","checks":[{"tool":"linux-market-iteminfo","kind":"json_equals","pointer":"/passed","expected":true}]},
     {
       "id": "ROBOT-LINUX-MARKET-STATUS-REG-001", "project": ["dnf-robot"],
       "title": "Linux市场弹窗与仪表盘匹配所属拍卖/寄售进程和端口",

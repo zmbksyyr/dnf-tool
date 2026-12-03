@@ -27,6 +27,7 @@ python -B run.py run --batch robot-resource-boundaries --jobs 2
 python -B run.py run --batch linux-scheduler-cycle --profile windows
 python -B run.py run --batch linux-gm-input-queue-quest-regress --profile windows
 python -B run.py run --batch linux-market-status --profile windows
+python -B run.py run --batch linux-market-iteminfo --profile windows
 python -B run.py run --batch native-independent-regress --profile windows
 python -B run.py run --batch linux-party-debug-cycle --profile windows
 python -B run.py run --batch linux-web-smoke --profile windows
@@ -84,6 +85,12 @@ Windows 真实会话供多个批次复用：`tools/windows_session.py prepare --
 该工具先记录恢复点，暂时移除真人账号的Dummylist候选行，保留角色/账号及其他源数据；正常结束停止调度并排空，独立核对磁盘配置字段恢复、真人各角色源数据未变和候选原行恢复。动态自适应参数与磁盘持久化设置分别记录。若工具被中断，先核实原执行句柄终态，再通过既有Web入口正常停止并还原配置，确认无会话后可执行`python -B tools/robot_scheduler_cycle.py --workspace <工作区> --observation-dir <原cycle目录> --restore-candidate`。此入口只验证并恢复原候选行，拒绝覆盖已变化的源数据/候选/配置；恢复通过不会把原失败批次变成通过。私有原行与配置仅存外部证据目录。
 
 `robot_web_session.py market-status --workspace <工作区> --observation-dir <新证据目录> --server-platform linux` 真实点击Market，核对弹窗、仪表盘与API，并通过`linux_market_observe.py`独立读取专属Linux副本的/proc完整程序路径、PID及端口。仅端口监听、同名其他进程或缺少某个服务均不能通过；不保存市场配置、不启停服务或执行交易。此入口目前仅适配Linux目标，不能代表市场全部业务或Windows对照通过。
+
+`linux-market-iteminfo` 在两市场原就绪、自动化关闭、系统库存为空时，实际点击一次 ItemInfo，备份原三份文件并核对业务响应、源与目标哈希/权限、两市场更换 PID 后的真实就绪、game/robot 主 PID 保持。跳过错误目录、业务报错、旧 PID、缺独立读回均拒绝通过；不代表非空库存清理或交易链路。正确同步文件保留供该隔离实例继续使用，原字节留在证据目录，最终维护阶段按恢复记录处理。
+
+`ROBOT-LINUX-ITEM-TRADE-LIVE-001`、`ROBOT-LINUX-GOLD-TRADE-LIVE-001` 记录受控单条交易的完整验收标准与已有 Linux 实测证据。物品已实际成交、领取、重进持久化并核对手续费/押金；临时资产、市场/邮件新增行和计数器已恢复。两项仍为 `planned`，完整 live 重跑工具尚待接入，不能重新分析旧收据就算新一轮通过；邮件文本问号另记 OBS-001，Windows 服务端对照仍待。
+
+独立 Linux Robot 会话的新配置将 ItemInfo 指向私有服务目录，启动时提供同副本的 32 位库与 gconv 路径，避免把隔离实例误当作普通 `/home/neople` 安装。重启市场的进程可位于 chroot 外，归属仍按实际 ELF 完整路径核对，停止与就绪工具不会漏掉它们；环境修正不冒称产品缺陷。部署仍备份完整配置并生成新配置，不迁移旧文件。
 
 GM可单独构建并验收：`product_checks.py gm-regress --gm-build-dir <构建目录>`，或在外部 `environment.json` 设置 `gm_build`。独立目录须含原构建入口生成的 `build-receipt.json`，实际二进制哈希、干净源码提交必须匹配，结果另存实际GM身份；既有整包身份仅表示配套资源来源。这样不必为GM的小修反复重建或改写旧整包。构建仍使用产品已有 `dnf-native/tools/build_gm.py --output <新目录>`，构建产物放工作区外部x目录。
 

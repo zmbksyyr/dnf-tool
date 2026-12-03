@@ -222,10 +222,10 @@ def main():
             if gui.user.GetForegroundWindow() != window:
                 gui.user.SetForegroundWindow(window)
             time.sleep(0.15)
-            if args.action in ("key", "type"):
+            if args.action in ("key", "type", "click"):
                 gui.user.GetForegroundWindow.restype = wintypes.HWND
                 if gui.user.GetForegroundWindow() != window:
-                    raise RuntimeError("Owned client did not receive keyboard focus")
+                    raise RuntimeError("Owned client did not receive input focus")
             if args.action == "key":
                 if args.key is None or not 0 <= args.key <= 255 or not 0.01 <= args.hold <= 5:
                     parser.error("key requires a virtual key and a hold between 0.01 and 5 seconds")
@@ -238,10 +238,22 @@ def main():
                 if args.x is None or args.y is None or not 0 <= args.x < rect.right-rect.left or not 0 <= args.y < rect.bottom-rect.top:
                     parser.error("click requires coordinates inside the owned client window")
                 gui.user.SetCursorPos(rect.left + args.x, rect.top + args.y)
+                # Let the game's frame-driven cursor consume the move before
+                # pressing. Sending both immediately can target its old point.
+                time.sleep(0.15)
+                gui.user.WindowFromPoint.argtypes = [wintypes.POINT]
+                gui.user.WindowFromPoint.restype = wintypes.HWND
+                gui.user.GetAncestor.argtypes = [wintypes.HWND, wintypes.UINT]
+                gui.user.GetAncestor.restype = wintypes.HWND
+                hit = gui.user.WindowFromPoint(wintypes.POINT(rect.left + args.x, rect.top + args.y))
+                if gui.user.GetForegroundWindow() != window or gui.user.GetAncestor(hit, 2) != window:
+                    raise RuntimeError("Owned client mouse target is covered or lost focus")
                 down, up = (8, 16) if args.button == "right" else (2, 4)
                 gui.user.mouse_event(down, 0, 0, 0, 0)
-                time.sleep(0.06)
-                gui.user.mouse_event(up, 0, 0, 0, 0)
+                try:
+                    time.sleep(0.06)
+                finally:
+                    gui.user.mouse_event(up, 0, 0, 0, 0)
             elif args.action == "type":
                 if not args.text or not args.text.isascii() or not args.text.isalnum():
                     parser.error("type accepts ASCII letters and digits only")

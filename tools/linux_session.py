@@ -76,10 +76,12 @@ def owned_services(root):
         if not entry.name.isdecimal():
             continue
         try:
-            if (entry / "root").resolve(strict=True) == root:
-                executable = (entry / "exe").resolve(strict=True)
-                if executable.is_relative_to(root):
-                    found.append({"pid": int(entry.name), "exe": str(executable)})
+            executable = (entry / "exe").resolve(strict=True)
+            if executable.is_relative_to(root):
+                # Robot may restart this same private ELF outside the chroot.
+                # Its executable, not its process root, establishes ownership.
+                found.append({"pid": int(entry.name), "exe": str(executable),
+                              "process_root": str((entry / "root").resolve(strict=True))})
         except (OSError, RuntimeError):
             continue
     return found

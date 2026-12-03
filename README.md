@@ -1,5 +1,9 @@
 # dnf-tool
 
+`tools/party_resource_observe.py --workspace <工作区> --pcap <本轮抓包> --debug-status <本轮Party停止收据> --uid <UID> --max-hp <上限> --max-mp <上限> --output <新JSON>` 关联真实type29/type30原包与CRC校验后的可靠HP/MP对，核对同actor在换房前与开始后首对非满值保持。拒绝满值、缺通知/资源对、旧时段、错误actor和冲突重传。仅分析指定证据，不执行新的live验收，也不证明加载暂停、重入或客户端完整接收。具体项`ROBOT-LINUX-RESOURCE-ROOM-RETAIN-LIVE-001`及`linux-robot-resource-room-retention-live`编排仍planned；v29实测索引`sessions/client-startup-v29/acceptance.json`，以后新一轮仍需实际场景与恢复。
+
+客户端黑色启动画面可在核实同一所属进程/当前画面后，使用现有`client_session.py key --key 0x1b`正常按一次Esc，随后重新观察。v29同一进程由此出现服务器页并实际进城/副本；不推断视频或驱动根因，不自动循环按键，不依据观察超时重复启动。进入副本应按当前界面操作：v29洛兰点击即开始入场，回访已清房间的type29→30仅282ms，日志落盘后再暂停客户端已太迟，不能据此声称真实加载暂停回复通过。
+
 `python -B run.py run --batch native-layout-linux-key --profile windows` 复用停止的 Windows 专属实例及当前 Linux 服务，依次验 native 三组尺寸/DPI 布局、全部卡片命中/详情、功能窗口和实际日志过滤，以及 robot 真实 RSA 弹窗和默认密钥下载。两个单独批次为 `native-layout-regress`、`linux-key-download`。下载由实际页面按钮完成，匿名请求须为401，ZIP两份PEM与当前运行产物源码内嵌文件逐字节一致；ZIP仅存外部 `private-download`，运行中四份密钥和服务身份前后保持。DPI消息只验证布局；日志编码/轮转、密钥释放/错误配对及游戏入场另验。此合批不启动游戏服务、不重建数据副本。
 
 逐步积累三个 DNF 项目的验收清单、工具和批次，供日后快速整体验收。Python 3.10+，初版仅依赖标准库。

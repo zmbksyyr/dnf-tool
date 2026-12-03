@@ -324,6 +324,12 @@
     }
   },
   "batches": {
+    "linux-robot-resource-room-retention-live": {
+      "description": "真实同角色非满HP/MP换房保留，独立现场、诊断/报文读回与本批恢复；离线分析不代替新轮live",
+      "cases": [
+        "ROBOT-LINUX-RESOURCE-ROOM-RETAIN-LIVE-001"
+      ]
+    },
     "linux-account-login-cycle-live": {
       "description": "同一专用账号的GM封停/解封及Robot未确认任务反馈；共享场景、逐项判定，完整自动编排仍待接入",
       "cases": ["GM-LINUX-ACCOUNT-BAN-LOGIN-LIVE-001", "GM-LINUX-ACCOUNT-UNBAN-LOGIN-LIVE-001", "ROBOT-LINUX-ASYNC-CONFIRM-LIVE-001"]
@@ -640,6 +646,35 @@
     }
   },
   "cases": [
+    {
+      "id": "ROBOT-LINUX-RESOURCE-ROOM-RETAIN-LIVE-001",
+      "project": [
+        "dnf-robot"
+      ],
+      "title": "同一实际角色切房前后保留非满HP和MP",
+      "profiles": [
+        "windows"
+      ],
+      "mode": "planned",
+      "layers": [
+        "kernel",
+        "relay",
+        "client-observation",
+        "recovery"
+      ],
+      "parent_cases": [
+        "ROBOT-RESOURCE-001"
+      ],
+      "expected": "当前Linux实际副本中，同一角色的HP和MP均非满；保留有限夹具输入与独立接收依据。真实type29/type30之间确有换房，CRC校验后的同actor可靠输出在换房前与开始后首次完整HP/MP逐值一致，客户端实际已换房，本批正常回城下线及地点/设置恢复读回。不能以满值、缺包、重传、旧收据或仅换房成功通过，也不代表重入、加载暂停、恢复后完整客户端同步或Windows服务端通过。",
+      "steps": [
+        "核对当前game/robot/真人及假人身份，先开有界诊断与抓包，保存必要地点/Party恢复点",
+        "同一角色准备非满HP/MP，记录任何明确夹具输入；按当前真实出口换房，保存实际页面及type29/type30原包",
+        "调用tools/party_resource_observe.py，参数为本轮pcap/debug-status、UID和实际上限，独立审阅前后同actor资源及客户端换房事实",
+        "正常回城下线，恢复本批地点与Party配置并独立读回；新一轮实测必须用新证据，不复用旧结果充当通过"
+      ],
+      "observed_evidence": "x/dnf-tool/sessions/client-startup-v29/acceptance.json",
+      "next": "已有v29具体项实际通过；完整自动live场景编排仍planned。离线证据分析成功不等于新一轮产品验收。"
+    },
     {
       "id":"ROBOT-LINUX-KEY-DOWNLOAD-LIVE-001","project":["dnf-robot"],"title":"真实Web默认密钥下载、匿名拒绝及运行密钥保持",
       "profiles":["windows"],"mode":"automated","parent_cases":["ROBOT-KEY-001","ROBOT-WEB-001"],

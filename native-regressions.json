@@ -1,5 +1,11 @@
 [
   {
+    "id":"NATIVE-TIMEZONE-PRIMITIVE-REG-001","project":["dnf-native"],"title":"实际32/64位打包glibc时间、五时区及夏令时转换对照",
+    "profiles":["windows"],"mode":"automated","parent_cases":["NATIVE-METRICS-001","NATIVE-COMPAT-001"],
+    "expected":"核实当前干净native源码、两宿主构建来源和实际哈希；实际加载打包glibc执行time/gettimeofday/realtime/monotonic及localtime/mktime，系统/太平洋/尼泊尔/豪勋岛/关闭夏令时五种时区与Windows API一致，2026含十个时间点及南北半球转换边界；Linux libc同显式TZ独立对照相同样本，系统时区不更改。任何缺架构/时区/样本、旧产物、失败或Linux差异拒绝通过。是兼容原语，不代替原ELF游戏日志/数据库/客户端时间和Windows整端验收",
+    "checks":[{"tool":"native-timezone-regress","kind":"json_equals","pointer":"/passed","expected":true}]
+  },
+  {
     "id":"NATIVE-GUI-METRICS-REG-001","project":["dnf-native"],"title":"native真实控制台七阶段CPU/内存、所属进程及停止重采样",
     "profiles":["windows"],"mode":"automated","parent_cases":["NATIVE-METRICS-001","NATIVE-GUI-001"],
     "expected":"GUI空闲、真实MySQL、32/64位受控ELF负载、无关进程、单服务停止、重启及全停七阶段，显示与独立Windows计数器在既有容差内，所属子进程纳入、无关进程排除、退出移除且正常停止，无runtime fault/gap。此项覆盖Windows控制台指标，不代替原游戏业务、时区或Linux ABI一致性",

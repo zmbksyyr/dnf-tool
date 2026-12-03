@@ -9,6 +9,11 @@
     }
   },
   "tools": {
+    "native-timezone-regress": {
+      "description": "当前32/64位native宿主实际运行打包glibc，五时区与夏令时转换对照Windows API和Linux libc；不启停游戏服务",
+      "argv": ["{python}", "-B", "{tool_root}/tools/native_timezone.py", "--workspace", "{workspace}", "--observation-dir", "{observation_dir}/timezone"],
+      "timeout": 300, "stage": 10, "parallel_safe": false
+    },
     "linux-gm-material-gate-regress": {
       "description": "共用真实Linux数据库/PVF和GM产物，任务材料加载/数量入队与在线物品写入闸门；独立完整恢复核对",
       "argv": ["{python}", "-B", "{tool_root}/tools/gm_guarded_regress.py", "--workspace", "{workspace}", "--server-platform", "linux", "--observation-dir", "{observation_dir}/guarded", "--preserve-config", "--case-prefix", "item.tasknum_", "--case-prefix", "ban.online_gate"],
@@ -381,6 +386,10 @@
     "linux-party-debug-cycle": {
       "description": "需先保存既有诊断并将所属假人正常下线；真实Web空采集生命周期，不代表战斗或全部Party功能通过",
       "cases": ["ROBOT-LINUX-PARTY-DEBUG-REG-001"]
+    },
+    "native-timezone-regress": {
+      "description": "Windows宿主执行两架构glibc时间转换、Windows API及Linux基准；不占用游戏端口，不代表原游戏时间表现",
+      "cases": ["NATIVE-TIMEZONE-PRIMITIVE-REG-001"]
     },
     "native-independent-regress": {
       "description": "共用已停止的 Windows 测试实例，依次完成 native 元数据 GUI 与独立数据库副本维护；可在 Linux 服务端继续运行时执行",

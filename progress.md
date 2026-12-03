@@ -2,6 +2,9 @@
 
 目标依据：桌面《DNF三项目验收与优化推进计划-审阅稿.md》，用户已授权按计划执行。
 
+- v25 native时间兼容原语：复用当前源码/构建收据完全匹配的i686及x86_64宿主，不占游戏端口、不改系统时区、不重启共享服务。原产品`test_timezone.py`实际加载打包glibc验证time/gettimeofday/realtime/monotonic与localtime/mktime；两架构×系统/太平洋/尼泊尔/豪勋岛/关闭夏令时共10组、每组10个2026日期/转换边界样本，与Windows API相同，Linux libc在等显式TZ下独立对照并往返一致。正式`runs/20261203T072759-aaac8abb/`PASS1，索引`sessions/windows/native-timezone-v25/acceptance.json`。仅兼容原语，不代替原游戏日志/数据库/客户端时间或Windows服务端整套。
+- 新`native_timezone.py`复用产品现有探针和实际宿主；缺架构/时区/样本、重复行、旧产物或Linux差异拒绝通过，2条防误报测试已补。最终工具Windows82条中81通过/1条Linux专属跳过，Linux82全通过，原输出/时间/退出码在v25`tool-checks/{windows,linux}/`；清单168项/37注册工具/56批次有效。本轮三产品源码均未改，仅dnf-tool分批本地提交，无推送；三项目完整功能、robot剩余资源/自动跟随、Windows同条件对照、全局恢复和最终固定版本整套仍待。后续按共享前置选具体缺口，不能把已通过子项复验次数当覆盖进度。
+
 - v24独立GM补缺：已有克隆/封停列表实测不重复；新增任务材料列表/数量队列及在线物品闸门3个具体项。首轮` sessions/gm-material-gate-v24/guarded/`真实3pass/0fail/0skip，46.73秒；注册后主执行器`runs/20261203T072122-b66183a4/`再次PASS3/FAIL0/PENDING0，总索引`sessions/gm-material-gate-v24/acceptance.json`。列表/说明/状态栏474一致，首行30双击入队读回30、全部加入474行且首行数量保持；在线状态夹具下编辑/清空均先提示拒绝，inventory整行不变。明确只是材料入队和数据库在线标记夹具，不宣称发放/领取、真人在线或封停业务通过。
 - 两次各自独立核对相关全表/结构/计数器及原INI字节恢复，三产品源码未改；沿用当前干净GM独立产物和原Linux服务，无重启。新增3个标准/1个复用工具注册/1批次，清单167项、36工具、55批次有效，JSON无重复键及新增父项归属检查通过。本批未改执行器或工具代码，沿用v23已完成的双端80条检查，不无故重跑。下一步补native时间/时区兼容原语实测，原游戏日志/数据库及Windows整端对照仍待切端批次。
 

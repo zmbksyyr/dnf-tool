@@ -10,6 +10,8 @@
 
 `python -B tools/party_relay_observe.py --workspace <工作区> --pcap <本轮抓包> --output <新JSON路径>` 解析本轮 relay TCP command4/5，以及12/13/20/25的HP、MP、受击结果和技能扣费后MP。支持 classic PCAP 的 Ethernet/Linux cooked IPv4，输入输出都在 `x/dnf-tool`，最多64MiB；可靠帧按长度拆包，TCP空洞、冲突重传、截断及CRC错误均拒绝。资源长度、目标引用和有符号HP按真实报文读取，负MP拒绝；应用层可靠重传保留，不能把同一帧的重传当成重复扣费。结果只证明收到的动作/资源字段，需结合本轮实际画面、内核及业务效果；处理旧pcap不算新一轮实战，显式夹具输入也不等于自然战斗触发。
 
+`native-timezone-regress`批次复用已核验32/64位宿主，实际运行打包glibc时间原语，以Windows API及WSL Linux libc对照五个显式时区和必要转换边界，不修改系统时区、不占游戏端口。它不代替原游戏日志、数据库及客户端时间表现；缺架构、时区、完整样本或实际宿主来源不匹配均拒绝通过。
+
 `linux-robot-run-approach-live` 是具体走跑/停步攻击的观察批次，目前保留 planned/PENDING。Linux代表两房审阅索引为 `sessions/linux/combat-v21/acceptance.json`；缺MP、零HP等资源必要实战及Windows目标另验，不以代表场景替代父项全部通过。
 
 `python -B run.py run --batch independent-native-gm-controls --profile windows` 共享已停止的 Windows 源实例和当前 Linux 数据库/PVF，串行完成 native 资源指标与 GM 连续取码控制三个具体项。native 使用随机端口独立副本，七阶段实际显示与 Windows 独立计数器比较，含真实 MySQL 和受控 32/64 位 ELF 负载、无关进程排除、停止与重启；不代替原游戏兼容业务或时区验收。GM 验缺省开启、复选框和后台热键，要求所有测试账号离线；复用全表恢复核对，`gm_guarded_regress.py --preserve-config` 先保存 INI，原值等价才恢复原字节，有未预期的值变化则拒绝覆盖。真实物品悬停取码及 Windows 服务端对照另验。

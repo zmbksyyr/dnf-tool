@@ -1,4 +1,4 @@
-"""Read captured relay motion/state fields; no automatic visual acceptance."""
+"""Read captured relay motion/state/resource fields; no automatic business acceptance."""
 import argparse
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
@@ -157,6 +157,24 @@ def motion_fields(payload):
     return records
 
 
+def resource_fields(command, payload):
+    sizes = {12: 16, 13: 8, 20: 44, 25: 11}
+    if command not in sizes or len(payload) != sizes[command]:
+        raise ValueError('Invalid resource body length')
+    hp = command in (12, 20)
+    actor_offset = 4 if command == 20 else 0
+    value_offset = 30 if command == 20 else 6 if command == 25 else 4
+    value = struct.unpack_from('<i', payload, value_offset)[0]
+    if not hp and value < 0:
+        raise ValueError('Wrapped negative MP is not a valid resource observation')
+    result = {'actor': payload[actor_offset:actor_offset + 4].hex(), 'hp' if hp else 'mp': value}
+    if command == 25:
+        result.update(skill=payload[4], level=payload[5])
+    if command == 20:
+        result['attacker'] = payload[:4].hex()
+    return result
+
+
 def decode_capture(raw, relay_port=7200):
     rows, counts, flows = [], Counter(), []
     for key, parts in tcp_flows(raw, relay_port).items():
@@ -181,25 +199,27 @@ def decode_capture(raw, relay_port=7200):
                     continue
                 command = struct.unpack_from('<H', body, 1)[0]
                 counts[f'{source}:{command}'] += 1
-                if command not in (4, 5):
+                if command not in (4, 5, 12, 13, 20, 25):
                     continue
                 plain = bytes(value ^ 0x7e for value in body[7:])
                 check = checksum(plain)
                 if body[0] not in (1, 2) or body[3] != check[0] or body[0] == 1 and body[3:7] != check:
-                    raise ValueError('Motion/state checksum mismatch')
+                    raise ValueError('Motion/state/resource checksum mismatch')
                 row = {'timestamp': stamp, 'at': datetime.fromtimestamp(stamp, timezone.utc).isoformat(),
                        'src': source, 'dst': destination, 'kind': frame_kind, 'sequence': sequence,
                        'command': command, 'body_hex': body.hex(), 'plain_hex': plain.hex()}
                 if command == 4:
                     row['motion'] = motion_fields(plain)
-                elif len(plain) >= 9 and len(plain) == 9 + struct.unpack_from('<H', plain, 5)[0]:
+                elif command == 5:
+                    if len(plain) < 9 or len(plain) != 9 + struct.unpack_from('<H', plain, 5)[0]:
+                        raise ValueError('Invalid state body')
                     row.update(actor=plain[:4].hex(), state=plain[4])
                 else:
-                    raise ValueError('Invalid state body')
+                    row.update(resource_fields(command, plain))
                 rows.append(row)
         flows.append({'flow': key, 'segments': len(parts), 'bytes': len(stream), 'relay_packets': packets})
     if not rows:
-        raise ValueError('No validated motion/state records in this capture')
+        raise ValueError('No validated motion/state/resource records in this capture')
     rows.sort(key=lambda row: row['timestamp'])
     return {'flows': flows, 'counts': dict(counts), 'rows': rows}
 
@@ -219,7 +239,7 @@ def main():
     result = decode_capture(raw)
     result.update(source=str(args.pcap), source_sha256=hashlib.sha256(raw).hexdigest(),
                   at=datetime.now(timezone.utc).isoformat(),
-                  scope='CRC-checked relay TCP motion/state records; requires separate real visual/business observation')
+                  scope='CRC-checked relay TCP motion/state/resource records; requires separate real visual/business observation')
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(json.dumps({'records': len(result['rows']), 'flows': len(result['flows']), 'output': str(args.output)}))

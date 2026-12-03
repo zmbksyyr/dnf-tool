@@ -365,6 +365,10 @@
       "description": "双端选定源码/实际UDP回环检查，不能替代真实客户端资源边界",
       "cases": ["ROBOT-RESOURCE-BOUNDARY-SOURCE-REG-001"]
     },
+    "linux-robot-resource-observation": {
+      "description": "共用实际副本、真人与假人，有限资源输入及活动暂停；需本轮独立读回和实际观察，旧证据不自动通过",
+      "cases": ["ROBOT-LINUX-RESOURCE-MP-CAP-LIVE-001", "ROBOT-LINUX-RESOURCE-ZERO-HP-LIVE-001", "ROBOT-LINUX-RESOURCE-ACTIVITY-LIVE-001", "ROBOT-LINUX-RESOURCE-TOWN-LIVE-001"]
+    },
     "linux-party-debug-cycle": {
       "description": "需先保存既有诊断并将所属假人正常下线；真实Web空采集生命周期，不代表战斗或全部Party功能通过",
       "cases": ["ROBOT-LINUX-PARTY-DEBUG-REG-001"]
@@ -679,6 +683,38 @@
       "parent_cases": ["ROBOT-SCHEDULE-001", "ROBOT-WEB-002", "ROBOT-MONITOR-001"],
       "expected": "从无会话手动模式开始，用既有角色达到20并观察120秒；仅明确busy/store/executing的摆摊离线/重登可暂缺一侧确认，每UID须在实际fill策略时限内恢复；未说明的掉线、超时及未解释的读回差异拒绝通过。真实Web降为10、回补20，再关闭并实际排空，页面/内核/数据库相符；持久化配置和真人候选行/源数据恢复。不代表创建、容量、市场业务或Windows目标全通过",
       "checks": [{"tool":"linux-scheduler-cycle","kind":"json_equals","pointer":"/passed","expected":true},{"tool":"linux-scheduler-cycle","kind":"json_equals","pointer":"/fixture_restored","expected":true}]
+    },
+    {
+      "id": "ROBOT-LINUX-RESOURCE-MP-CAP-LIVE-001", "project": ["dnf-robot"],
+      "title": "实际副本显式零MP后的定步回复及封顶",
+      "profiles": ["windows"], "mode": "planned", "layers": ["kernel", "relay", "client-observation", "recovery"],
+      "parent_cases": ["ROBOT-RESOURCE-001"],
+      "expected": "核实当前Linux原ELF、robot及同一角色和真实peer；明确记录有限零MP输入，独立日志与CRC校验后的robot输出确认当前0及每秒maxMP的2%回复，至少1点且不超过实际上限。实际观察队伍蓝条，本批恢复并读回。不代表自然耗尽、缺MP时普攻回退、Windows服务端或完整资源父项通过；本轮结果不能仅靠旧pcap解析补通过",
+      "observed_evidence": "x/dnf-tool/sessions/linux/resource-live-v23/acceptance.json"
+    },
+    {
+      "id": "ROBOT-LINUX-RESOURCE-ZERO-HP-LIVE-001", "project": ["dnf-robot"],
+      "title": "实际副本显式零HP死亡且不自动复活",
+      "profiles": ["windows"], "mode": "planned", "layers": ["kernel", "relay", "client-observation", "recovery"],
+      "parent_cases": ["ROBOT-RESOURCE-001"],
+      "expected": "当前同一存活角色接收有记录的有限HP0输入；robot真实输出HP0，客户端实际呈现空血和死亡，覆盖多个回复周期仍无自动回复。显式恢复另记，不能当作自动复活；正常下线及本批地点/设置恢复并独立读回。不覆盖自然致死或复刻客户端完整受击系统",
+      "observed_evidence": "x/dnf-tool/sessions/linux/resource-live-v23/acceptance.json"
+    },
+    {
+      "id": "ROBOT-LINUX-RESOURCE-ACTIVITY-LIVE-001", "project": ["dnf-robot"],
+      "title": "实际内核活动过期暂停回复且恢复不追补",
+      "profiles": ["windows"], "mode": "planned", "layers": ["kernel", "relay", "recovery"],
+      "parent_cases": ["ROBOT-RESOURCE-001"],
+      "expected": "仅有限暂停已核实身份的本批真人客户端，finally通过原进程句柄恢复；在同一Linux时钟日志中确认房间活动过期后资源回复有间隔，恢复首步只增一次正常回复量。真实抓包保留路由降级及重传，不把重传当重复扣费；该项只证明实际内核暂停/不追补，客户端恢复后的完整同步和其他资源要求另验",
+      "observed_evidence": "x/dnf-tool/sessions/linux/resource-live-v23/acceptance.json"
+    },
+    {
+      "id": "ROBOT-LINUX-RESOURCE-TOWN-LIVE-001", "project": ["dnf-robot"],
+      "title": "低MP正常离图后的城镇回复暂停",
+      "profiles": ["windows"], "mode": "planned", "layers": ["kernel", "client-observation", "recovery"],
+      "parent_cases": ["ROBOT-RESOURCE-001"],
+      "expected": "实际副本有低于上限的MP，通过真人正常回城菜单离图；独立原ELF状态及实际画面确认城镇，跨多个回复周期核对无新资源回复。本项不以LOADING_REPORTED日志表示加载开始；加载暂停、同一角色重入保留和不累计回复分别取得真实证据，不能由本项替代",
+      "observed_evidence": "x/dnf-tool/sessions/linux/resource-live-v23/acceptance.json"
     },
     {
       "id": "ROBOT-RESOURCE-BOUNDARY-SOURCE-REG-001", "project": ["dnf-robot"],

@@ -2,6 +2,11 @@
 
 目标依据：桌面《DNF三项目验收与优化推进计划-审阅稿.md》，用户已授权按计划执行。
 
+- v23资源批次已有限收口：`sessions/linux/resource-live-v23/acceptance.json`登记4个具体实际观察项，均用本批真实记录，主执行器条目仍planned，不冒称已具备完整live重跑能力。显式有限peer输入后MP0→28逐步至1400→1406封顶；HP0真实relay输出及空血/透明死亡约5.93秒，无自动回复，随后1417来自明确夹具恢复；活动过期时Linux日志14:48:40的392之后有间隔，14:48:48首步392→420，没有追补；低MP离图最后回复112，确认城镇后至15:06:08无新回复。夹具输入不写成自然耗尽或自然致死，内核暂停不代表客户端恢复后所有同步已验。
+- 本轮再次进图未成功，缺MP有怪普攻回退、真实loading暂停、重入/切房资源保留及Windows实战继续保留缺口，不提升`ROBOT-RESOURCE-001`。真实`LOADING_REPORTED`是finish-loading通知，不能误作loading开始；两份重入抓包无有效动作/资源记录，parser明确拒绝，保留失败和原操作。见ENV-019；不为该现象扩写地图/客户端仿真或直接归因产品。
+- 本批恢复独立确认：SkillBot已真实Web下线、DB登录0、原ELF无该actor，Dummylist原3/0/1100/300与charac_stat原1/1恢复；Party技能off，安全账号范围[17000024,17000026)保持，手动/Auto off。真人客户端3120经原工具正常退出且game_pids空，最终原game28115及robot身份未更换。诊断实际已因300秒TIME_LIMIT成为ready，246事件/0丢弃，并非仍capturing；保存实际终态，不重复发送Stop。五次tcpdump有界终态124且kernel drop0，显式21.04秒客户端暂停已通过原句柄resume0；没有把观察超时当游戏结束或据此重启。本批恢复不等于旧桥接/路由/库存/ItemInfo/部署配置等全局恢复。
+- `party_relay_observe.py`新增真实command12/13/20/25资源字段，精确长度/actor偏移/有符号HP/非负MP与CRC保护；源parser保留应用层重传，不能算重复扣费。真实active-resource解析123条、资源夹具196条、离图4条；无有效数据明确失败。新增2条必要回归，Windows80条中79通过/1条Linux专属跳过、Linux80全通过，原stdout/stderr/退出码/时间在本批`tool-checks/{windows,linux}/`。清单164项/35工具/54批次有效；增加4个有限观察标准，完整功能、双端比较及最终固定版本整套复跑仍待。
+
 - v22续批：真实客户端物品悬停取码具体项`GM-LINUX-GRAB-HOVER-LIVE-001`主执行器`runs/20261203T063316-fe6bc455/`PASS1/FAIL0/PENDING0。原账号17000015/CID21真实入城，DB库存第9槽与客户端默认背包首格武器27600一致；8秒无悬停队列0不变、日志不增长，builtin取码后编号回填且队列0→1，再停留2秒不重复。账号两角色inventory完整行hash、INI原字节及窗口层级均恢复，原game/robot未重启；自然在线时间/奖励不倒回。最终真实物品提示图已查看。
 - ENV-018保留两次原结果：首轮静默判定误用诊断堆扫描候选19210而skip，GM测试`2acb18d`改读实际builtin悬停槽，3条解析回归通过；第二轮默认开启的GM启动时提前采到样本，静默通过但后续无新取码日志而fail。启动前清空真实悬停后，原用例、可复用工具及正式主入口均通过。GM产品代码未变，clean构建hash仍c27c0ff80148cc2dc332fe7efff5bc9d97b935fcee7adfa7860ef6f640b0ee78；不是把失败改成通过。
 - 可复用`gm_grab_cycle.py`显式指定账号/角色/槽/已有编号/相对坐标，拒绝错误前置、skip、错误编号或未恢复。当前清单160项/35注册工具/53批次；最终自检Windows78条中77通过1条Linux专属跳过，Linux78全通过，原输出/退出码/时间在`sessions/gm-grab-live-v22/tool-checks/`。本轮先后完成4个具体项，Windows服务端、简单HP/MP必要live状态、其余现有功能及最终整套验收仍待，不能提升完整父项。

@@ -14,6 +14,8 @@
 
 `python -B run.py run --batch independent-native-gm-controls --profile windows` 共享已停止的 Windows 源实例和当前 Linux 数据库/PVF，串行完成 native 资源指标与 GM 连续取码控制三个具体项。native 使用随机端口独立副本，七阶段实际显示与 Windows 独立计数器比较，含真实 MySQL 和受控 32/64 位 ELF 负载、无关进程排除、停止与重启；不代替原游戏兼容业务或时区验收。GM 验缺省开启、复选框和后台热键，要求所有测试账号离线；复用全表恢复核对，`gm_guarded_regress.py --preserve-config` 先保存 INI，原值等价才恢复原字节，有未预期的值变化则拒绝覆盖。真实物品悬停取码及 Windows 服务端对照另验。
 
+`linux-gm-grab-live` 补真实物品取码：原账号17000015/CID21已入城，800x600默认位置背包打开，首格武器27600可见，DB库存第9槽仍为该物品。复用`gm_grab_cycle.py`参数化指定账号/角色/槽/编号/相对坐标；先清悬停再启动默认轮询的GM，8秒静默、真实builtin取码/回填/整行入队、2秒去重全部pass，独立核对账号资产、INI原字节和窗口层级恢复。与全员离线的GM控制批次按前置依次执行，不能直接合成同一在线状态。早期诊断堆候选误作悬停及启动前提前入队的原skip/fail均保留；GM测试改读实际builtin槽，未改产品取码逻辑。
+
 在 `src/dnf-tool` 下执行，Windows 作为双端编排入口，Linux 通过 WSL `dnf-linux` 执行：
 
 ```powershell

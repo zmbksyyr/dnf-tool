@@ -2,6 +2,11 @@
 
 目标依据：桌面《DNF三项目验收与优化推进计划-审阅稿.md》，用户已授权按计划执行。
 
+- v26 当前接续点：GM真实密码认证完整工具批次`runs/20261203T075928-ac14fad8/`PASS1/FAIL0/PENDING0，107.68秒；新增`gm_account_session.py`、`client_login_probe.py`与`gm_password_cycle.py`，初始/恢复后原凭据接受、重置后原凭据拒绝/随机新凭据接受、恢复后新凭据拒绝，真实GM确认和所属客户端正常退出齐全。原账号/封停、非目标账号/封停指纹、INI原字节独立恢复。只验原登录器凭据认证，不代表游戏入场或封停效果；首轮正式批次因过早停止时尚无窗口而失败，恢复成功且原失败保留，client stop现轮询同一进程新出现的窗口并正常关闭。
+- v26 GM封停/解封实际链路：封停期原服务处理登录但DB在线0、robot确认0；尚无明确拒绝原因，不能把超时归因封停后标PASS。真实解封后旧actor仍占用，指定Web下线释放，再次同UID 7.84秒成功running、DB在线1，之后正常下线。有限实际观察和本批恢复见`x/dnf-tool/sessions/gm-auth-v26/`；主执行器封停/解封具体项仍planned。原Linux日志15:49:39与DB该次last_login_date同秒，Linux/DB/Windows观察时钟均+0800，作为时间业务基准；Windows服务端对照仍待。
+- 新真实ISSUE-012：robotsOnlineAsync作业5实际`requested=1 accepted=1 confirmed=0 failed=0`却显示done且actor仍附着。robot已本地提交`96752da`，异步未确认项明确报错，实际计数保持；增加全未确认/部分确认回归。Linux完整源码回归通过，Windows前两轮原进程时间测试失败、独立10轮通过，改用精确Win32当前时间核对精确创建时间后Windows全回归通过；两项既有集成skip仍保留。双端干净构建在`products/{windows,linux}/robot-async-confirm-v26/`，实际运行副本仍13dfc99，**下一步完整备份/fresh配置部署96752da并同场景复验Web失败及解封成功**，不能把源码测试当live修复结论。
+- 最新工具检查Windows85条中84通过/1条Linux专属跳过、Linux85全通过，最终原输出/退出码/时间在v26`checks/tool-{windows,linux}-final/`。清单171项/38注册工具/57批次有效，功能父项不提升。总索引`sessions/gm-auth-v26/acceptance.json`引用199个证据文件；本批客户端均已正常退出、目标DB在线0、Web无附着actor、无本批活跃采集，原game未重启。原服务登录把CID41地点保存成3/3，依上批独立恢复收据及本批首次尝试前原服务日志，精确恢复两字段1/1，其他角色字段指纹保持；以后prepare直接保存地点。本批恢复不替代全局恢复。robot简单资源剩余状态、完整Web/GM/native功能、双端业务及最终固定版本整套继续待验，不能以本批通过代替交付。
+
 - v25 native时间兼容原语：复用当前源码/构建收据完全匹配的i686及x86_64宿主，不占游戏端口、不改系统时区、不重启共享服务。原产品`test_timezone.py`实际加载打包glibc验证time/gettimeofday/realtime/monotonic与localtime/mktime；两架构×系统/太平洋/尼泊尔/豪勋岛/关闭夏令时共10组、每组10个2026日期/转换边界样本，与Windows API相同，Linux libc在等显式TZ下独立对照并往返一致。正式`runs/20261203T072759-aaac8abb/`PASS1，索引`sessions/windows/native-timezone-v25/acceptance.json`。仅兼容原语，不代替原游戏日志/数据库/客户端时间或Windows服务端整套。
 - 新`native_timezone.py`复用产品现有探针和实际宿主；缺架构/时区/样本、重复行、旧产物或Linux差异拒绝通过，2条防误报测试已补。最终工具Windows82条中81通过/1条Linux专属跳过，Linux82全通过，原输出/时间/退出码在v25`tool-checks/{windows,linux}/`；清单168项/37注册工具/56批次有效。本轮三产品源码均未改，仅dnf-tool分批本地提交，无推送；三项目完整功能、robot剩余资源/自动跟随、Windows同条件对照、全局恢复和最终固定版本整套仍待。后续按共享前置选具体缺口，不能把已通过子项复验次数当覆盖进度。
 

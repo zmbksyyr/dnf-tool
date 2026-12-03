@@ -1,5 +1,21 @@
 [
   {
+    "id":"GM-LINUX-PASSWORD-AUTH-LIVE-001","project":["dnf-gm"],"title":"真实GM密码重置与原登录器新旧凭据认证及恢复",
+    "profiles":["windows"],"mode":"automated","parent_cases":["GM-ACCOUNT-001"],
+    "expected":"明确专用账号UID/CID及旧密码来源，先用原登录器确认旧密码可启动客户端，真实GM选中角色并确认重置；旧密码被原登录器拒绝、新密码被接受且仅启动所属客户端。正常关闭后恢复账号原行、封停、非目标账号/封停指纹及INI原字节，再验新密码被拒、旧密码接受；全部真实命令和正常退出齐全。只验原登录器凭据认证，不代表游戏入场、Windows服务端或实际封停效果",
+    "checks":[{"tool":"linux-gm-password-cycle","kind":"json_equals","pointer":"/passed","expected":true}]
+  },
+  {
+    "id":"GM-LINUX-ACCOUNT-BAN-LOGIN-LIVE-001","project":["dnf-gm"],"title":"账号封停后的原Linux服务登录限制",
+    "profiles":["windows"],"mode":"planned","parent_cases":["GM-BAN-001"],
+    "expected":"真实GM精确选择专用账号封停，原服务实际登录链路给出可辨别的限制结果，并核对目标无法进入正常业务、非目标保持；同条件解封正对照及恢复。只写数据库、客户端启动、actor超时或作业done均不足以单独通过"
+  },
+  {
+    "id":"GM-LINUX-ACCOUNT-UNBAN-LOGIN-LIVE-001","project":["dnf-gm"],"title":"真实GM解封后原Linux账号重新上线及独立下线",
+    "profiles":["windows"],"mode":"planned","parent_cases":["GM-BAN-001"],
+    "expected":"承接同一专用账号实际封停记录，真实GM解封并读回，清理本轮旧actor后经原Linux服务实际进入running，数据库login_status=1、Web及实际服务对象一致；正常下线并恢复。与封停前后相同场景和版本关联，本轮实际审阅另登记，不能自动沿用旧结果"
+  },
+  {
     "id":"GM-LINUX-TASK-MATERIAL-LIST-REG-001","project":["dnf-gm"],"title":"实际PVF任务材料列表、说明及状态计数一致",
     "profiles":["windows"],"mode":"automated","parent_cases":["GM-GRANT-001","GM-UI-001"],
     "expected":"实际Linux目标、当前干净GM与PVF，点击加载任务材料得到非空列表，列表行数、说明和状态栏材料种数一致，原配置及受保护全表/结构/计数器恢复。无材料或跳过不得通过；不代替独立PVF语义审计或实际材料发放",

@@ -83,7 +83,7 @@ def main():
     parser.add_argument("--workspace", required=True, type=Path)
     parser.add_argument("--observation-dir", required=True, type=Path)
     parser.add_argument("--count", type=int, default=5)
-    parser.add_argument("--uid", type=int, action="append", help="Online: select this existing Robot row; may repeat")
+    parser.add_argument("--uid", type=int, action="append", help="Online/logout: select existing Robot rows; may repeat")
     parser.add_argument("--server-platform", choices=("windows", "linux"), default="windows")
     parser.add_argument("--target", type=int)
     parser.add_argument("--party-skills", choices=("on", "off"))
@@ -94,8 +94,8 @@ def main():
     if args.action == "market-status" and args.server_platform != "linux":
         parser.error("market-status currently verifies the owned Linux services only")
     if args.uid:
-        if args.action != "online" or args.synchronous or len(set(args.uid)) != len(args.uid) or min(args.uid) <= 0:
-            parser.error("uid requires distinct positive existing targets and asynchronous online")
+        if args.action not in ("online", "logout") or args.synchronous or len(set(args.uid)) != len(args.uid) or min(args.uid) <= 0:
+            parser.error("uid requires distinct positive existing targets and asynchronous online/logout")
         args.count = len(args.uid)
     profile = json.loads((args.workspace / "src/dnf-tool/acceptance-profile.json").read_text(encoding="utf-8"))
     if args.action == "online" and not 1 <= args.count <= profile["manual_robot_count"]:
@@ -351,7 +351,13 @@ def main():
             if not args.synchronous:
                 facts["checks"]["operation_confirmed"] = operation_success(operation, args.count)
         elif args.action == "logout":
-            targets = [row["uid"] for row in facts["before"].get("robots", []) if row.get("online")]
+            rows = facts["before"].get("robots", [])
+            targets = args.uid or [row["uid"] for row in rows if row.get("online")]
+            if args.uid:
+                attached = {row["uid"] for row in rows if row.get("online") or row.get("actor_attached")}
+                if not set(targets).issubset(attached):
+                    raise ValueError("Every explicit logout target must have an existing online or attached actor")
+                facts["requested_uids"] = targets
             if not targets:
                 raise ValueError("Logout acceptance requires an actually online owned Robot")
             previous_id = max((row["id"] for row in operations()), default=0)
@@ -361,14 +367,18 @@ def main():
                 current = status()
                 facts["operation_after"] = operations()
                 operation = operation_result(facts["operation_after"], "robotsLogoutAsync", previous_id)
-                if (current.get("running") == 0 and not any(row.get("online") for row in current.get("robots", []))
+                released = all(not row.get("online") and not row.get("actor_attached")
+                               for row in current.get("robots", []) if row.get("uid") in targets)
+                if (released
                         and operation_success(operation, len(targets))):
                     break
                 if operation.get("state") in ("done", "failed") and not operation_success(operation, len(targets)):
                     break
                 time.sleep(1)
             facts["after"] = current
-            facts["checks"]["confirmed_logout"] = current.get("running") == 0 and not any(row.get("online") for row in current.get("robots", []))
+            target_rows = [row for row in current.get("robots", []) if row.get("uid") in targets]
+            facts["checks"]["confirmed_logout"] = (len(target_rows) == len(targets) and
+                all(not row.get("online") and not row.get("actor_attached") for row in target_rows))
             facts["checks"]["operation_confirmed"] = operation_success(operation, len(targets))
         else:
             facts["after"] = facts["before"]

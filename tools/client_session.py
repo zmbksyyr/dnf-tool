@@ -187,10 +187,18 @@ def main():
         state.pop("stopped_at", None)
         save(state_path, state)
     elif args.action == "stop":
-        for pid in owned_pids():
-            for window in gui.windows(pid):
-                gui.user.PostMessageW(window, 0x0010, 0, 0)
-        gui.wait_for(lambda: not owned_pids(), "owned client exits normally", 45)
+        closing = set()
+        def stopped():
+            pids = owned_pids()
+            for pid in pids:
+                for window in gui.windows(pid):
+                    if window not in closing:
+                        gui.user.PostMessageW(window, 0x0010, 0, 0)
+                        closing.add(window)
+            return not pids
+        # A successful launcher can return before the game's first HWND exists.
+        # Keep using the same process and send normal close when it creates one.
+        gui.wait_for(stopped, "owned client exits normally", 45)
         for window in gui.windows(state.get("launcher_pid", 0), "DNFLoginWndClass"):
             gui.user.PostMessageW(window, 0x0010, 0, 0)
         state.update(phase="stopped", stopped_at=datetime.now(timezone.utc).isoformat(), game_pids=[])

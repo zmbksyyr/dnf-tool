@@ -6,6 +6,10 @@
 
 ## 使用
 
+`linux-gm-password-cycle` 批次验真实 GM 重置密码与原登录器认证。使用专用离线账号17000060/CID41，先在进程环境提供 `DNF_TOOL_GAME_PASSWORD`，执行 `python -B run.py run --batch linux-gm-password-cycle --profile windows`。工具会验证原凭据、真实选择角色并确认重置、验证旧拒新收、独立恢复账号/非目标/封停/INI，再验新拒旧收；启动的客户端均正常关闭。随机新密码只经进程环境传递；失败保留原记录并恢复，恢复不足不能通过。此项只证明凭据认证，不代表原游戏成功入场或账号封停有效。
+
+`gm_account_session.py` 提供同一明确 UID/CID 的 prepare/password/ban/unban/inspect/restore，原行和配置只存外部私有恢复点，具体 GM 操作另存事实；`client_login_probe.py` 观察原登录器的真实决定和所属客户端进程，明确不自动判游戏入场。新密码通过指定环境变量传入。`robot_web_session.py logout --uid <UID>` 可正常释放上线未完成但仍附着的指定 actor；需要作业完成与目标实际释放同时成立，便于联调失败后的复用收尾。
+
 副本走跑观察可用 `tools/client_observe.py --key 0x27 --double-tap`（同时传 workspace、server-platform、observation-dir 及有限 samples/interval），短按松开再按住方向；仍遵守所属窗口、焦点和五秒输入上限。它只采集真实帧，不自动判动作自然度。
 
 `python -B tools/party_relay_observe.py --workspace <工作区> --pcap <本轮抓包> --output <新JSON路径>` 解析本轮 relay TCP command4/5，以及12/13/20/25的HP、MP、受击结果和技能扣费后MP。支持 classic PCAP 的 Ethernet/Linux cooked IPv4，输入输出都在 `x/dnf-tool`，最多64MiB；可靠帧按长度拆包，TCP空洞、冲突重传、截断及CRC错误均拒绝。资源长度、目标引用和有符号HP按真实报文读取，负MP拒绝；应用层可靠重传保留，不能把同一帧的重传当成重复扣费。结果只证明收到的动作/资源字段，需结合本轮实际画面、内核及业务效果；处理旧pcap不算新一轮实战，显式夹具输入也不等于自然战斗触发。

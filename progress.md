@@ -2,6 +2,11 @@
 
 目标依据：桌面《DNF三项目验收与优化推进计划-审阅稿.md》，用户已授权按计划执行。
 
+- v28 当前接续点：重新核实原Linux game28115、robot19756/源码96752da就绪；无残留客户端、真人及SkillBot登录均0。明确真人账号17000015启动唯一客户端11152，连续当前图仍黑屏，约214秒时同一进程仍存活/响应且CPU有活动；独立进程采样记录早期外网连接后来消失，尚无原因结论。正常stop约7.94秒退出，无强杀或超时重启；未改地点/资源夹具。robot有怪低MP回退、真实loading暂停、重入/换房资源保留和恢复完整同步四项未执行，保留缺口，不能把认证启动或黑屏观察算业务通过。现场和原始收据在`sessions/linux/resource-live-v28/`，OBS-005继续开放。
+- 按止损规则推进独立项：native真实三组尺寸/DPI、全部卡片命中/详情、功能窗口及真实日志过滤共8类检查通过，原数据库保持、正常退出；新增`native_probe.py layout`并接入`NATIVE-GUI-LAYOUT-REG-001`。robot真实密钥弹窗与下载按钮、匿名401、ZIP两PEM对当前运行产物源码内嵌文件逐字节一致、四份运行密钥及game/robot进程保持，接入`ROBOT-LINUX-KEY-DOWNLOAD-LIVE-001`。DPI消息不代替物理显示器测试，密钥释放/错误配对/入场、日志完整功能及父项仍待。
+- 新合批`native-layout-linux-key`正式实跑`runs/20261203T083642-6fa73b0c/`：PASS2/FAIL0/PENDING0，11.96秒，各项独立判定。总索引`sessions/linux/resource-live-v28/acceptance.json`引用109个证据文件，全部哈希核对一致；最终独立读回无客户端、目标DB登录0、Web running0且无附着actor，原game/robot进程及地点保持。两端工具检查87条：Windows86通过/1条Linux专属跳过，Linux87通过；缺布局检查/异常退出、错误ZIP/不匹配/重复或缺文件均拒绝通过。清单174项/40注册工具/61批次有效，数量不作完成率；三产品本轮未修改。
+- **下一步**：客户端黑屏需依据当前进程/图形或加载事实换定位方法，不能再无依据重复启动；如客户端恢复，按桌面v25优先合并资源四状态与GM邮件真实领取/重登持久化。并行准备不依赖客户端的native/GM/robot尚未闭环项，GUI操作顺序执行。Linux/Windows整端业务对照、其他实有功能、全局恢复与固定版本整套复跑仍未完成；不能以本批PASS2交付。以下保留前批历史，不覆盖本段接续点。
+
 - v27 当前接续点：robot `96752da`已完整备份旧程序及整个7类配置目录后fresh部署，独立验证原/新程序hash与旧配置29文件，实际新PID19756就绪，原Linux game28115未重启。真实Web设手动target20/Auto off、Party技能off及安全范围[17000024,17000026)，保持这些明确集成配置；旧整套备份`/root/dnf-tool/robot-runtime/deploy-backups/20261203T080837635257Z`，未迁移原配置单文件。
 - ISSUE-012 Linux真实复验完成：同UID17000060在新副本先正常上线/下线，真实GM封停后该次上线工具仍按自身标准正确返回1；但新作业3已明确failed、error=`1/1 robot actions not confirmed`，保持实际requested1/accepted1/confirmed0/failed0。真实页面watchOperation对这条实际终态作业回显同一失败原因，未再次提交上线。定向Web释放pending actor、真实GM解封后7.80秒再次running，DB在线1，随后正常下线。总索引`sessions/robot-async-v27/acceptance.json`引用81个证据文件；具体异步反馈及解封项实际审阅通过，主执行器组合仍planned，封停明确原服务拒绝原因仍缺，不能提升GM-BAN或ROBOT-WEB完整父项。
 - 本批独立恢复账号原行/封停、非目标账号/封停指纹和GM INI；新增`restore --restore-character-location`从本批prepare原值只恢复CID41地点1/1，角色其他当前字段指纹保持。最终Web running0且该UID无actor，DB登录0；无真人客户端或本批活跃采集。两端最终工具检查85条：Windows84通过/1条Linux专属跳过，Linux85通过；原输出/退出码/时间在v27`checks/tool-{windows,linux}/`。清单172项/38注册工具/58批次有效，数量不是完成率。

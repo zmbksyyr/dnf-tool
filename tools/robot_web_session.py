@@ -1,6 +1,8 @@
 """Perform bounded Robot Web actions and verify actual asynchronous state."""
 import argparse
 from datetime import datetime, timezone
+import hashlib
+import io
 import json
 import os
 import re
@@ -8,9 +10,40 @@ from pathlib import Path
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.request
+import zipfile
 
 from browser_cdp import Browser
 from runtime_context import robot_runtime_session
+
+
+def key_archive_matches(data, expected):
+    """Require exactly the two bundled PEM files, including their actual bytes."""
+    if not data or len(data) > 65536 or set(expected) != {'privatekey.pem', 'publickey.pem'}:
+        return False
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            entries = archive.infolist()
+            if (len(entries) != 2 or {entry.filename for entry in entries} != set(expected)
+                    or any(entry.file_size > 16384 or entry.flag_bits & 1 for entry in entries)):
+                return False
+            return all(archive.read(name) == content for name, content in expected.items())
+    except (OSError, ValueError, RuntimeError, zipfile.BadZipFile):
+        return False
+
+
+def linux_key_hashes(paths):
+    """Read only owned runtime key files; never return their contents."""
+    script = (
+        'from pathlib import Path; import hashlib,json,sys; '
+        'paths=[Path(value).resolve(strict=True) for value in sys.argv[1:]]; '
+        "assert len(paths)==4 and all(p.is_relative_to(Path('/root/dnf-tool')) for p in paths); "
+        "print(json.dumps({str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}))"
+    )
+    result = subprocess.run(['wsl.exe', '-d', 'dnf-linux', '--', 'python3', '-B', '-c', script, *paths],
+                            capture_output=True, check=True, timeout=20)
+    return json.loads(result.stdout.decode('utf-8'))
 
 
 def wait(browser, expression, timeout=30):
@@ -79,7 +112,7 @@ def open_robot_page(browser, url):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("status", "online", "logout", "manual-config", "feedback", "party-config", "market-status", "party-debug-cycle"))
+    parser.add_argument("action", choices=("status", "online", "logout", "manual-config", "feedback", "party-config", "market-status", "party-debug-cycle", "key-download"))
     parser.add_argument("--workspace", required=True, type=Path)
     parser.add_argument("--observation-dir", required=True, type=Path)
     parser.add_argument("--count", type=int, default=5)
@@ -91,8 +124,8 @@ def main():
     parser.add_argument("--account-end", type=int, help="Party account range, exclusive end")
     parser.add_argument("--synchronous", action="store_true", help="Use direct online API only to diagnose a completed failed Web action")
     args = parser.parse_args()
-    if args.action == "market-status" and args.server_platform != "linux":
-        parser.error("market-status currently verifies the owned Linux services only")
+    if args.action in ("market-status", "key-download") and args.server_platform != "linux":
+        parser.error(args.action + " currently verifies the owned Linux services only")
     if args.uid:
         if args.action not in ("online", "logout") or args.synchronous or len(set(args.uid)) != len(args.uid) or min(args.uid) <= 0:
             parser.error("uid requires distinct positive existing targets and asynchronous online/logout")
@@ -131,7 +164,64 @@ def main():
             return browser.evaluate("api('operationStatus').then(resultOf)")
 
         facts["before"] = status()
-        if args.action == "party-debug-cycle":
+        if args.action == "key-download":
+            source = args.workspace / 'src/dnf-robot'
+            commit = subprocess.check_output(['git', '-C', str(source), 'rev-parse', 'HEAD'], text=True).strip()
+            if (subprocess.check_output(['git', '-C', str(source), 'status', '--porcelain'], text=True).strip()
+                    or commit != runtime['robot']['source_commit']):
+                raise ValueError('Key download requires the clean source of the actual running Robot')
+            facts['key_before'] = browser.evaluate("api('keypairStatus').then(resultOf)")
+            key = facts['key_before']
+            if not (key.get('game_valid') and key.get('config_valid') and key.get('default_valid')):
+                raise ValueError('This read-only download check needs valid existing game/config/default pairs')
+            paths = [key[name] for name in ('game_private', 'game_public', 'config_private', 'config_public')]
+            facts['key_files_before'] = linux_key_hashes(paths)
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            try:
+                with opener.open(runtime['web_url'] + '/api/keypair-download', timeout=10) as response:
+                    facts['anonymous_status'] = response.status
+            except urllib.error.HTTPError as error:
+                facts['anonymous_status'] = error.code
+                facts['anonymous_body_sha256'] = hashlib.sha256(error.read()).hexdigest()
+            facts['checks']['anonymous_download_rejected'] = facts['anonymous_status'] == 401
+            browser.evaluate("document.querySelector('[onclick=\"openKeyDialog()\"]').click();true")
+            wait(browser, "!busy&&document.getElementById('modal').open&&!!document.querySelector('[onclick=\"downloadDefaultKeypair()\"]')")
+            facts['key_dialog'] = browser.evaluate("[...document.querySelector('#modalBody .formgrid').children].map(x=>x.textContent)")
+            facts['checks']['key_status_rendered'] = browser.evaluate(
+                "api('keypairStatus').then(resultOf).then(r=>{const a=[...document.querySelector('#modalBody .formgrid').children].map(x=>x.textContent);"
+                "return a.length===16&&a[1]===keyStateText(r)&&a[3]===keyCompleteText(r)&&a[13]===r.game_private&&a[15]===r.game_public})")
+            private = directory / 'private-download'
+            private.mkdir(exist_ok=False)
+            browser.call('Page.setDownloadBehavior', {'behavior': 'allow', 'downloadPath': str(private)})
+            browser.evaluate("document.querySelector('[onclick=\"downloadDefaultKeypair()\"]').click();true")
+            downloaded = private / 'tw_game_keypair.zip'
+            deadline = time.monotonic() + 20
+            while not downloaded.is_file() and time.monotonic() < deadline:
+                time.sleep(.1)
+            if not downloaded.is_file():
+                raise RuntimeError('The actual browser download did not complete')
+            data = downloaded.read_bytes()
+            expected = {name: (source / 'internal/capability/keypair/defaults' / name).read_bytes()
+                        for name in ('privatekey.pem', 'publickey.pem')}
+            facts['checks']['downloaded_exact_bundled_pair'] = key_archive_matches(data, expected)
+            facts['download'] = {'path': str(downloaded), 'bytes': len(data),
+                                 'sha256': hashlib.sha256(data).hexdigest(),
+                                 'expected_files': {name: hashlib.sha256(content).hexdigest()
+                                                    for name, content in expected.items()}}
+            browser.evaluate('closeModal();true')
+            facts['key_after'] = browser.evaluate("api('keypairStatus').then(resultOf)")
+            facts['key_files_after'] = linux_key_hashes(paths)
+            facts['checks']['runtime_key_files_unchanged'] = (facts['key_files_after'] == facts['key_files_before']
+                                                              and facts['key_after'] == key)
+            facts['runtime_after'] = robot_runtime_session(args.workspace, 'linux')
+            facts['checks']['owned_services_preserved'] = (
+                facts['runtime_after']['game_pid'] == runtime['game_pid']
+                and facts['runtime_after']['robot']['main_pid'] == runtime['robot']['main_pid'])
+            facts['after'] = status()
+            facts['checks']['robot_online_count_preserved'] = facts['after'].get('running') == facts['before'].get('running')
+            facts['scope'] = ('Real RSA dialog and bundled-default download button, anonymous rejection, exact embedded PEM bytes, '
+                              'unchanged four runtime key files and service identities; no release, invalid-pair or game-login claim')
+        elif args.action == "party-debug-cycle":
             if facts["before"].get("running") != 0 or any(row.get("online") for row in facts["before"].get("robots", [])):
                 raise ValueError("Empty Party debug cycle requires no online Robots; existing sessions are preserved")
             facts["debug_before"] = browser.evaluate("api('partyDebugStatus').then(resultOf)")

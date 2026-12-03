@@ -27,6 +27,16 @@ GUI_CHECKS = (
     "selection_only_saves_both_instances_and_restores_last_across_restarts",
     "instance_metadata_unchanged_and_history_external_to_package",
 )
+LAYOUT_CHECKS = (
+    "title_bar_shows_live_cpu_and_memory",
+    "all_cards_and_controls_fit_at_default_minimum_and_125_percent_layout",
+    "all_19_mouse_hit_rectangles_match_visual_and_detail_selection",
+    "log_filter_and_clear_use_actual_console_text",
+    "horizontal_level_dp2_frida_robot_with_single_apply_aligned_right",
+    "feature_settings_and_auction_two_rows_four_columns",
+    "both_market_scope_is_fixed_and_logs_have_no_scrollbars",
+    "source_database_unchanged",
+)
 DATABASE_CHECKS = (
     "running_instance_refused", "native_full_logical_backup",
     "corrupt_backup_refused_without_data_writes", "failed_sql_import_preserved_active_database",
@@ -53,7 +63,7 @@ METRICS_PHASES = ("gui_only", "database_only", "two_architectures", "unrelated_r
 
 
 def probe_passed(operation, receipt, returncode, executable_hash):
-    required = {"gui": GUI_CHECKS, "database": DATABASE_CHECKS, "client": CLIENT_CHECKS,
+    required = {"gui": GUI_CHECKS, "layout": LAYOUT_CHECKS, "database": DATABASE_CHECKS, "client": CLIENT_CHECKS,
                 "metrics": METRICS_CHECKS}[operation]
     checks = receipt.get("checks", {})
     if (returncode != 0 or receipt.get("error") or
@@ -75,8 +85,9 @@ def probe_passed(operation, receipt, returncode, executable_hash):
                 if not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value) or value < 0:
                     return False
         return True
-    if operation in ("gui", "client"):
-        return receipt.get("passed") is True and receipt.get("gui_sha256") == executable_hash
+    if operation in ("gui", "client", "layout"):
+        return (receipt.get("passed") is True and receipt.get("gui_sha256") == executable_hash
+                and (operation != "layout" or receipt.get("exit_code") == 0))
     return (receipt.get("exe_sha256") == executable_hash and receipt.get("forced_cleanup") is False and
             receipt.get("source_data_unchanged") is True and receipt.get("longest_shadow_data_path", 0) >= 260 and
             checks.get("rename_window_recovery") == RECOVERY_PHASES)
@@ -84,7 +95,7 @@ def probe_passed(operation, receipt, returncode, executable_hash):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("gui", "database", "client", "metrics"))
+    parser.add_argument("operation", choices=("gui", "layout", "database", "client", "metrics"))
     parser.add_argument("--workspace", required=True, type=Path)
     parser.add_argument("--observation-dir", required=True, type=Path)
     parser.add_argument("--package", type=Path, help="Current verified native package")
@@ -116,7 +127,7 @@ def main():
         raise ValueError("Build and verify clean native sources before acceptance")
     output = workspace / "x/dnf-tool/products/windows"
     build = output / "dnf-native-output"
-    is_gui = args.operation in ("gui", "client", "metrics")
+    is_gui = args.operation in ("gui", "layout", "client", "metrics")
     executable = package / ("DNF-Native.exe" if is_gui else "resources/mysql-control.exe")
     build_receipt = json.loads((build / ("gui" if is_gui else "mysql-tools") /
                                 "build-receipt.json").read_text(encoding="utf-8"))
@@ -124,7 +135,7 @@ def main():
     actual_hash = sha256(executable)
     if actual_hash != build_receipt["output_sha256"] or any(sha256(source / name) != value for name, value in sources.items()):
         raise ValueError("Native package/build receipts do not match current source and executable")
-    name = {"gui": "gui-interactions", "database": "mysql-maintenance", "client": "gui-client",
+    name = {"gui": "gui-interactions", "layout": "gui-layout", "database": "mysql-maintenance", "client": "gui-client",
             "metrics": "gui-metrics"}[args.operation]
     before = set((build / "probes").glob("*/" + name + "/receipt.json"))
     script = source / "tests" / ("test_" + name.replace("-", "_") + ".py")

@@ -1,15 +1,40 @@
+import io
 from pathlib import Path
 import sys
 import unittest
+import warnings
+import zipfile
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-from robot_web_session import market_services_match, operation_outcome, operation_result, operation_success, party_debug_cycle_matches
+from robot_web_session import key_archive_matches, market_services_match, operation_outcome, operation_result, operation_success, party_debug_cycle_matches
 from gm_data_fixture import fingerprint
 from robot_login_fixture import restore_guard, stale_login
 
 
 class WebOperationTests(unittest.TestCase):
+    def test_key_download_wrong_pair_extra_duplicate_or_missing_file_cannot_pass(self):
+        expected = {'privatekey.pem': b'private sample', 'publickey.pem': b'public sample'}
+
+        def archive(rows):
+            stream = io.BytesIO()
+            with warnings.catch_warnings():
+                warnings.simplefilter('ignore', UserWarning)
+                with zipfile.ZipFile(stream, 'w') as output:
+                    for name, content in rows:
+                        output.writestr(name, content)
+            return stream.getvalue()
+
+        self.assertTrue(key_archive_matches(archive(expected.items()), expected))
+        for rows in ([('privatekey.pem', b'other'), ('publickey.pem', b'public sample')],
+                     [('privatekey.pem', b'private sample')],
+                     [*expected.items(), ('extra.txt', b'extra')],
+                     [('privatekey.pem', b'private sample'), ('privatekey.pem', b'private sample')],
+                     [('../privatekey.pem', b'private sample'), ('publickey.pem', b'public sample')]):
+            self.assertFalse(key_archive_matches(archive(rows), expected))
+        self.assertFalse(key_archive_matches(b'not a zip', expected))
+        self.assertFalse(key_archive_matches(b'x' * 65537, expected))
+
     def test_party_debug_stale_or_incomplete_report_cannot_prove_new_cycle(self):
         before = {"state": "ready", "started_at": "old"}
         capturing = {"state": "capturing", "started_at": "new", "event_count": 0, "dropped": 0}

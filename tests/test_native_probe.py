@@ -12,6 +12,22 @@ spec.loader.exec_module(probe)
 
 
 class NativeProbeTests(unittest.TestCase):
+    def test_layout_missing_checks_wrong_binary_or_abnormal_exit_cannot_pass(self):
+        receipt = {"checks": dict.fromkeys(probe.LAYOUT_CHECKS, True), "passed": True,
+                   "gui_sha256": "actual", "exit_code": 0}
+        self.assertTrue(probe.probe_passed("layout", receipt, 0, "actual"))
+        for name in probe.LAYOUT_CHECKS:
+            partial = copy.deepcopy(receipt)
+            del partial["checks"][name]
+            self.assertFalse(probe.probe_passed("layout", partial, 0, "actual"))
+        for field, value in (("exit_code", 1), ("exit_code", None), ("passed", False),
+                             ("error", "failed after collection")):
+            partial = copy.deepcopy(receipt)
+            partial[field] = value
+            self.assertFalse(probe.probe_passed("layout", partial, 0, "actual"))
+        self.assertFalse(probe.probe_passed("layout", receipt, 1, "actual"))
+        self.assertFalse(probe.probe_passed("layout", receipt, 0, "other"))
+
     def test_metrics_requires_all_real_phases_finite_counters_and_clean_shutdown(self):
         row = {"processes": {"123": "DNF-Native.exe"}, "displayed_cpu": 0.1,
                "windows_cpu": 0.1, "displayed_memory_mb": 20.0, "windows_memory_mb": 20.0}

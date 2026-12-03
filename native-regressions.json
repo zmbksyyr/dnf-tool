@@ -1,5 +1,11 @@
 [
   {
+    "id":"NATIVE-GUI-LAYOUT-REG-001","project":["dnf-native"],"title":"native真实三组尺寸/DPI布局、卡片命中及日志过滤",
+    "profiles":["windows"],"mode":"automated","parent_cases":["NATIVE-GUI-001","NATIVE-LOGS-001"],
+    "expected":"同一停止的独立实例上，默认/最小尺寸和125% DPI消息布局无越界或重叠，全部服务卡片鼠标命中与详情一致，功能窗口控件与两行四列维护入口布局正确；真实控制台日志大小写过滤、无匹配及清空还原正确；原数据库不变且正常退出。复用既有GUI探针，不启动游戏或占用服务端口；DPI消息不等于物理显示器/跨系统测试，日志编码/轮转和维护业务另验",
+    "checks":[{"tool":"native-layout-regress","kind":"json_equals","pointer":"/passed","expected":true}]
+  },
+  {
     "id":"NATIVE-TIMEZONE-PRIMITIVE-REG-001","project":["dnf-native"],"title":"实际32/64位打包glibc时间、五时区及夏令时转换对照",
     "profiles":["windows"],"mode":"automated","parent_cases":["NATIVE-METRICS-001","NATIVE-COMPAT-001"],
     "expected":"核实当前干净native源码、两宿主构建来源和实际哈希；实际加载打包glibc执行time/gettimeofday/realtime/monotonic及localtime/mktime，系统/太平洋/尼泊尔/豪勋岛/关闭夏令时五种时区与Windows API一致，2026含十个时间点及南北半球转换边界；Linux libc同显式TZ独立对照相同样本，系统时区不更改。任何缺架构/时区/样本、旧产物、失败或Linux差异拒绝通过。是兼容原语，不代替原ELF游戏日志/数据库/客户端时间和Windows整端验收",

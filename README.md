@@ -1,5 +1,11 @@
 # dnf-tool
 
+`python -B tools/windows_session.py confirm --workspace <工作区>` 只确认已经存在的同一控制器、初始化原game、已启用robot及协议就绪，不启动或重启进程，供启动观察失败后接续。`start` 为每次真实启动保存日志大小/时间基准；`python -B run.py run --batch native-live-log-sources --profile windows` 复用当前运行，核对真实 init/stdout/stderr/MySQL 来源、GUI路径及原文。旧会话可显式调用 `native_live_logs.py --workspace <工作区> --log-baseline <真实启动前基准JSON> --observation-dir <新目录>`；没有启动前基准时拒绝借旧日志通过。
+
+`python -B tools/windows_town_observe.py --workspace <工作区> --uid <账号UID>` 通过当前原生宿主的只读进程句柄，复用 Linux 原 ELF 的用户映射解析器；核对当前控制器、初始化game、宿主路径、原ELF哈希及进程身份，可加 `--samples 20 --interval .2` 有界采样。只证明实际actor/位置等状态，不代替自然度或客户端观察。v34合并四类日志、GM离线五字段双服务端实际写入恢复及Windows单一假人Web上下线，索引为 `sessions/windows-integration-v34/acceptance.json`。整栈正常退出语义仍有缺口，完整新轮联合编排仍planned。
+
+Linux `start-db` 支持已正常停止的现有数据库，同时拒绝当前仍有精确exe/config进程，停止也核实原进程消失。原MySQL5.7重启可能把仅ALTER保留的InnoDB自增值重算为现存MAX(id)+1；基线要记录实际值，不能把行数据不变写成计数器完全恢复。
+
 `tools/town_motion_observe.py --workspace <工作区> --observation <本轮原ELF样本JSON> --uid <假人UID> --player-uid <真人UID> --player-cid <真人CID> --output <新JSON>` 可重复指定假人，核对完整同actor样本、真实方向/位移及随后停步、真人位置保持；可加 `--before <切换前JSON> --village <村庄> --area <区域>` 关联180秒内同game/actor的异区到达。只分析指定证据，不执行新live，也不自动证明自然度或跟随配置因果。v33共用真实Auto窗口、两假人与一真人，已观察既有账号村庄跟随及停步、UID17000000自动闲逛、关闭Auto后的完整排空；自适应策略会覆盖隐藏摊位概率，UID17000001后段真实摆摊不算闲逛通过。资产/配置恢复及具体结果见`sessions/robot-follow-v33/acceptance.json`；`linux-robot-auto-town-follow-live`完整新轮编排仍planned，父项及Windows服务端另验。
 
 `python -B run.py run --batch native-ip-linux-quest-template --profile windows` 共用停止Windows源实例和当前Linux服务，顺序验native停止状态服务IP及GM非空任务模板。native仅复制真实19份cfg及auto.cnf标记，拒绝四种无效值、57处地址写入/其他字节保持、12份原件备份、同值无额外修改、重开保持和正常退出；不启动服务或数据库，不代替运行中拒绝/失败回滚/启动后的网络生效。GM真实导出/导入及触发写入失败回滚，`gm_guarded_regress.py --verify-table <schema.table>` 可为其他场景增加整表行/列指纹；本批两张任务表与既有角色/库存/账目/邮件/结构/触发器及INI均须恢复。两个单独批次为`native-ip-settings-regress`和`linux-gm-quest-template-regress`；native实际原ELF日志源留到Windows切端批次。

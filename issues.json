@@ -1,5 +1,49 @@
 [
   {
+    "id": "OBS-008",
+    "project": [
+      "dnf-tool",
+      "dnf-native"
+    ],
+    "cases": [
+      "NATIVE-RUNTIME-001",
+      "NATIVE-WINDOWS-INTEGRATED-START-STOP-LIVE-001"
+    ],
+    "status": "original-linux-monitor-delayed-stop-and-auxiliary-exit-semantics-open",
+    "kind": "original-ELF-stop-observation",
+    "summary": "v34正常停止Linux栈120秒后只剩原monitor2726；/proc及只读gdb显示网络工作线程仍在等待，后续精确归属复核时该原进程已自行消失，未发送补救信号，DB随后正常停止。不能宣称本轮Linux整栈正常停止。Windows当前game exit0、各辅助有exit1，无SIGSEGV/native fault；其语义和停止时点待有限两端对照，不直接归因兼容层，也不因此补写整栈PASS。",
+    "evidence": "x/dnf-tool/sessions/windows-integration-v34/operations/{stop-linux-stack,monitor-stop-state,monitor-stop-backtrace,finish-linux-stop,linux-terminal-recheck}/;windows-exit-check.json"
+  },
+  {
+    "id": "ENV-023",
+    "project": [
+      "dnf-tool"
+    ],
+    "cases": [
+      "NATIVE-WINDOWS-ACTUAL-LOG-SOURCES-LIVE-001",
+      "GM-BOTH-OFFLINE-FORM-FIELDS-REG-001",
+      "ROBOT-WINDOWS-SELECTED-SESSION-LIVE-001",
+      "NATIVE-WINDOWS-INTEGRATED-START-STOP-LIVE-001"
+    ],
+    "status": "preparation-and-observation-failures-retained-corrected",
+    "kind": "acceptance-tool-corrections",
+    "summary": "v34 fresh配置生成器ConfigParser默认小写导致Robot明确unknown robotapi，修正新配置大小写后在同控制器只启动Robot、原game保持；新增windows_session confirm只确认现有控制器/真实原game/robot/协议，不重新启动。真实日志初判因GUI路径含./及混合分隔符失败，按等效规范路径比较后四源原文成立；初次失败保留。linux_session补正常stopped数据库恢复入口及精确exe/config活进程拒绝，实际恢复和正常停止通过。",
+    "evidence": "x/dnf-tool/sessions/windows-integration-v34/acceptance.json"
+  },
+  {
+    "id": "ENV-024",
+    "project": [
+      "dnf-tool"
+    ],
+    "cases": [
+      "NATIVE-DATABASE-001"
+    ],
+    "status": "mysql57-restart-counter-recomputation-recorded",
+    "kind": "database-baseline-lifecycle",
+    "summary": "本批Linux原MySQL5.7正常重启后，5张InnoDB表行字节均不变，但此前仅ALTER保留的AUTO_INCREMENT按MAX(id)+1重算：robot_stall57→1、robot_stall_config10→2、creature_items40→36、letter4→1、user_items491→431。作为原DB生命周期差异明确记录，不能假称计数器完全恢复；下次基线据实际重算值建立，不新增持久计数器仿真或删除自然统计。",
+    "evidence": "x/dnf-tool/sessions/windows-integration-v34/linux-data-guard.json;operations/restart-linux-database/child.json"
+  },
+  {
     "id": "ENV-022",
     "project": [
       "dnf-tool"

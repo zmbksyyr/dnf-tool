@@ -106,9 +106,47 @@ def overview(state):
     return {key: state[key] for key in names if key in state}
 
 
+def record_log_baseline(instance, directory):
+    files = {}
+    for folder in (instance / 'home/neople/game/log', instance / 'service-logs', instance / '.mysql'):
+        if folder.exists():
+            for path in folder.rglob('*'):
+                if path.is_file() and ('log' in path.name or path.suffix == '.init'):
+                    info = path.stat()
+                    files[str(path)] = {'size': info.st_size, 'mtime_ns': info.st_mtime_ns}
+    path = directory / ('logs-before-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ') + '.json')
+    save(path, {'at': now(), 'files': files})
+    return str(path)
+
+
+def confirm_running(state, state_path, window, gui, channel_probe, stun_probe):
+    """Confirm an existing launch after a failed observation, without launching anything."""
+    if state["phase"] not in ("starting", "running") or not window:
+        raise ValueError("Confirmation requires the existing starting/running controller")
+    kernel, handle = controller_handle(state["pid"], Path(state["package"]))
+    if not handle:
+        raise ValueError("The recorded controller has exited")
+    try:
+        manifest = read_ini(Path(state["instance"]) / "services.ini")
+        require_robot = manifest.has_section("robot") and manifest["robot"].get("enabled") == "1"
+        if "应用已初始化" not in gui.service_row(window, "game"):
+            raise ValueError("The same original game is not initialized; keep observing its current process")
+        if require_robot and "进程运行中" not in gui.service_row(window, "robot"):
+            raise ValueError("The enabled Robot is not running")
+        protocols = {"channel_protocol": channel_probe(7001), "stun_protocol": stun_probe()}
+        facts = {"at": now(), "prior_phase": state["phase"], "controller_pid": state["pid"],
+                 "launch_performed": False, "rows": gui.rows(window), **protocols}
+        state.update(phase="running", initialized_at=facts["at"], rows=facts["rows"], **protocols)
+        state.setdefault("confirmations", []).append(facts)
+        save(state_path, state)
+        return facts
+    finally:
+        kernel.CloseHandle(handle)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("prepare", "repair-fixture", "start", "status", "stop"))
+    parser.add_argument("action", choices=("prepare", "repair-fixture", "start", "confirm", "status", "stop"))
     parser.add_argument("--workspace", required=True, type=Path)
     parser.add_argument("--source", type=Path)
     parser.add_argument("--package", type=Path)
@@ -190,10 +228,12 @@ def main():
         for key in ("stopped_at", "diagnostics", "initialized_at", "initialization_seconds", "rows",
                     "current_rows", "controller_alive_now", "checked_at", "window_response_ms", "web_http_now"):
             state.pop(key, None)
+        log_baseline_path = record_log_baseline(instance, root)
         process = subprocess.Popen([str(package / "DNF-Native.exe"), "--instance", str(instance)],
                                    cwd=package, startupinfo=gui.hidden_startup(),
                                    creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
-        state.update(phase="starting", pid=process.pid, started_at=now(), package=str(package))
+        state.update(phase="starting", pid=process.pid, started_at=now(), package=str(package),
+                     log_baseline_path=log_baseline_path)
         save(state_path, state)
         window = gui.wait_for(owned_window, "owned native controller", 30)
         baseline = len(gui.log_text(window))
@@ -207,6 +247,8 @@ def main():
                      rows=gui.rows(window), channel_protocol=channel(7001), stun_protocol=stun())
         (root / "controller-start.txt").write_text(gui.log_text(window), encoding="utf-8")
         save(state_path, state)
+    elif args.action == "confirm":
+        confirm_running(state, state_path, owned_window(), gui, channel, stun)
     elif args.action == "stop":
         window = owned_window()
         kernel, handle = controller_handle(state["pid"], package) if state.get("pid") else (None, None)

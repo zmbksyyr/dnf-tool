@@ -2,6 +2,13 @@
 
 目标依据：桌面《DNF三项目验收与优化推进计划-审阅稿.md》，用户已授权按计划执行。
 
+- v34 当前接续点：执行桌面v30的B，复用已构建当前完整包及既有Windows实例，实际切端合并native四类真实日志、GM离线五字段双服务端写入恢复、robot指定UID17000000异步上下线及原ELF/DB读回。Linux原game28115/robot19756正常请求停止，Windows同控制器11116/game11680/robot7388运行期间不重启game；无真人客户端。三产品源码本批未改。
+- 三具体项实际审阅PASS：native GUI四源路径和当前文件原文一致，新段ready/依赖标记拒旧日志；GM同二进制c27c0ff在两端分别实际写入五字段并独立核对完整源表/账单/金库/配置原字节恢复；Windows假人CID1在原ELF真实actor3/地点2/3/540/243，与Web和DB仅目标在线一致，真实下线后原ELF空/DB离线/无附着actor。没有用新Web工具成功提升全部父项、动作自然度或Windows全部业务。
+- 整栈启停项PARTIAL：Linux原monitor2726在正常停止120秒后仍存活，/proc和只读gdb记录等待线程；发送补救信号前精确身份复查发现已退出，未发SIGKILL，DB随后正常停止。Windows首次fresh配置工具把大小写敏感键写小写，被Robot明确拒绝；纠正后同控制器仅启动robot，新增confirm核对原控制器/已初始化game/robot/协议，不重复start。正常关闭控制器38.565秒，原game exit0，所有owned进程消失；部分辅助原ELF exit1语义/时点对照仍待，无SIGSEGV/native fault。见OBS-008及ENV-023。
+- 本批恢复和数据保护：Windows停服后单独3307临时只读复查655表并正常退出；资产/非目标/结构/计数器保持，仅保留目标原服务登录/游玩统计、追加周期及频道停服汇总。完整旧Windows robot目录和备份哈希核对，保留明确当前fresh集成配置Auto off/target0供后续验收，services.ini/GM INI/environment原字节保持。Linux数据库实际stopped→running→正常停止通过，655表行资产/非目标保持；五表InnoDB计数器按MAX(id)+1重算，明确不声称计数器完全恢复，见ENV-024/linux-data-guard.json。历史全局恢复仍待。
+- 新增native_live_logs.py和windows_town_observe.py；前者注册可复用当前启动批次，后者复用Linux同原ELF用户map解析器并持只读进程句柄。新增正常数据库重启/仍活进程拒绝和同控制器确认回归。最终工具121条：Windows120通过/1Linux专属skip，Linux121全通过；清单187项/44注册工具/71批次/79功能父项有效。总索引`sessions/windows-integration-v34/acceptance.json`，完整联合live编排仍planned，旧结果不能补新轮通过。
+- **下一步**：两端当前均stopped、无本批产品进程及3306/8111/8112/10011监听。下一批优先复用已完成fresh配置的当前Windows包，正常完整启动并正式调用四日志工具，携带已有Linux基准的GM/robot业务缺口；有限核对原辅助ELF的退出码/停止时点及Linux慢monitor，不展开无边界原ELF修复。继续补Windows客户端/战斗、GM其余管理、robot社交交易及loading/重入恢复，最终固定版本全适用项完整复跑仍未完成，目标active。以下为历史接续点。
+
 - v33 当前接续点：按桌面v29计划A实际合并robot城镇自动模式/既有账号跟随/Web停止排空。Linux原game28115和robot19756/96752da保持；真人6916/UID17000015/CID21真实正常进城，从gate1/1走到公共1/0。保存655表/配置，候选名单暂限UID17000000/CID1、17000001/CID2，原其余41行只作可恢复排除。
 - 跨区跟随具体项实际观察：原两actor1197/1198位于2/3及2/8，follow_account设真人账号、真实Auto窗口关闭固定出生并保存后，同两actor到1/0。20秒原ELF采样各有12处位置及方向/停步，Web一致、真人位置保持；真实连续帧已审阅，显示走动姿态和停止。既有规则读取最近角色所在村庄并选合格区域/范围，不是实时坐标追踪。另关闭follow、固定范围后，UID17000000有11处位置及方向/停步，构成有限自动闲逛具体结果。
 - 自适应隐藏摊位概率0被策略覆盖，UID17000001在后段自然普通摆摊，其store状态不算两假人全部闲逛通过；不据此新造禁摆摊功能。真实Auto窗口取消启用并保存后，三次采样确认enabled=false、actors/running/leased0、DB仅真人、Web无附着actor；真人正常stop7.547秒，本批登录器/客户端退出。初次快照键大小写KeyError在任何写入前，原失败保留，详ENV-022。

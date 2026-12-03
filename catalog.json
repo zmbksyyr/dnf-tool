@@ -9,6 +9,21 @@
     }
   },
   "tools": {
+    "native-live-log-sources": {
+      "description": "Reuse the current Windows original-game launch and its pre-launch log baseline to verify four real GUI log sources against independent current file content",
+      "argv": [
+        "{python}",
+        "-B",
+        "{tool_root}/tools/native_live_logs.py",
+        "--workspace",
+        "{workspace}",
+        "--observation-dir",
+        "{observation_dir}/sources"
+      ],
+      "timeout": 90,
+      "stage": 10,
+      "parallel_safe": false
+    },
     "native-ip-settings-regress": {
       "description": "停止状态真实GUI服务IP拒绝/写入/备份/重开；仅复制真实cfg和auto.cnf标记，不启动服务或数据库",
       "argv": [
@@ -369,6 +384,21 @@
     }
   },
   "batches": {
+    "native-live-log-sources": {
+      "description": "Current Windows launch: real init/stdout/stderr/MySQL GUI sources with recorded fresh log baseline",
+      "cases": [
+        "NATIVE-WINDOWS-ACTUAL-LOG-SOURCES-LIVE-001"
+      ]
+    },
+    "windows-integration-live": {
+      "description": "Shared original Windows ELF launch/logs, exact GM field effect and selected Robot Web/core/database; planned live lifecycle remains explicit",
+      "cases": [
+        "NATIVE-WINDOWS-ACTUAL-LOG-SOURCES-LIVE-001",
+        "GM-BOTH-OFFLINE-FORM-FIELDS-REG-001",
+        "ROBOT-WINDOWS-SELECTED-SESSION-LIVE-001",
+        "NATIVE-WINDOWS-INTEGRATED-START-STOP-LIVE-001"
+      ]
+    },
     "linux-robot-auto-town-follow-live": {
       "description": "共用真人/两假人联合观察自动闲逛、既有账号村庄跟随及停止排空；完整新轮编排待接入",
       "cases": [
@@ -1296,6 +1326,97 @@
           "pointer": "/repos/dnf-robot/commit"
         }
       ]
+    },
+    {
+      "id": "NATIVE-WINDOWS-ACTUAL-LOG-SOURCES-LIVE-001",
+      "project": [
+        "dnf-native"
+      ],
+      "title": "Windows 当前原 ELF 四类实际日志源与 GUI 显示对应",
+      "profiles": [
+        "windows"
+      ],
+      "mode": "automated",
+      "parent_cases": [
+        "NATIVE-LOGS-001",
+        "NATIVE-GUI-001"
+      ],
+      "expected": "同一真实运行控制器及原game初始化；启动前日志大小/时间基准早于本次启动；实际init/stdout/stderr/MySQL新段包含来源标记，GUI选中路径与对应原文件原文一致，前后game身份保持。拒绝旧就绪标记、未变文件、其他路径或缺原文；不代替完整日志父项。",
+      "checks": [
+        {
+          "tool": "native-live-log-sources",
+          "kind": "json_equals",
+          "pointer": "/passed",
+          "expected": true
+        }
+      ],
+      "observed_evidence": "x/dnf-tool/sessions/windows-integration-v34/acceptance.json"
+    },
+    {
+      "id": "GM-BOTH-OFFLINE-FORM-FIELDS-REG-001",
+      "project": [
+        "dnf-gm"
+      ],
+      "title": "GM 离线五字段失焦写入、双服务端独立读回恢复",
+      "profiles": [
+        "windows"
+      ],
+      "mode": "planned",
+      "parent_cases": [
+        "GM-MONEY-001",
+        "GM-COIN-001",
+        "GM-CERA-001",
+        "GM-ACCOUNT-CARGO-001"
+      ],
+      "expected": "同一当前GM构建分别连接Linux/Windows独立原服务端；真实选离线CID1，金币123456/复活币77/点券4321/赠点321/账号金币888888失焦实际写入；分别独立核对源角色/库存/选角及金库、账单完整表和配置原字节恢复。两端实际初态另记，不推断在线缓存或客户端即时效果。",
+      "steps": [
+        "每端确认精确独立数据库及目标离线，保存当前可恢复字段和原INI",
+        "gm_guarded_regress.py --server-platform <linux|windows> --case-prefix gm.form.fields --verify-table taiwan_cain.account_cargo --verify-table taiwan_billing.cash_cera --verify-table taiwan_billing.cash_cera_point --preserve-config；另带workspace和新observation-dir",
+        "核对真实GUI逐字段SQL与两端构建身份，独立完整源数据/表/INI恢复；两端分别登记"
+      ],
+      "observed_evidence": "x/dnf-tool/sessions/windows-integration-v34/acceptance.json",
+      "next": "两端本批实际具体通过；双端切换和全部操作恢复编排仍planned，不以旧收据作为新轮通过。"
+    },
+    {
+      "id": "ROBOT-WINDOWS-SELECTED-SESSION-LIVE-001",
+      "project": [
+        "dnf-robot"
+      ],
+      "title": "Windows 指定假人 Web 异步上下线、原 ELF 与数据库一致及释放",
+      "profiles": [
+        "windows"
+      ],
+      "mode": "planned",
+      "parent_cases": [
+        "ROBOT-ONLINE-001",
+        "ROBOT-WEB-002"
+      ],
+      "expected": "同一原game当前robot，Auto关闭，真实Web只选UID17000000；确认异步结果、CID1实际原ELF actor及Web地点、DB只目标在线，真实Web下线后无actor/附着、DB离线；非目标及资产保持，保留原登录游玩统计。无真人客户端，不证明动作自然度或战斗。",
+      "steps": [
+        "保存当前版本、完整配置及全表保护，核对手动模式且无其他会话",
+        "robot_web_session.py online --server-platform windows --uid 17000000；windows_town_observe.py独立采样同一原ELF，再读所属数据库",
+        "真实Web logout定向下线，再采原ELF与DB；独立核对资产/非目标及恢复"
+      ],
+      "observed_evidence": "x/dnf-tool/sessions/windows-integration-v34/acceptance.json",
+      "next": "单项工具已可复用，完整新轮live操作/保护/恢复编排仍planned；Linux可比既有结果引用，不提升全部Web或平台业务。"
+    },
+    {
+      "id": "NATIVE-WINDOWS-INTEGRATED-START-STOP-LIVE-001",
+      "project": [
+        "dnf-native"
+      ],
+      "title": "Windows 当前整包原 ELF 启动就绪及整组停止退出语义",
+      "profiles": [
+        "windows"
+      ],
+      "mode": "planned",
+      "parent_cases": [
+        "NATIVE-RUNTIME-001",
+        "NATIVE-COMPAT-001"
+      ],
+      "expected": "确认当前整包来源及同ELF/PVF；原game本轮真实初始化、协议就绪、相关GM/robot效果；正常收尾核实所属进程及各原ELF退出语义，辅助非零不得只因进程消失认正常。",
+      "observed_evidence": "x/dnf-tool/sessions/windows-integration-v34/acceptance.json",
+      "next": "本批实际业务、日志与game exit0成立，但首次工具生成错误配置导致启动中断、辅助原ELF多为exit1尚缺退出语义/停止时序对照，因此整项PARTIAL，后续正常完整启停仍须复验。"
     }
   ],
   "case_files": [

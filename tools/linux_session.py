@@ -42,8 +42,10 @@ def ensure_windows_stopped(workspace):
 def start_database(workspace, state, state_path):
     ensure_windows_stopped(workspace)
     mysql = state["mysql"]
-    if mysql["phase"] != "initialized":
-        raise ValueError("Database is not in the initialized state; inspect its process before any restart")
+    if mysql["phase"] not in ("initialized", "stopped"):
+        raise ValueError("Database is not initialized or normally stopped; inspect its process before any restart")
+    if database_processes(mysql):
+        raise ValueError("The private Linux database is still alive; inspect the same process")
     with socket.socket() as probe:
         probe.bind(("0.0.0.0", 3306))
     root = isolated_root(state["root"]).parent / "mysql"
@@ -84,6 +86,23 @@ def owned_services(root):
                               "process_root": str((entry / "root").resolve(strict=True))})
         except (OSError, RuntimeError):
             continue
+    return found
+
+
+def database_processes(mysql):
+    """Find this database by its executable and exact config, including socket-only processes."""
+    executable = (Path(mysql["basedir"]) / "bin/mysqld").resolve()
+    argument = ("--defaults-file=" + mysql["config"]).encode()
+    found = []
+    for row in owned_services(executable.parent):
+        if Path(row["exe"]) != executable:
+            continue
+        try:
+            arguments = Path(f"/proc/{row['pid']}/cmdline").read_bytes().split(b"\0")
+        except FileNotFoundError:
+            continue
+        if argument in arguments:
+            found.append(row)
     return found
 
 
@@ -293,6 +312,11 @@ def stop_session(workspace, state, state_path, database=True):
                 raise ValueError("Linux database process ownership changed")
             subprocess.run(["/opt/mysql57/bin/mysqladmin", "--no-defaults", "--user=root", "--protocol=SOCKET",
                             "--socket=" + str(Path(mysql["root"]) / "mysql.sock"), "shutdown"], check=True)
+        deadline = time.monotonic() + profile["shutdown_timeout_seconds"]
+        while database_processes(mysql) and time.monotonic() < deadline:
+            time.sleep(0.2)
+        if database_processes(mysql):
+            raise TimeoutError("The private Linux database is still alive after shutdown; inspect the same process")
         mysql["phase"] = "stopped"
     if os.path.ismount(root / "proc"):
         subprocess.run(["umount", str(root / "proc")], check=True)

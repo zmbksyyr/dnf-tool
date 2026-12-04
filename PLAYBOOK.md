@@ -197,7 +197,10 @@ SELECT uid FROM d_starsky.robot_registry ORDER BY uid;
 
 1. 正常停服务，选择客户端副本导入 PVF 和密钥，比较哈希与真实配对，检查 `.mysql\client-sync-*` 备份。外部文件变动后核对两灯和重新同步。测试缺私钥的默认补齐，以及非法/冲突密钥拒绝时文件保持。登录器在副本验证默认值、错误凭据、签发、启动及游戏地址传递，实际进游戏在 B11。
 2. 自动编码测试移除 `DNF_NATIVE_SCRIPT_ENCODING`。显式场景在 `[game]` 下一个连续 `envN` 中分别设 `GBK`、`BIG5`，用对应 PVF 验证加载。无效值场景检查新 game stderr 的拒绝原因。各轮恢复原 INI 和 PVF。
+   - Windows 使用 `tests/test_pvf_templates.py` 核对自带 PVF 的自动 BIG5，以及 `--pvf <jbz69 Script.pvf> --expect-encoding GBK` 的自动 GBK。核对原版加载器读回和宿主的 `source=auto` 日志，并记录两份 PVF 的哈希。
+   - Linux 可在独立进程用 `tests/test_linux_pvf.py` 对同一 ELF 分别检查 BIG5 和 GBK。测试前准备该 ELF 所用的 i386 glibc 和共享库，为两轮指定不同输出目录。Linux 对照模块要求显式设置编码，省略或填入非法值会退出 126。记录这项平台差异，并按本轮冻结的判据给出结论。实际客户端装备和共享宠物仍按 B11 验证。 [Linux PVF 对照模块](../dnf-native/docs/README.md#linux-pvf-对照模块)
 3. 由 Native 维护时停用 Robot，启动控制器持有的数据库。依次核对兼容检查、重建并同步两套 UTF-8 iteminfo、恢复上版索引的 PVF 匹配门禁。分别在可丢弃副本验证四项红字操作的备份、影响范围和失败恢复。用数据库日期核对两市场本月与下月表，记录启动和运行中 15 分钟检查，各市场业务成交在 B11。
+   - Windows 控制器负责缺表重建和 15 分钟检查。原版 Linux 对照可读回当前月和下月的表及其快照来源。若该部署没有控制器入口，在 N-A-05 记录不适用依据。 [月表维护实现](../dnf-native/src/controller/monthly_tables.h)
 4. 在窗口与功能弹窗验证不同尺寸和 DPI 下的完整布局、Tab/方向键/回车/空格/Esc、关于及打开包内 GM。 [客户端同步实现](../dnf-native/src/controller/client_sync.h) · [PVF 编码实现](../dnf-native/src/runtime/pvf.c) · [拍卖说明](../dnf-native/docs/README.md)
 
 ### B7 Robot Web 基础

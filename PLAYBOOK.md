@@ -66,6 +66,9 @@ python -B tools/build_all.py
 - 在“功能”启用 Robot 后，Native 才把它加入自动启动列表。首次启动通常生成 `<INST>\robot\conf\config.ini` 及宿主 profile，既有配置在普通重启时保留。核对实际 `[robot] config_dir`，其中 `[Robot] DfGameR`、`[Services] Root`、`RunScript`、数据库和端口均须属于本轮实例。Windows 以 Native 宿主 profile 管理服务，Linux 按独立部署配置。 [Robot 启动源码](../dnf-native/src/controller/service_processes.h) · [Windows 接入约定](../dnf-robot/doc/windows.md)
 - `UID 17000000/CID 1/Lv 76/Job 3`、guard `17999999` 和可选客户端测试账号 `18000000` 是旧联调夹具。先查本轮数据，再准备等价夹具并记录实际 UID/CID、归属和初值。克隆、封停、改密、Cleanup 和 Purge 使用专用账号或可丢弃副本。桩字段和人工导入的夹具写入证据。
 
+- 本机用 WSL 2 做 Linux 对照时，在已启用 WSL 和虚拟机平台且完成必要重启的 Windows 上运行 `wsl.exe --list --verbose`，核对专用发行版 `dnf-linux` 的版本为 2，再用 `uname -r` 和 `python3 --version` 确认实际运行环境。本轮 Windows 10 LTSC `19044.1288` 的打包版 WSL 3.0.5 返回 `WSL_E_OS_NOT_SUPPORTED`，改用 Windows 自带 WSL 与微软签名的 WSL 2 内核包，导入 Ubuntu 22.04 后通过。按本机 Windows build 选择安装方式，下载后核对哈希或签名。
+- 从正在运行的 Windows 测试实例导出业务库，正常停服后导出应用账号。在 WSL 的独立目录准备原版 ELF/PVF 和同版本 MySQL，再初始化、启动 MySQL，恢复业务库与应用账号。游戏启动前核对登录状态，分别记录快照来源、过期测试会话的调整和 Linux 数据库 UUID。Linux 工具以 `/mnt/d/cache/dnf` 为本轮工作区，游戏副本位于 `/root/dnf-tool/game-root`。核对 ELF/PVF 哈希、16 个预期服务、game 本次初始化日志和实际协议。从 WSL 内发起 STUN UDP 探测，从 Windows 核对客户端及 GM 所用 TCP 端点。 [Linux 对照工具](README.md)
+
 基线 SQL 从所属 MySQL 执行。创建 Robot schema 或夹具前先核对表是否存在。以下用旧 UID/CID 举例，替换成实际目标。保留独立读回，避免将凭据、密码哈希或私钥放进共享报告。
 
 ```sql

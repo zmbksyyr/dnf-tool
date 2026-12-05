@@ -214,7 +214,7 @@ SELECT uid FROM d_starsky.robot_registry ORDER BY uid;
 ### B8 Robot 业务与维护
 
 1. 手动业务前记录 Auto 设置，停 Auto 并等待 actor 到符合操作前置。Online 选明确 UID，核对本轮作业终态、角色 CID、原服务 actor、`login_status`。Logout 核对 actor 释放、DB 离线及可再次上线。异步作业取法见 6.2。
-2. Move 划定实际起点、终点和区域，核对动作终态及坐标；报 actor 忙时核对调度、当前状态和地图。Shout 记录本地/世界唯一标记与发送数，实际客户端接收转 B11。Store 给每个角色选已验证可摆摊的位置，避开村庄编号 7 及公会专用区域。核对普通摊、分解摊及批量结果、库存范围与收摊。遇 `store_err_0x3e` 记录游戏端实际村庄、区域和坐标，换到已验证位置作对照。 [摆摊区域规则](../dnf-robot/internal/shared/area_policy.go)
+2. Move 划定实际起点、终点和区域，核对动作终态及坐标。报 actor 忙时核对调度、当前状态和地图。Shout 记录本地/世界唯一标记与发送数，实际客户端接收转 B11。用工具栏 Store 验证普通摊单个与批量结果，核对 `store_display_ack`、库存范围与收摊。用 Auto 调度验证分解摊，观察 `disjoint_active` 和 `store_disjoint_running`，独立核对分解角色的物品库存和普通摊商品记录，停用 Auto 后核对收摊。选已验证可摆摊的位置，避开村庄编号 7 及公会专用区域。遇 `store_err_0x3e` 记录游戏端实际村庄、区域和坐标，换到已验证位置作对照。 [摆摊区域规则](../dnf-robot/internal/shared/area_policy.go) · [摆摊调度](../dnf-robot/internal/scheduler/actor_runtime.go)
 3. Create 使用本轮可丢弃 UID，保存分配结果、账号与 CID、选角槽、库存/技能及 registry。Cleanup 先对准确 UID 执行 `cleanupRobots` 预览（`force:false`），核对候选、保护和归属后才执行定向修改。`force:true` 无范围是整批清理入口。Purge 用 UI 解锁并核对 UID/CID，分别验证账号与单角色范围，保存非目标和 guard 对照。Cleanup/Purge 的后台完成以本轮日志和独立 DB 回读为准。
 4. 补足与降载按冻结规模做阶梯变化，核对租约、actor、registry 和排空。用独立栈验证受控断线和恢复，平时停服走正常入口，故障轮单独记录注入条件、断线、租约释放、重入与最终恢复。恢复 Auto 及配置并清理本轮账号。 [账号生命周期实现](../dnf-robot/internal/capability/robotlifecycle/lifecycle.go) · [调度实现](../dnf-robot/internal/scheduler/lifecycle.go)
 
@@ -371,7 +371,7 @@ SELECT uid FROM d_starsky.robot_registry ORDER BY uid;
 | R-W-04 | Online | Online 对话框 | 选中/按数量上线；异步终态确认 | B8 |
 | R-W-05 | Move | 工具栏 | 选中目标移动并确认终态 | B8 |
 | R-W-06 | Shout | 工具栏 | 本地/世界喊话，模板与计数正确 | B8 |
-| R-W-07 | Store | 工具栏 | 普通摊/分解摊/批量，库存与状态一致 | B8 |
+| R-W-07 | Store | 工具栏 Store、Auto | Store 普通摊及批量，Auto 分解摊，核对库存和状态 | B8 |
 | R-W-08 | Leave guild | 工具栏 | 退会成功、服务器清理、可重入 | B11 |
 | R-W-09 | Logout | 工具栏 | 定向下线，actor 释放，DB 离线 | B8 |
 | R-W-10 | Cleanup | 对话框 | 清理残留会话/进程/记录，范围正确 | B8 |

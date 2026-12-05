@@ -21,6 +21,48 @@ def restore_guard(record, row):
         raise ValueError("Login row changed outside the fixture; refuse to overwrite it")
 
 
+def gm_database(workspace):
+    import pymysql
+
+    cfg = configparser.RawConfigParser()
+    cfg.read(workspace / "x/dnf-tool/sessions/gm/config/settings.ini", encoding="utf-8-sig")
+    return pymysql.connect(host=cfg.get("db", "host"), port=cfg.getint("db", "port"),
+                           user=cfg.get("db", "user"), password=cfg.get("db", "pwd"),
+                           charset="utf8mb4", autocommit=True, cursorclass=pymysql.cursors.DictCursor)
+
+
+def owned_database_path(cur, runtime):
+    cur.execute("SELECT @@datadir AS datadir")
+    datadir = cur.fetchone()["datadir"].replace("\\", "/").rstrip("/")
+    if runtime["platform"] == "linux":
+        owned = datadir == "/root/dnf-tool/mysql/data"
+    else:
+        owned = Path(datadir).resolve().is_relative_to(Path(runtime["instance"]).resolve())
+    if not owned:
+        raise ValueError("Fixture database identity does not match the owned runtime")
+    return datadir
+
+
+def recorded_client_uid(workspace, cur):
+    path = workspace / "x/dnf-tool/sessions/client/state.json"
+    if not path.is_file():
+        return 0
+    account = json.loads(path.read_text(encoding="utf-8"))["account"]
+    cur.execute("SELECT UID AS uid FROM d_taiwan.accounts WHERE accountname=%s", (str(account),))
+    rows = cur.fetchall()
+    if len(rows) != 1 or int(rows[0]["uid"]) <= 0:
+        raise ValueError("The recorded client login must resolve to one owned account")
+    return int(rows[0]["uid"])
+
+
+def resolve_client_uid(workspace, runtime):
+    if not (workspace / "x/dnf-tool/sessions/client/state.json").is_file():
+        return 0
+    with gm_database(workspace) as conn, conn.cursor() as cur:
+        owned_database_path(cur, runtime)
+        return recorded_client_uid(workspace, cur)
+
+
 def change(workspace, runtime, path, action, uid=None, robot_status=None):
     """Write a receipt first; restoration changes only the selected status field."""
     path = path.resolve()
@@ -28,30 +70,20 @@ def change(workspace, runtime, path, action, uid=None, robot_status=None):
         raise ValueError("Keep the fixture receipt under x/dnf-tool")
     record = json.loads(path.read_text(encoding="utf-8")) if action == "restore" else None
     uid = record["uid"] if record else uid
-    client_path = workspace / "x/dnf-tool/sessions/client/state.json"
-    player = int(json.loads(client_path.read_text(encoding="utf-8")).get("account", 0)) if client_path.exists() else 0
-    if not uid or uid == player or not 17000000 <= uid <= 17000999:
+    if not uid or not 17000000 <= uid <= 17000999:
         raise ValueError("Use an owned test Robot, excluding the real client")
     if action == "apply":
         target = next((row for row in robot_status.get("robots", []) if row["uid"] == uid), None)
         if path.exists() or not target or target.get("online"):
             raise ValueError("A new receipt and an offline loaded Robot are required")
-    cfg = configparser.RawConfigParser()
-    cfg.read(workspace / "x/dnf-tool/sessions/gm/config/settings.ini", encoding="utf-8-sig")
-    import pymysql
-    conn = pymysql.connect(host=cfg.get("db", "host"), port=cfg.getint("db", "port"),
-                           user=cfg.get("db", "user"), password=cfg.get("db", "pwd"),
-                           charset="utf8mb4", autocommit=True, cursorclass=pymysql.cursors.DictCursor)
+    conn = gm_database(workspace)
     try:
         with conn.cursor() as cur:
-            cur.execute("SELECT @@datadir AS datadir")
-            datadir = cur.fetchone()["datadir"].replace("\\", "/").rstrip("/")
-            if runtime["platform"] == "linux":
-                owned = datadir == "/root/dnf-tool/mysql/data"
-            else:
-                owned = Path(datadir).resolve().is_relative_to(Path(runtime["instance"]).resolve())
-            if not owned or record and (record["datadir"] != datadir or record["platform"] != runtime["platform"]):
+            datadir = owned_database_path(cur, runtime)
+            if record and (record["datadir"] != datadir or record["platform"] != runtime["platform"]):
                 raise ValueError("Fixture database identity does not match the owned runtime")
+            if uid == recorded_client_uid(workspace, cur):
+                raise ValueError("Use an owned test Robot, excluding the real client")
 
             def current():
                 cur.execute(f"SELECT * FROM {TABLE} WHERE m_id=%s", (uid,))

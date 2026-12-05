@@ -15,6 +15,7 @@ import urllib.request
 import zipfile
 
 from browser_cdp import Browser
+from robot_login_fixture import resolve_client_uid
 from runtime_context import robot_runtime_session
 
 
@@ -154,11 +155,11 @@ def main():
         if (args.action != "party-config" or args.account_start is None or args.account_end is None
                 or not 0 < args.account_start < args.account_end <= 4294967295):
             parser.error("party-config account range requires 0 < start < end <= 4294967295")
-        client_state = args.workspace / "x/dnf-tool/sessions/client/state.json"
-        player_uid = int(json.loads(client_state.read_text(encoding="utf-8")).get("account", 0)) if client_state.exists() else 0
+    runtime = robot_runtime_session(args.workspace, args.server_platform)
+    if args.account_start is not None:
+        player_uid = resolve_client_uid(args.workspace, runtime)
         if args.account_start <= player_uid < args.account_end:
             parser.error("party-config account range must exclude the owned real client")
-    runtime = robot_runtime_session(args.workspace, args.server_platform)
     directory = args.observation_dir.resolve()
     directory.mkdir(parents=True, exist_ok=True)
     facts = {"started_at": datetime.now(timezone.utc).isoformat(), "runtime": runtime,
@@ -312,8 +313,7 @@ def main():
             config = facts["config_before"].get("config", {})
             if facts["before"].get("running") != 0 or config.get("auto_actions") is not False:
                 raise ValueError("Feedback batch needs zero online Robots in manual mode")
-            client_state = args.workspace / "x/dnf-tool/sessions/client/state.json"
-            player_uid = int(json.loads(client_state.read_text(encoding="utf-8")).get("account", 0)) if client_state.exists() else 0
+            player_uid = resolve_client_uid(args.workspace, runtime)
             facts["scenarios"] = []
 
             def action_feedback(label, submit, requested, failed, command="robotsOnlineAsync", action="Online", expected_running=1):

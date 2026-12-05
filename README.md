@@ -224,7 +224,7 @@ Linux robot 通过 WSL 调用 `tools/linux_robot_session.py prepare|start|status
 
 `linux-party-debug-cycle` 或 `robot_web_session.py party-debug-cycle --workspace <工作区> --server-platform linux --observation-dir <新证据目录>` 验证Diagnostics真实Start、capturing按钮、Stop & Analyze、完整空报告及ready按钮。要求无在线假人且无活动采集；既有报告先保存。工具拒绝旧采集结果、缺字段、截断报告、掉事件或非USER停止，不自动下线角色。只覆盖空采集生命周期，战斗报告、时间/内存保护及其他Party功能另验。具体实战步骤维护在`coverage.json`的移动、资源和战斗项中，原始结果由`progress.md`引用。
 
-跨宿主组队时，`linux_robot_session.py prepare|deploy --connect-address <可达IPv4>` 指定新的连接地址，默认选择现有Linux非回环IPv4；已准备副本用`network`动作，仅允许所属Robot停止后完整备份主配置再修改，普通start/stop保留配置。服务端发布地址由`linux_client_network.py apply|restore --workspace <WSL工作区> --record <x/dnf-tool内收据>`管理，apply另需`--address`；要求所属game已停止，只改三处STUN和一处relay，完整私有备份及前后哈希留在外部，拒绝覆盖后来发生变化的配置。运行事实携带调整记录；实际apply有证据，restore仍待维护批次实跑。
+跨宿主组队时，`linux_robot_session.py prepare|deploy --connect-address <可达IPv4>` 指定连接地址，默认选择 Linux 的非回环 IPv4。WSL 重启后，在所属 Robot 停止时用 `network --workspace <WSL工作区>` 刷新地址。该操作可以在 game 初始化前执行，地址变化时先备份主配置并输出前后值。普通 `start` 和 `stop` 保留配置。服务端发布地址由 `linux_client_network.py apply|restore --workspace <WSL工作区> --record <x/dnf-tool内收据>` 管理，`apply` 另需 `--address`。要求所属 game 已停止，调整三处 STUN 和一处 relay。完整私有备份及前后哈希留在外部，恢复前检查配置哈希。运行事实携带调整记录。
 
 先在真实场景中形成具体清单和工具，按批次逐步验收。已有单次脚本先审阅、提炼并参数化，再按需接入；不批量搬入历史产物。
 

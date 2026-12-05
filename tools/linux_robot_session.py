@@ -185,18 +185,24 @@ def main():
             raise ValueError("Stop the owned Robot normally before changing its game address")
         address = client_address(args.connect_address)
         path = config / "conf/config.ini"
+        cfg = read_ini(path)
+        previous = cfg["Robot"]["RobotConnectIp"]
+        if previous == address:
+            print(json.dumps({"before": previous, "after": address, "changed": False}, indent=2))
+            return 0
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
         backup = root / "network-backups" / stamp / "config.private.ini"
         backup.parent.mkdir(parents=True)
         shutil.copy2(path, backup)
-        cfg = read_ini(path)
-        previous = cfg["Robot"]["RobotConnectIp"]
         cfg["Robot"]["RobotConnectIp"] = address
         with path.open("w", encoding="utf-8") as stream:
             cfg.write(stream)
-        state.setdefault("network_adjustments", []).append({"at": stamp, "before": previous, "after": address,
-                                                            "backup": str(backup), "sha256": file_hash(path)})
+        adjustment = {"at": stamp, "before": previous, "after": address,
+                      "backup": str(backup), "sha256": file_hash(path)}
+        state.setdefault("network_adjustments", []).append(adjustment)
         save(state_path, state)
+        print(json.dumps({**adjustment, "changed": True}, indent=2))
+        return 0
     elif args.action == "start":
         if processes(executable):
             raise ValueError("Owned Robot processes already exist; do not restart them")

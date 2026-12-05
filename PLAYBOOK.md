@@ -201,15 +201,15 @@ SELECT uid FROM d_starsky.robot_registry ORDER BY uid;
    - Linux 可在独立进程用 `tests/test_linux_pvf.py` 对同一 ELF 分别检查 BIG5 和 GBK。测试前准备该 ELF 所用的 i386 glibc 和共享库，为两轮指定不同输出目录。Linux 对照模块要求显式设置编码，省略或填入非法值会退出 126。记录这项平台差异，并按本轮冻结的判据给出结论。实际客户端装备和共享宠物仍按 B11 验证。 [Linux PVF 对照模块](../dnf-native/docs/README.md#linux-pvf-对照模块)
 3. 由 Native 维护时停用 Robot，启动控制器持有的数据库。依次核对兼容检查、重建并同步两套 UTF-8 iteminfo、恢复上版索引的 PVF 匹配门禁。分别在可丢弃副本验证四项红字操作的备份、影响范围和失败恢复。用数据库日期核对两市场本月与下月表，记录启动和运行中 15 分钟检查，各市场业务成交在 B11。
    - Windows 控制器负责缺表重建和 15 分钟检查。原版 Linux 对照可读回当前月和下月的表及其快照来源。若该部署没有控制器入口，在 N-A-05 记录不适用依据。 [月表维护实现](../dnf-native/src/controller/monthly_tables.h)
-4. 在窗口与功能弹窗验证不同尺寸和 DPI 下的完整布局、Tab/方向键/回车/空格/Esc、关于及打开包内 GM。 [客户端同步实现](../dnf-native/src/controller/client_sync.h) · [PVF 编码实现](../dnf-native/src/runtime/pvf.c) · [拍卖说明](../dnf-native/docs/README.md)
+4. 在窗口与功能弹窗验证不同尺寸和 DPI 下的完整布局及 Tab/方向键/回车/空格/Esc。由 Native 打开包内 GM，在 GM 内核对“关于”信息。 [客户端同步实现](../dnf-native/src/controller/client_sync.h) · [PVF 编码实现](../dnf-native/src/runtime/pvf.c) · [拍卖说明](../dnf-native/docs/README.md)
 
 ### B7 Robot Web 基础
 
 1. 确认 Native 已启用 Robot。整栈启动后核对本次 game 初始化、Robot 及 Web 协议。测试未认证 API 为 401，错误密码在登录页显示错误，正确表单返回 303 并发 cookie，跟随跳转后主页为 200。退出后重新验证 API 为 401。
 2. 按真实 `robotsStatus` 回包核对 UID 集合、在线数、运行时长和刷新。独立保存 registry、登录状态和 actor 观察。端口检查对照本轮配置、监听所属 PID，不能用固定字符串替代实际端点核对。
-3. 测 Auto 设置、保存和非法值拒绝、热重载及常规 Robot 重启后的保持。Max 用 1–600 内合法值和 601 拒绝验证，在专用副本核对受影响 cfg、正常重启后应用及原值恢复。
+3. 从 Auto 对话框核对启用、邮件通知、目标人数、喊话间隔与固定出生点，验证保存、拒绝非法值、热重载及常规 Robot 重启后的保持。跟随账号通过配置接口验证，见 R-K-04。Max 用 1–600 内合法值和 601 拒绝验证，在专用副本核对受影响 cfg、正常重启后应用及原值恢复。
 4. 用 Key 检查 game/config 各自公私钥存在、配对以及对应默认身份，下载 ZIP 验证两份 PEM 和 401 门禁。证据保留文件名、匹配结果或公钥指纹，避免复制私钥内容。
-5. 用 Script、Market、Party、Compat、Ports 和 Diagnostics 检查实际入口和终态。Script 选择适用平台及明确的测试脚本。Windows 按宿主 profile 验证控制和禁用的 Linux 脚本语义。Diagnostics 保存采集开始/停止、报告与 UI 对照，空采集及实战采集按各自要求记录。 [Robot Web 路由](../dnf-robot/internal/entry/webadmin/server.go) · [平台约定](../dnf-robot/doc/windows.md)
+5. 用 Script、Market、Party、Compat、Ports 和 Diagnostics 检查实际入口。Linux 的 Script 对话框核对提交结果、最近命令和提交时间，脚本退出码通过独立收据核对。Windows 按宿主 profile 验证控制和 Linux 脚本的禁用状态。Diagnostics 保存采集开始/停止、报告与 UI 对照，空采集及实战采集按各自要求记录。 [Robot Web 路由](../dnf-robot/internal/entry/webadmin/server.go) · [平台约定](../dnf-robot/doc/windows.md)
 
 ### B8 Robot 业务与维护
 
@@ -287,7 +287,7 @@ SELECT uid FROM d_starsky.robot_registry ORDER BY uid;
 | N-C-01 | 选择客户端导入PVF与密钥 | 功能→选择客户端 | 全部服务停止后导入 PVF 与配对密钥，先备份，冲突报错 | B6 |
 | N-C-02 | 重新同步与两盏灯 | 功能窗口 | 重新同步；SHA-256 与密钥配对两灯随文件变化复查 | B6 |
 | N-C-03 | 登录器与密钥导出 | resources/DNFLogin.exe | 默认账号可登录；GAME_SERVER_IP 传递；密钥导出配对 | B6 |
-| N-C-04 | PVF编码自动识别 | 启动/PVF加载 | GBK/BIG5 自动识别；显式 env 优先；无法判断明确失败 | B6 |
+| N-C-04 | PVF 编码选择 | 启动/PVF加载 | Windows 自动识别 GBK/BIG5 并允许显式覆盖。Linux 显式指定编码，省略或无效值退出 126。核对真实加载结果 | B6 |
 | N-C-05 | PVF兼容语义 | 战斗/装备 | 缺失视觉模板按数据语义兼容；共享宠物编号保留 | B11 |
 | N-A-01 | 检查兼容性 | 功能→拍卖 | 显示 PVF 哈希/编码/范围/待处理/订单/均价冲突 | B6 |
 | N-A-02 | 重建并同步两套iteminfo | 功能→索引维护 | UTF-8 拆分重建并同步，已有订单保留 | B6 |
@@ -296,7 +296,7 @@ SELECT uid FROM d_starsky.robot_registry ORDER BY uid;
 | N-A-05 | 月表维护 | 启动/运行中 | 按数据库日期准备当月与下月；15分钟核对；缺失建表 | B6 |
 | N-U-01 | 布局/DPI/缩放 | 窗口 | 多尺寸与缩放可用，无控件裁切 | B6 |
 | N-U-02 | 键盘操作 | Tab/方向/回车/空格/Esc | 焦点切换、选择、执行、开关、取消正确 | B6 |
-| N-U-03 | 关于与打开GM | 菜单 | 关于信息正确；打开包内 GM | B6 |
+| N-U-03 | 打开包内 GM | Native 菜单 → GM | 启动包内 GM，从 GM 核对关于信息 | B6 |
 | N-U-04 | 标题栏与状态栏 | 窗口 | 标题、状态、实例信息一致，关闭重开恢复 | B6 |
 
 ### GM
@@ -314,7 +314,7 @@ SELECT uid FROM d_starsky.robot_registry ORDER BY uid;
 | G-R-01 | 等级设置 | 角色页 | 在线/离线；+10；经验按目标等级起始值；技能点边界拒绝 | B1 |
 | G-R-02 | 职业/觉醒 | 角色页 | 离线修改，幂等确认，未知值不清零 | B1 |
 | G-R-03 | 金币 | 角色页 | 在线队列；超上限拒绝不截断；快捷增加按实际余额 | B1 |
-| G-R-04 | 复活币 | 角色页 | 0..2147483647；超限拒绝 | B1 |
+| G-R-04 | 复活币 | 角色页 | 离线直接设置接受 1..2147483647，输入 0 保留原余额，超限和加额溢出均拒绝 | B1 |
 | G-R-05 | 点券/赠送点券 | 角色页 | v6 队列，账单余额+刷新确认；单项保留另一项 | B1 |
 | G-R-06 | SP/TP | 角色页 | 0..65535；四组计数；保留已学技能 | B1 |
 | G-R-07 | QP | 角色页 | 0..2147483647；保留已购属性与次数 | B1 |
@@ -365,7 +365,7 @@ SELECT uid FROM d_starsky.robot_registry ORDER BY uid;
 |---|---|---|---|---|
 | R-W-01 | 登录与鉴权 | /login | 登录成功；未认证 401；退出登录 | B7 |
 | R-W-02 | 首页账号表 | / | 账号列表、在线数、运行时长、自动刷新 | B7 |
-| R-W-03 | Auto设置 | Auto 对话框 | target/mode/范围/跟随保存并生效 | B7 |
+| R-W-03 | Auto 设置 | Auto 对话框 | 启用、邮件通知、目标人数、喊话间隔与固定出生点保存并生效 | B7 |
 | R-W-04 | Online | Online 对话框 | 选中/按数量上线；异步终态确认 | B8 |
 | R-W-05 | Move | 工具栏 | 选中目标移动并确认终态 | B8 |
 | R-W-06 | Shout | 工具栏 | 本地/世界喊话，模板与计数正确 | B8 |
@@ -375,7 +375,7 @@ SELECT uid FROM d_starsky.robot_registry ORDER BY uid;
 | R-W-10 | Cleanup | 对话框 | 清理残留会话/进程/记录，范围正确 | B8 |
 | R-W-11 | Key | 对话框 | 下载默认密钥；释放/配对/401 拒绝 | B7 |
 | R-W-12 | Max | 对话框 | max_user_num 写入所有 cfg；重启生效 | B7 |
-| R-W-13 | Script | 对话框 | 服务端脚本执行与结果反馈 | B7 |
+| R-W-13 | Script | 对话框 | Linux 核对提交、最近命令、提交时间和独立退出收据。Windows 核对脚本禁用状态 | B7 |
 | R-W-14 | Market | 对话框 | 双拍卖设置/重建/状态与端口 | B7 |
 | R-W-15 | Party | 对话框 | 组队兼容设置与 Party 诊断 | B7 |
 | R-W-16 | Compat | 头部 | 兼容性检查结果与建议 | B7 |
@@ -383,8 +383,8 @@ SELECT uid FROM d_starsky.robot_registry ORDER BY uid;
 | R-W-18 | Diagnostics | 头部 | 开始/停止/分析采集，报告逐字一致 | B7 |
 | R-W-19 | Purge | 头部 | 解锁、按 UID/CID 删除，精确范围 | B8 |
 | R-W-20 | 语言切换 | 头部 | 中英切换覆盖主要文案 | B10 |
-| R-W-21 | 创建账号与角色 | 创建表单 | 新账号/角色、基础属性、库存/技能、选角槽位 | B8 |
-| R-W-22 | 角色筛选与选择 | 账号表 | 筛选、全选、选中计数、刷新 | B10 |
+| R-W-21 | 创建账号与角色 | `createRobots` API | 新账号/角色、基础属性、库存/技能、选角槽位 | B8 |
+| R-W-22 | 角色选择 | 账号表 | 单选、全选、选中计数、刷新 | B10 |
 | R-K-01 | 补足 | 调度 | 目标数不足时自动补位，租约与 actor 一致 | B8 |
 | R-K-02 | 降载与排空 | 调度 | 降低目标后有序下线并排空 | B8 |
 | R-K-03 | 移动与停步 | Web/内核 | 九宫格方向、分段推进、到位停步 | B11 |

@@ -19,7 +19,7 @@ class Browser:
         # Never attach to a previous tool or a user's existing debugger.
         with socket.socket() as probe:
             probe.bind(("127.0.0.1", port))
-        self.process = subprocess.Popen([str(executable), "--headless=new", "--disable-gpu", "--no-first-run",
+        self.process = subprocess.Popen([str(executable), "--headless=new", "--disable-gpu", "--no-first-run", "--disable-extensions",
                                          "--no-default-browser-check", f"--remote-debugging-port={port}",
                                          "--remote-allow-origins=*", f"--user-data-dir={profile}", "about:blank"],
                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,

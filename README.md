@@ -226,6 +226,10 @@ Linux robot 通过 WSL 调用 `tools/linux_robot_session.py prepare|start|status
 
 跨宿主组队时，`linux_robot_session.py prepare|deploy --connect-address <可达IPv4>` 指定连接地址，默认选择 Linux 的非回环 IPv4。WSL 重启后，在所属 Robot 停止时用 `network --workspace <WSL工作区>` 刷新地址。该操作可以在 game 初始化前执行，地址变化时先备份主配置并输出前后值。普通 `start` 和 `stop` 保留配置。服务端发布地址由 `linux_client_network.py apply|restore --workspace <WSL工作区> --record <x/dnf-tool内收据>` 管理，`apply` 另需 `--address`。要求所属 game 已停止，调整三处 STUN 和一处 relay。完整私有备份及前后哈希留在外部，恢复前检查配置哈希。运行事实携带调整记录。
 
+Windows 10 的 WSL 2 NAT 对照中，game 默认 `stun_ip=127.0.0.1`，Windows 客户端须能访问本机 STUN 的 UDP 2311、2312、2313。先确认这些端口的进程归属，可在 Native 全栈停止时，使用同一候选包的 `dnf-host-x64.exe` 单独启动 Windows 实例 `services.ini` 中 `[stun]` 指定的原版 ELF。按清单使用 `--root`、loader SHA-256、`--cwd`、`--env`、`--run`、ELF SHA-256 和 `arg0`/`arg1`。启动后在 Windows Python 中调用 Native 的 `tests/probe_core_protocols.py` 里的 `stun()`，确认五个响应、源端口与地址。结束时向该宿主的 `Local\dnf-native-terminate-<PID>` 事件发正常停止请求，向本机 UDP 2311 发送一字节 `0x01` 唤醒接收，再核对宿主退出及三个端口释放。
+
+2026-12-05 实测中，原版 Linux game 的默认回环发布地址下，Windows 缺少 STUN 时，真人 NAT 类型为 0，Robot 为 1，7 月版 `c60803f` 与当前版的组队邀请均失败。直接将三处 STUN 发布地址改成 WSL IPv4 时，实测客户端选角报 `6846`，已恢复。使用同版本原版 STUN 在 Windows 本机提供三个 UDP 端口后，真人 NAT 类型为 2，当前 Robot `cde4684` 已自动接受真人邀请、共同进入洛兰首房，观察到 Robot 受击及 HP 恢复。组队兼容补丁在两轮中都已启用，账号范围覆盖目标。此现象应先检查网络准备和实际游戏设置。
+
 先在真实场景中形成具体清单和工具，按批次逐步验收。已有单次脚本先审阅、提炼并参数化，再按需接入；不批量搬入历史产物。
 
 每批尽量同时或依次覆盖多个项目、多层或多个功能，复用环境。发现影响交付的真实缺陷后修复并回归相关批次；额外功能与无必要改造不自动纳入。Web 本身、Web 各功能与内核均须覆盖。native 兼容性以 Linux 表现为基准。

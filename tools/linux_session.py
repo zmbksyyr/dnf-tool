@@ -246,7 +246,8 @@ def stop_game(workspace, state, state_path):
     if len(matches) != 1:
         raise ValueError("Expected exactly one owned game before a selective stop")
     pid = matches[0]["pid"]
-    if pid != state["game_attempts"][-1]["pid"]:
+    attempt = game_launch_record(state)
+    if pid != attempt.get("pid", attempt.get("launch_pid")):
         raise ValueError("The live game differs from its recorded launch")
     manifest = read_ini(root / "services.ini")
     stop_signal = int(manifest["game"].get("stop_signal", "15"))

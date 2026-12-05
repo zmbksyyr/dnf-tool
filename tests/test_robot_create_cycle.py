@@ -7,7 +7,7 @@ import unittest
 import zlib
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
-from robot_create_cycle import action_state_matches, additions, allocations, blob_payload, channel_clock_matches, purge_success, restoration_plan, restored, table_sql
+from robot_create_cycle import action_state_matches, additions, allocations, blob_payload, channel_clock_matches, eligible_equipment_by_slot, purge_success, restoration_plan, restored, table_sql
 
 
 class CreationGuardTests(unittest.TestCase):
@@ -29,6 +29,8 @@ class CreationGuardTests(unittest.TestCase):
                    'summary': 'accounts=1 characters=1 registry=1 deleted=true'}
         self.assertTrue(purge_success(receipt, 2))
         self.assertFalse(purge_success(receipt, 3))
+        self.assertFalse(purge_success(receipt, 2, 'cid'))
+        self.assertTrue(purge_success({**receipt, 'scope': 'cid=2'}, 2, 'cid'))
         for key, value in (('type', 'dangerousDeleteAsync'), ('state', 'running'), ('finished_at', ''),
                            ('summary', 'accounts=0 characters=0 registry=0 deleted=true')):
             self.assertFalse(purge_success({**receipt, key: value}, 2))
@@ -98,6 +100,16 @@ class CreationGuardTests(unittest.TestCase):
         for invalid in (b'', good[:-2], good + b'extra', struct.pack('<I', 2) + good[4:]):
             with self.assertRaises(ValueError):
                 blob_payload(invalid)
+
+    def test_equipment_catalog_distinguishes_level_locked_slots_and_eligible_items(self):
+        config = {'equip_slots': [1, 11], 'equip_rarity_min': 1, 'equip_rarity_max': 5}
+        weapon = {'id': 100, 'item_type': 1, 'level': 50, 'rarity': 2, 'use_job': [2], 'required_skill': 4}
+        late_item = {'id': 200, 'item_type': 11, 'level': 60, 'rarity': 3, 'use_job': [100]}
+        catalog = [weapon, late_item, {**weapon, 'id': 101, 'client_incompatible': True},
+                   {**weapon, 'id': 102, 'character_item_check': True}, {**weapon, 'id': 103, 'expire': True}]
+        self.assertEqual(eligible_equipment_by_slot(catalog, config, 50, 2, b'\x04\x01'), {1: {100}, 11: set()})
+        self.assertEqual(eligible_equipment_by_slot(catalog, config, 60, 2, b'\x04\x00'), {1: set(), 11: {200}})
+        self.assertEqual(eligible_equipment_by_slot(catalog, config, 60, 1, b'\x04\x01'), {1: set(), 11: {200}})
 
     def test_periodic_telemetry_keeps_original_rows_and_allows_only_append(self):
         before = self.baseline()

@@ -275,9 +275,11 @@ def main():
             facts["market_process_command"] = command
             services = facts["market"].get("services", {})
             facts["checks"]["owned_market_services_ready"] = market_services_match(services, facts["market_processes"]["services"])
+            facts["market_language"] = browser.evaluate("i18nLanguage()")
+            ready_text = {"en": "ready", "zh": "就绪"}.get(facts["market_language"])
             facts["checks"]["market_status_rendered"] = (len(facts["market_rendered"]) >= 6
-                and facts["market_rendered"][3] == services.get("auction", {}).get("status")
-                and facts["market_rendered"][5] == services.get("point", {}).get("status"))
+                and ready_text is not None and all(services.get(name, {}).get("status") == "ready"
+                    and facts["market_rendered"][index] == ready_text for name, index in (("auction", 3), ("point", 5))))
             browser.evaluate("closeModal();checkServices().then(()=>true)")
             facts["market_dashboard"] = browser.evaluate("[...document.querySelectorAll('#mMonitor .svc')].map(x=>({label:x.textContent,open:!!x.querySelector('.dot.open')}))")
             facts["checks"]["market_dashboard_ready"] = all(any(row["label"] == name and row["open"] for row in facts["market_dashboard"]) for name in ("A", "G"))

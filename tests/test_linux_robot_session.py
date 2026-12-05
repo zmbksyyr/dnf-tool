@@ -1,3 +1,5 @@
+from hashlib import sha256
+import json
 import os
 from pathlib import Path
 import shutil
@@ -5,14 +7,33 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-from linux_robot_session import fresh_config, market_environment
+from linux_robot_session import fresh_config, market_environment, status
 from linux_session import owned_services
 from windows_session import read_ini
 
 
 class LinuxRobotSessionTests(unittest.TestCase):
+    def test_stopped_robot_has_status_when_the_game_failed_to_stop(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            workspace = Path(temporary)
+            server = workspace / 'x/dnf-tool/sessions/linux'
+            server.mkdir(parents=True)
+            (server / 'state.json').write_text(json.dumps({'phase': 'stop-incomplete'}), encoding='utf-8')
+            binary = workspace / 'robot'
+            binary.write_bytes(b'fixture')
+            state = {'phase': 'stopped', 'executable': str(binary), 'sha256': sha256(b'fixture').hexdigest(),
+                     'config': str(workspace / 'config'), 'source_commit': 'fixture'}
+            with patch('linux_robot_session.processes', return_value=[]), patch('linux_robot_session.runtime_facts') as game, \
+                    patch('linux_robot_session.subprocess.check_output', return_value='127.0.0.1'):
+                receipt = status(workspace, state)
+            game.assert_not_called()
+            self.assertIsNone(receipt['server_runtime'])
+            self.assertIsNone(receipt['main_pid'])
+            self.assertFalse(receipt['ready'])
+
     def test_market_children_get_private_32bit_libraries_without_host_64bit_override(self):
         root = Path('/root/dnf-tool/game-root')
         inherited = {'PATH': '/usr/bin', 'LD_LIBRARY_PATH': '/other', 'GCONV_PATH': '/other'}

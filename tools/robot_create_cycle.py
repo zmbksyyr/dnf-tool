@@ -5,6 +5,7 @@ from collections import Counter
 import configparser
 from datetime import date, datetime, timezone
 from decimal import Decimal
+from hashlib import sha256
 import json
 from pathlib import Path
 import re
@@ -214,6 +215,28 @@ def blob_payload(value):
     return raw
 
 
+def eligible_equipment_by_slot(catalog, config, level, job, skills):
+    learned = {skill for skill, rank in zip(skills[::2], skills[1::2]) if rank}
+    slots = {slot: set() for slot in config['equip_slots'] or range(1, 13)}
+    minimum, maximum = config['equip_rarity_min'], config['equip_rarity_max']
+    for item in catalog:
+        slot, item_id = item['item_type'], item['id']
+        if slot not in slots or item_id <= 0 or item['level'] > level:
+            continue
+        if item.get('expire') or item.get('client_incompatible') or item.get('character_item_check'):
+            continue
+        jobs = item.get('use_job') or ()
+        required_skill = item.get('required_skill', 0)
+        if jobs and job not in jobs and 100 not in jobs:
+            continue
+        if required_skill and required_skill not in learned:
+            continue
+        if maximum > 0 and not minimum <= item.get('rarity', 0) <= maximum:
+            continue
+        slots[slot].add(item_id)
+    return slots
+
+
 def action_state_matches(rows, uids, db_online, online):
     targets = uids if online else set()
     robots = rows.get('robots', [])
@@ -223,29 +246,33 @@ def action_state_matches(rows, uids, db_online, online):
             and db_online == targets and rows.get('running') == len(targets))
 
 
-def purge_success(operation, uid):
-    return (operation.get('type') == 'dangerous_delete' and operation.get('scope') == 'uid=' + str(uid)
+def purge_success(operation, target, mode='uid'):
+    return (operation.get('type') == 'dangerous_delete' and operation.get('scope') == f'{mode}={target}'
             and operation.get('state') == 'done' and not operation.get('error')
             and bool(operation.get('finished_at'))
             and operation.get('summary') == 'accounts=1 characters=1 registry=1 deleted=true')
 
 
-def purge_uid(browser, uid):
-    """Operate the real UID-mode dialog; never submit its default range."""
+def purge_one(browser, mode, target):
+    """Operate the real dialog for a single explicitly selected identity."""
+    if mode not in ('uid', 'cid') or not isinstance(target, int) or target <= 0:
+        raise ValueError('Expected one verified UID or CID')
     previous = max((row['id'] for row in browser.evaluate("api('operationStatus').then(resultOf)")), default=0)
     browser.evaluate("document.getElementById('dangerousDeleteButton').click();document.getElementById('dangerousUnlockCode').value='123';document.querySelector('#modalFoot button.danger').click();true")
     wait(browser, "!busy&&!!document.getElementById('dangerousDeleteUID')")
-    browser.evaluate("document.querySelector('input[name=dangerousDeleteMode][value=uid]').click();document.getElementById('dangerousDeleteUID').value=" + str(uid) + ";document.querySelector('#modalFoot button.danger').click();true")
+    browser.evaluate(f"document.querySelector('input[name=dangerousDeleteMode][value={mode}]').click();"
+                     f"document.getElementById('dangerousDelete{mode.upper()}').value={target};"
+                     "document.querySelector('#modalFoot button.danger').click();true")
     deadline = time.monotonic() + 45
     while True:
         operations = browser.evaluate("api('operationStatus').then(resultOf)")
         operation = operation_result(operations, 'dangerous_delete', previous)
         if operation.get('state') in ('done', 'failed'):
-            if operation.get('scope') != 'uid=' + str(uid):
+            if operation.get('scope') != f'{mode}={target}':
                 raise ValueError('Purge receipt belongs to another target')
             return operation
         if time.monotonic() >= deadline:
-            raise TimeoutError('The exact UID purge has no terminal receipt; inspect the same operation')
+            raise TimeoutError(f'The exact {mode.upper()} purge has no terminal receipt; inspect the same operation')
         time.sleep(.2)
 
 
@@ -279,17 +306,24 @@ def recover(workspace, directory, source, runtime, conn):
         facts['uids'], facts['cids'] = sorted(uids), sorted(cids)
         state = browser.evaluate("api('robotsStatus',{count:1000}).then(resultOf)")
         known = {row['uid']: row['cid'] for row in state.get('robots', [])}
+        cid_purge = saved.get('cid_purge')
+        if cid_purge and (cid_purge['uid'] not in uids or cid_purge['cid'] not in cids
+                          or not any(row['uid'] == cid_purge['uid'] and row['cid'] == cid_purge['cid']
+                                     for row in saved['create_response']['result']['robots'])):
+            raise ValueError('Saved CID purge does not belong to this creation batch')
         for uid in sorted(uids):
             if uid not in known:
                 operations = browser.evaluate("api('operationStatus').then(resultOf)")
                 previous = [row for row in operations if purge_success(row, uid)]
+                if cid_purge and uid == cid_purge['uid']:
+                    previous.extend(row for row in operations if purge_success(row, cid_purge['cid'], 'cid'))
                 if len(previous) != 1:
-                    raise ValueError('Missing UID has no unique prior successful purge receipt')
+                    raise ValueError('Missing fixture has no unique prior successful purge receipt')
                 facts.setdefault('previously_completed_purge', []).append({'uid': uid, 'operation': previous[0]})
                 continue
             if known[uid] not in cids:
                 raise ValueError('Saved UID now points at another character')
-            operation = purge_uid(browser, uid)
+            operation = purge_one(browser, 'uid', uid)
             facts.setdefault('purge', []).append({'uid': uid, 'operation': operation})
             if not purge_success(operation, uid):
                 raise ValueError('Saved fixture purge did not succeed')
@@ -319,11 +353,14 @@ def main():
     parser.add_argument('--workspace', required=True, type=Path)
     parser.add_argument('--observation-dir', required=True, type=Path)
     parser.add_argument('--count', type=int, default=2)
+    parser.add_argument('--check-cid-purge', action='store_true', help='Verify CID mode on one newly created role before UID cleanup')
     parser.add_argument('--restore-from', type=Path, help='Recover only this saved fixture into a new receipt; never overwrite its failed result')
     args = parser.parse_args()
     workspace, directory = args.workspace.resolve(), args.observation_dir.resolve()
     if not directory.is_relative_to(workspace / 'x/dnf-tool') or directory.exists() or not 1 <= args.count <= 5:
         parser.error('Use a fresh owned directory and 1..5 new Robots')
+    if args.check_cid_purge and (args.restore_from is not None or args.count < 2):
+        parser.error('CID purge needs at least two newly created roles to include a control')
     if args.restore_from is not None and not args.restore_from.resolve().is_relative_to(workspace / 'x/dnf-tool'):
         parser.error('The recovery source must be owned acceptance evidence')
     directory.mkdir(parents=True)
@@ -415,6 +452,11 @@ def main():
             raise ValueError('Manual mode and zero actors are required')
         config = browser.evaluate("api('robotConfigGet').then(resultOf).then(x=>x.config)")
         facts['config'] = config
+        catalog_path = Path('//wsl$/dnf-linux' + runtime['robot']['config']) / 'pvf/equipment_catalog.json'
+        catalog_bytes = catalog_path.read_bytes()
+        equipment_catalog = json.loads(catalog_bytes)
+        check('equipment_catalog_loaded', isinstance(equipment_catalog, list) and bool(equipment_catalog))
+        facts['equipment_catalog_sha256'] = sha256(catalog_bytes).hexdigest()
         facts['disk_before'] = disk_configuration(runtime, directory / 'config-before.private.ini')
         facts['roster_before'] = state()
         before = database('before')
@@ -445,14 +487,16 @@ def main():
                 view_count, view_blob = cur.fetchone()
                 view = blob_payload(view_blob)
                 gear = [struct.unpack_from('<I', equipment_raw, slot * 61 + 2)[0] for slot in range(12)]
+                eligible = eligible_equipment_by_slot(equipment_catalog, config, level, job, skills[0])
                 facts['resources'].append({'uid': uid, 'cid': cid, 'level': level, 'job': job, 'grow': grow,
                     'money': money, 'coin': coin, 'capacity': capacity, 'inventory_bytes': len(inventory_raw),
-                    'equipment_ids': gear, 'skill_bytes': list(map(len, skills)), 'view_count': view_count})
+                    'equipment_ids': gear, 'eligible_equipment_by_slot': {slot: len(ids) for slot, ids in eligible.items()},
+                    'skill_bytes': list(map(len, skills)), 'view_count': view_count})
                 check('resources_' + str(uid), mid == uid and config['level_min'] <= level <= config['level_max']
                       and job in config['jobs'] and grow in config['grow_types'] and bool(name)
                       and (money, coin, capacity) == (config['default_money'], config['default_coin'], config['inventory_capacity'])
                       and len(inventory_raw) == 249 * 61 and len(equipment_raw) == 12 * 61
-                      and all(gear[slot - 1] > 0 for slot in config['equip_slots'])
+                      and all(gear[slot - 1] in (ids or {0}) for slot, ids in eligible.items())
                       and all(any(raw) for raw in skills) and view_count == 1 and len(view) % 148 == 0
                       and [struct.unpack_from('<I', view, offset)[0] for offset in range(0, len(view), 148)
                            if struct.unpack_from('<I', view, offset)[0]] == [cid])
@@ -468,14 +512,36 @@ def main():
         except Exception as error:
             facts['optional_screenshot_error'] = str(error)
         selected_action('robotsLogoutAsync', 'logout', False)
-        for uid in sorted(uids):
-            operation = purge_uid(browser, uid)
+        uid_targets = set(uids)
+        if args.check_cid_purge:
+            target = min(robots, key=lambda row: row['uid'])
+            uid, cid = target['uid'], target['cid']
+            before_cid = database('before-cid-purge')
+            facts['cid_purge'] = {'uid': uid, 'cid': cid}
+            save()
+            operation = purge_one(browser, 'cid', cid)
+            facts['cid_purge']['operation'] = operation
+            check('cid_purge_confirmed', purge_success(operation, cid, 'cid'))
+            after_cid = database('after-cid-purge')
+            accounts = 'd_taiwan.accounts'
+            check('cid_purge_kept_accounts', after_cid['tables'][accounts] == before_cid['tables'][accounts])
+            for table, column, value in (('taiwan_cain.charac_info', 'charac_no', cid),
+                                         ('d_starsky.dummylist', 'UID', uid),
+                                         ('d_starsky.robot_registry', 'uid', uid)):
+                initial = before_cid['tables'][table]
+                index = initial['columns'].index(column)
+                expected = [row for row in initial['rows'] if str(row[index]) != str(value)]
+                check('cid_purge_scope_' + table, len(expected) + 1 == len(initial['rows'])
+                      and after_cid['tables'][table]['rows'] == expected)
+            uid_targets.remove(uid)
+        for uid in sorted(uid_targets):
+            operation = purge_one(browser, 'uid', uid)
             facts.setdefault('purge', []).append({'uid': uid, 'operation': operation})
             check('purge_' + str(uid), purge_success(operation, uid))
-        check('exact_uid_purges', len(facts.get('purge', [])) == args.count)
+        check('exact_uid_purges', len(facts.get('purge', [])) == len(uid_targets))
         browser.evaluate("refreshAll().then(()=>true)")
         after_purge = database('after-purge')
-        for name, keys in (('d_taiwan.accounts', ('UID', uids)), ('taiwan_cain.charac_info', ('charac_no', cids)),
+        for name, keys in (('d_taiwan.accounts', ('UID', uid_targets)), ('taiwan_cain.charac_info', ('charac_no', cids)),
                            ('d_starsky.dummylist', ('UID', uids)), ('d_starsky.robot_registry', ('uid', uids))):
             table = after_purge['tables'][name]
             index = table['columns'].index(keys[0])
@@ -512,8 +578,9 @@ def main():
             browser.close()
         conn.close()
         facts['passed'] = bool(facts['checks']) and all(facts['checks'].values()) and facts['fixture_restored'] and not facts.get('error') and not facts.get('restoration_error')
+        purge_scope = 'exact UID and CID deletion' if args.check_cid_purge else 'exact UID deletion'
         facts['scope'] = ('Bounded create command via existing Web API, initialized resources and Web-selected online/logout, '
-                          'Purge unlock and exact-UID deletion. All application tables/counters and column definitions guarded; '
+                          f'Purge unlock and {purge_scope}. All application tables/counters and column definitions guarded; '
                           'documented GM heartbeats and channel 3011 clock continue; original-ELF periodic telemetry stays append-only. '
                           'Does not prove all jobs/maps/pet variants, '
                           'client visuals, interrupted creation, full Cleanup/Purge modes or Windows equivalence.')

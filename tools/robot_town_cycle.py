@@ -376,11 +376,11 @@ def main():
                     if time.monotonic()>=deadline:
                         raise TimeoutError('Original channel statistics did not return after logout')
                     time.sleep(.5)
-            after=snapshot(conn)
-            (directory/'after.private.json').write_text(json.dumps(after,ensure_ascii=False,indent=2),encoding='utf-8')
-            check('business_and_non_targets_preserved',town_data_unchanged(before,after,uids,set(cids)))
-            facts['disk_after']=disk_configuration(runtime,directory/'config-after.private.ini')
-            check('configuration_preserved',facts.get('disk_before')==facts['disk_after'])
+                after=snapshot(conn)
+                (directory/'after.private.json').write_text(json.dumps(after,ensure_ascii=False,indent=2),encoding='utf-8')
+                check('business_and_non_targets_preserved',town_data_unchanged(before,after,uids,set(cids)))
+                facts['disk_after']=disk_configuration(runtime,directory/'config-after.private.ini')
+                check('configuration_preserved',facts['disk_before']==facts['disk_after'])
             facts['fixture_restored']=bool(original_rows) and all(facts['checks'].get(key) for key in ('candidate_positions_restored','character_locations_restored','template_bytes_restored','configuration_preserved','target_accounts_offline'))
         except Exception as error:
             facts['restoration_error']=str(error)

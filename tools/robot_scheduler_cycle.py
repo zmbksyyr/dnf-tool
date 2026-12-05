@@ -149,12 +149,26 @@ def main():
         parser.error("This cycle requires the bounded 2..20 scheduler profile")
     timeout = profile["scheduler_observation_seconds"]
     runtime = robot_runtime_session(workspace, "linux")
-    player = int(json.loads((workspace / "x/dnf-tool/sessions/client/state.json").read_text(encoding="utf-8"))["account"])
+    client = json.loads((workspace / "x/dnf-tool/sessions/client/state.json").read_text(encoding="utf-8"))
+    login_name = str(client["account"])
     cfg = configparser.RawConfigParser()
     cfg.read(workspace / "x/dnf-tool/sessions/gm/config/settings.ini", encoding="utf-8-sig")
     conn = pymysql.connect(host=cfg.get("db", "host"), port=cfg.getint("db", "port"),
                            user=cfg.get("db", "user"), password=cfg.get("db", "pwd"),
                            charset="utf8mb4", autocommit=True, cursorclass=pymysql.cursors.DictCursor)
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT @@datadir AS datadir")
+            if cur.fetchone()["datadir"].rstrip("/") != "/root/dnf-tool/mysql/data":
+                raise ValueError("Expected the owned Linux database")
+            cur.execute("SELECT UID AS uid FROM d_taiwan.accounts WHERE accountname=%s", (login_name,))
+            accounts = cur.fetchall()
+            if len(accounts) != 1 or int(accounts[0]["uid"]) <= 0:
+                raise ValueError("The recorded client login must resolve to one owned account")
+            player = int(accounts[0]["uid"])
+    except Exception:
+        conn.close()
+        raise
     if args.restore_candidate:
         browser = None
         try:
@@ -263,9 +277,6 @@ def main():
 
     try:
         with conn.cursor() as cur:
-            cur.execute("SELECT @@datadir AS datadir")
-            if cur.fetchone()["datadir"].rstrip("/") != "/root/dnf-tool/mysql/data":
-                raise ValueError("Expected the owned Linux database")
             cur.execute("SELECT * FROM d_starsky.Dummylist WHERE UID=%s", (player,))
             human_row = cur.fetchone()
             cur.execute("SELECT charac_no FROM taiwan_cain.charac_info WHERE m_id=%s AND delete_flag=0 ORDER BY charac_no", (player,))

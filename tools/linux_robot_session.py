@@ -78,13 +78,16 @@ def fresh_config(workspace, source, server, config, root, connect_address=None):
 
 
 def status(workspace, state):
-    runtime = runtime_facts(workspace, json.loads(
-        (workspace / "x/dnf-tool/sessions/linux/state.json").read_text(encoding="utf-8")))
     executable = Path(state["executable"])
     if file_hash(executable) != state["sha256"]:
         raise ValueError("Owned Robot executable identity changed")
     rows = processes(executable)
     main = [row for row in rows if row["argv"][1:] == ["--config-dir", state["config"]]]
+    server_state = json.loads((workspace / "x/dnf-tool/sessions/linux/state.json").read_text(encoding="utf-8"))
+    runtime = None
+    game_is_stopped = server_state.get("phase") in ("game-stopped", "services-stopped", "stopped", "stop-incomplete")
+    if rows or state.get("phase") != "stopped" or not game_is_stopped:
+        runtime = runtime_facts(workspace, server_state)
     facts = {"platform": "linux", "sha256": state["sha256"], "source_commit": state["source_commit"],
              "executable": str(executable), "config": state["config"], "processes": rows,
              "main_pid": main[0]["pid"] if len(main) == 1 else None, "server_runtime": runtime,

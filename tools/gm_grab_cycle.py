@@ -56,8 +56,8 @@ def main():
     import pymysql
     runtime = runtime_session(workspace, args.server_platform)
     state = json.loads((workspace / 'x/dnf-tool/sessions/client/state.json').read_text(encoding='utf-8'))
-    if str(state['account']) != str(args.uid) or len(state['game_pids']) != 1:
-        raise ValueError('Expected exactly the owned real client account')
+    if state['phase'] != 'running' or len(state['game_pids']) != 1:
+        raise ValueError('Expected one running owned real client')
     pid = state['game_pids'][0]
     window = next(iter(gui.windows(pid, '\u5730\u4e0b\u57ce\u4e0e\u52c7\u58eb')), None)
     if not window or gui.user.IsIconic(window):
@@ -85,6 +85,12 @@ def main():
                     or args.server_platform == 'windows' and
                     not Path(actual).resolve().is_relative_to(Path(runtime['instance']).resolve())):
                 raise ValueError('GM is not connected to the owned server database')
+            cursor.execute('SELECT UID FROM d_taiwan.accounts WHERE accountname=%s', (str(state['account']),))
+            if cursor.fetchall() != ((args.uid,),):
+                raise ValueError('The real client login name does not belong to the requested UID')
+            cursor.execute('SELECT login_status FROM taiwan_login.login_account_3 WHERE m_id=%s', (args.uid,))
+            if cursor.fetchone() != (1,):
+                raise ValueError('The owned client account must be online')
             cursor.execute('SELECT charac_no FROM taiwan_cain.charac_info WHERE m_id=%s ORDER BY charac_no', (args.uid,))
             cids = [row[0] for row in cursor.fetchall()]
             if args.cid not in cids:

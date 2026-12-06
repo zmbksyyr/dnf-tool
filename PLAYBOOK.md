@@ -198,6 +198,7 @@ SELECT uid FROM d_starsky.robot_registry ORDER BY uid;
 ### B6 Native 客户端、PVF、拍卖与界面
 
 1. 正常停服务，选择客户端副本导入 PVF 和密钥，比较哈希与真实配对，检查 `.mysql\client-sync-*` 备份。外部文件变动后核对两灯和重新同步。测试缺私钥的默认补齐，以及非法/冲突密钥拒绝时文件保持。登录器在副本验证默认值、错误凭据、签发、启动及游戏地址传递，实际进游戏在 B11。
+   - 选择受影响的原装 BIG5 客户端副本后，核对「一键修复」提示。点击前记录客户端和实例的 PVF 哈希。退出游戏后点击，核对客户端目录中 `Script.pvf.before-*` 与原版 SHA-256 相同、新文件与发行包相同。已修复实例在选择旧客户端时保留修复版，仍同步密钥。实例仍用原版时，停服后用「重新同步」导入修复版。自定义 PVF 不启用按钮。 [3.0.1 使用说明](../dnf-native/docs/README.md)
 2. 自动编码测试移除 `DNF_NATIVE_SCRIPT_ENCODING`。显式场景在 `[game]` 下一个连续 `envN` 中分别设 `GBK`、`BIG5`，用对应 PVF 验证加载。无效值场景检查新 game stderr 的拒绝原因。各轮恢复原 INI 和 PVF。
    - Windows 使用 `tests/test_pvf_templates.py` 核对自带 PVF 的自动 BIG5，以及 `--pvf <jbz69 Script.pvf> --expect-encoding GBK` 的自动 GBK。核对原版加载器读回和宿主的 `source=auto` 日志，并记录两份 PVF 的哈希。
    - Linux 可在独立进程用 `tests/test_linux_pvf.py` 对同一 ELF 分别检查 BIG5 和 GBK。测试前准备该 ELF 所用的 i386 glibc 和共享库，为两轮指定不同输出目录。Linux 对照模块要求显式设置编码，省略或填入非法值会退出 126。记录这项平台差异，并按本轮冻结的判据给出结论。实际客户端装备和共享宠物仍按 B11 验证。 [Linux PVF 对照模块](../dnf-native/docs/README.md#linux-pvf-对照模块)
@@ -237,7 +238,9 @@ SELECT uid FROM d_starsky.robot_registry ORDER BY uid;
 
 ### B11 真实客户端
 
-排查通关后重进闪退时，使用同一台服 BIG5 客户端、匹配 PVF 和角色，对照首房撤退后重进、单刷通关后重进及 Robot 组队通关后重进。记录 F10 实际进入的界面，回到城镇时继续手动进图。核对真人客户端 PID、服务端第二次 `DungeonEnter`、首房实际加载和客户端异常。需要核对 Robot 战斗帧时，从结算前开始抓取队伍 UDP 和中继 TCP，覆盖至第二次首房开始或客户端退出。2026-12-06 实测中，Windows Native 和原版 Linux 均完成组队通关，台服客户端在第二次加载时退出。Windows 的一次组队抓包覆盖了第二次选图至退出，Robot 向真人端发送的是队伍传输确认帧。单刷也复现了退出，初次触发点待定位。
+排查通关后重进闪退时，使用同一台服 BIG5 客户端、匹配 PVF 和角色，对照首房撤退后重进、单刷通关后重进及 Robot 组队通关后重进。按 F10 后若回到城镇，继续手动入图。核对真人客户端 PID、服务端第二次 `DungeonEnter`、首房实际加载、后续换房和客户端异常。需要核对 Robot 战斗帧时，从结算前开始抓取队伍 UDP 和中继 TCP，覆盖到第二次首房开始或客户端退出。
+
+2026-12-06 用原装 BIG5 PVF 在单刷和组队时均复现闪退。五份客户端转储的原始读异常位于 `DNF.exe+0xf6985b`，调用栈包含 `drawCustomUI_Swordman`。原装 PVF 的该回调调用可选的 `drawTrainingroomMainUi`，在归档中只找到调用。3.0.1 的修复版在调用前检查函数是否存在。使用修复版时，Windows Native 和原版 Linux 均已实测台服客户端与 Robot 组队通关、按 F10 重新进图并继续换房战斗。 [BIG5 修复生成器](../dnf-native/tools/big5_training_ui.py)
 
 1. 用复制的客户端、包内独立登录器和匹配 PVF/密钥，核对登录所连 DB 和游戏服务器。登录、注册、选角和进城按实际画面执行。已有客户端助手可以尝试可复现的输入，输入后确认实际焦点、所属窗口与画面。早期合成输入失败是特定现场记录，真实场景也可手工操作并保存当轮观察。
 2. N-C-05 的实际客户端验收使用台服繁体客户端和匹配的 BIG5 PVF，观察缺失视觉模板的装备行为和共享宠物脚本各条目语义。GBK 使用 B6 的服务端加载器和原函数夹具验证。G-C-06 记录实际悬停道具和发放队列增加，验证重复悬停去重。G-P-01/02、G-V-01 用独立合法实例核对在线列表、离线写入与重新登录后的状态。

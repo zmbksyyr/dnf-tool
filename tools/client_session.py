@@ -72,6 +72,7 @@ def main():
     parser.add_argument("action", choices=("prepare", "align", "start", "status", "key", "type", "click", "hover", "stop"))
     parser.add_argument("--workspace", required=True, type=Path)
     parser.add_argument("--source", type=Path)
+    parser.add_argument("--fixonly", action="store_true", help="Prepare the client with the legacy fixonly dproto settings")
     parser.add_argument("--account", default="test")
     parser.add_argument("--key", type=lambda value: int(value, 0))
     parser.add_argument("--hold", type=float, default=0.08)
@@ -118,11 +119,12 @@ def main():
         server_pvf = instance / "home/neople/game/Script.pvf"
         (client / "Script.pvf").unlink()
         (client / "Script.pvf").symlink_to(server_pvf.resolve(strict=True))
-        prepare_client_settings(client)
+        if args.fixonly:
+            prepare_client_settings(client)
         state = {"phase": "prepared", "prepared_at": datetime.now(timezone.utc).isoformat(),
                  "client": str(client), "source": str(source), "platform": "windows",
                  "session_instance": runtime["instance"], "shared_assets": sorted(shared),
-                 "pvf_sha256": file_hash(server_pvf)}
+                 "pvf_sha256": file_hash(server_pvf), "settings_sha256": file_hash(client / "GameSettings.toml")}
         save(state_path, state)
         print(json.dumps(state, ensure_ascii=False, indent=2))
         return 0
@@ -167,6 +169,7 @@ def main():
                                     creationflags=subprocess.CREATE_NO_WINDOW)
         state.update(phase="starting", launcher_pid=launcher.pid, account=args.account,
                      started_at=datetime.now(timezone.utc).isoformat(), pvf_sha256=server_hash,
+                     settings_sha256=file_hash(client / "GameSettings.toml"),
                      server_runtime=runtime)
         state.pop("windows_now", None)
         state.pop("screenshot", None)

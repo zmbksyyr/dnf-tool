@@ -62,7 +62,7 @@ python -B tools/build_all.py
 
 - 在 Native 点“+”创建空目录实例，例如 `<WORK>\instances\A`。创建成功后 MySQL 保持停止。核对实例根目录下 `instance-setup.txt` 的种子 SHA-256、回导逐字节一致和正常停止记录。用既有实例复测时，先正常停服并保存完整冷副本，再打开副本。 [实例创建源码](../dnf-native/src/controller/instance_setup.h)
 - `services.ini`、`resources.ini` 及 `%LOCALAPPDATA%\DNF-Native\instances.ini` 按实际 BOM 读取。改 INI 时保留原编码，先记录原字节。游戏目录为 `<INST>\home\neople\game`。机器人日志、GM 配置与数据库备份按本轮实际路径记录。历史 jbz69 客户端 `Script.pvf` 为 232,274,613 B，本轮以实际 SHA-256 为准。
-- Native 新实例的默认数据库地址为 `127.0.0.1:3306`，预设数据库和游戏账号以登录器及 Native 使用文档为准。`login.private.cnf` 是登录用连接，`client.private.cnf` 是实例专属维护连接。客户端登录器识别 `private_key.pem`，同步也兼容旧名 `privatekey.pem`。game 侧使用 `privatekey.pem` 和 `publickey.pem`。现有实例以自己的配置及配对密钥为准。
+- Native 的数据库默认地址为 `127.0.0.1:3306`。3.0.2 的新建流程会创建示例游戏账号 `test`。检验空库时，在首次启动 Robot 前分别查询游戏账号表和角色表，并记录 Native 版本。`login.private.cnf` 是登录用连接，`client.private.cnf` 是实例专属维护连接。客户端登录器识别 `private_key.pem`，同步也兼容旧名 `privatekey.pem`。game 侧使用 `privatekey.pem` 和 `publickey.pem`。现有实例以自己的配置及配对密钥为准。
 - 在“功能”启用 Robot 后，Native 才把它加入自动启动列表。首次启动通常生成 `<INST>\robot\conf\config.ini` 及宿主 profile，既有配置在普通重启时保留。核对实际 `[robot] config_dir`，其中 `[Robot] DfGameR`、`[Services] Root`、`RunScript`、数据库和端口均须属于本轮实例。Windows 以 Native 宿主 profile 管理服务，Linux 按独立部署配置。 [Robot 启动源码](../dnf-native/src/controller/service_processes.h) · [Windows 接入约定](../dnf-robot/doc/windows.md)
 - `UID 17000000/CID 1/Lv 76/Job 3`、guard `17999999` 和可选客户端测试账号 `18000000` 是旧联调夹具。先查本轮数据，再准备等价夹具并记录实际 UID/CID、归属和初值。克隆、封停、改密、Cleanup 和 Purge 使用专用账号或可丢弃副本。桩字段和人工导入的夹具写入证据。
 
@@ -245,7 +245,7 @@ SELECT uid FROM d_starsky.robot_registry ORDER BY uid;
 1. 用复制的客户端、包内独立登录器和匹配 PVF/密钥，核对登录所连 DB 和游戏服务器。登录、注册、选角和进城按实际画面执行。已有客户端助手可以尝试可复现的输入，输入后确认实际焦点、所属窗口与画面。早期合成输入失败是特定现场记录，真实场景也可手工操作并保存当轮观察。
 2. N-C-05 的实际客户端验收使用台服繁体客户端和匹配的 BIG5 PVF，观察缺失视觉模板的装备行为和共享宠物脚本各条目语义。GBK 使用 B6 的服务端加载器和原函数夹具验证。G-C-06 记录实际悬停道具和发放队列增加，验证重复悬停去重。G-P-01/02、G-V-01 用独立合法实例核对在线列表、离线写入与重新登录后的状态。
 3. 用同轮游戏过程补 G-B-03/G-B-05 的新旧凭据和建角结果、G-M-01 的邮件领取及 G-Q-02 的城镇可交付、交付领取及奖励。邮件关闭即时通知时，发出后重新登录同一角色检查邮件、领取及库存。开启 Robot 的 Auto 邮件通知后，另发一封唯一正文的邮件，在同一在线会话核对信封和附件。两轮都核对数据库记录、重复领取及重进持久化。
-4. R-W-08、R-K-03..15 分场景执行。移动和跟随核对连续位置、方向与停步，喊话核对真人端两类接收，组队核对邀请/接受/准备/离队。进图、换房和回城要有真实 loading、房间和保存状态。换房时核对真人客户端画面中的 Robot 角色和入房位置，随后回到旧房再过同一扇门。记录所用压缩包中 `resources/robot.exe` 的 SHA-256 以及实际进程的可执行文件路径。战斗保留同 actor 的动作、HP/MP、技能与扣费证据，覆盖低 MP 回退、加载暂停、死亡/重入和不会重复扣费。拍卖、寄售、公会及邮件分别串起操作、服务端结果和重登持久化。
+4. R-W-08、R-K-03..15 分场景执行。移动和跟随核对连续位置、方向与停步，喊话核对真人端两类接收，组队核对邀请/接受/准备/离队。进图、换房和回城要有真实 loading、房间和保存状态。换房时核对真人客户端画面中的 Robot 角色和入房位置，随后回到旧房再过同一扇门。记录实际客户端 `Script.pvf`、`GameSettings.toml` 的 SHA-256，以及 `mode` 和 `stop_dproto_handshake`。保留原配置测试。显式选择 `client_session.py prepare --fixonly` 时单独记录结果。记录所用压缩包中 `resources/robot.exe` 的 SHA-256 以及实际进程的可执行文件路径。战斗保留同 actor 的动作、HP/MP、技能与扣费证据，覆盖低 MP 回退、加载暂停、死亡/重入和不会重复扣费。拍卖、寄售、公会及邮件分别串起操作、服务端结果和重登持久化。
 5. 人工观察记观察人、时间、目标、帧或日志路径及结论。截图黑屏先核对所属窗口和当前前台，再换用桌面采样。偶发输入或画面问题保留原证据，按对应子场景记阻塞。 [客户端辅助](tools/client_session.py) · [连续采样](tools/client_observe.py) · [Robot 战斗说明](../dnf-robot/doc/combat.md)
 
 拍卖挂单已落库而客户端搜不到时，记录挂单 ID、数量、售价、拍卖进程 PID 和搜索条件。Market 的「拍卖保护」（DP2 修复）处理 game 的搜索响应，「拍卖内存补丁」处理运行中的拍卖进程的等级和锻造限制。若同一条件仍搜不到，在独立副本先备份两个市场的库存和 ItemInfo，执行「ItemInfo」同步并重启两市场，再执行「保存并重建」重启金币拍卖并补货。两个操作都会清理相应的系统挂单。核对新进程、挂单和实际搜索结果。2026-12-05 原版 Linux 实测按此流程恢复材料分类搜索，500 件材料连续两笔一口价成交并扣款。随后核对邮箱、实际附件入包和重登持久化。

@@ -198,7 +198,7 @@ SELECT uid FROM d_starsky.robot_registry ORDER BY uid;
 ### B6 Native 客户端、PVF、拍卖与界面
 
 1. 正常停服务，选择客户端副本导入 PVF 和密钥，比较哈希与真实配对，检查 `.mysql\client-sync-*` 备份。外部文件变动后核对两灯和重新同步。测试缺私钥的默认补齐，以及非法/冲突密钥拒绝时文件保持。登录器在副本验证默认值、错误凭据、签发、启动及游戏地址传递，实际进游戏在 B11。
-   - 选择受影响的原装 BIG5 客户端副本后，核对「一键修复」提示。点击前记录客户端和实例的 PVF 哈希。退出游戏后点击，核对客户端目录中 `Script.pvf.before-*` 与原版 SHA-256 相同、新文件与发行包相同。已修复实例在选择旧客户端时保留修复版，仍同步密钥。实例仍用原版时，停服后用「重新同步」导入修复版。自定义 PVF 不启用按钮。 [3.0.1 使用说明](../dnf-native/docs/README.md)
+   - 「修复客户端 PVF」与「重新同步」并列。选择受影响的原装 BIG5 客户端副本后，核对提示和修复按钮的可用状态。点击前记录客户端和实例的 PVF 哈希。退出游戏后点击，核对客户端目录中 `Script.pvf.before-*` 与原版 SHA-256 相同、新文件与发行包相同，并确认修复按钮置灰。已修复实例在选择旧客户端时保留修复版，仍同步密钥。实例仍用原版时，停服后用「重新同步」导入修复版。 [3.0.1 使用说明](../dnf-native/docs/README.md)
 2. 自动编码测试移除 `DNF_NATIVE_SCRIPT_ENCODING`。显式场景在 `[game]` 下一个连续 `envN` 中分别设 `GBK`、`BIG5`，用对应 PVF 验证加载。无效值场景检查新 game stderr 的拒绝原因。各轮恢复原 INI 和 PVF。
    - Windows 使用 `tests/test_pvf_templates.py` 核对自带 PVF 的自动 BIG5，以及 `--pvf <jbz69 Script.pvf> --expect-encoding GBK` 的自动 GBK。核对原版加载器读回和宿主的 `source=auto` 日志，并记录两份 PVF 的哈希。
    - Linux 可在独立进程用 `tests/test_linux_pvf.py` 对同一 ELF 分别检查 BIG5 和 GBK。测试前准备该 ELF 所用的 i386 glibc 和共享库，为两轮指定不同输出目录。Linux 对照模块要求显式设置编码，省略或填入非法值会退出 126。记录这项平台差异，并按本轮冻结的判据给出结论。实际客户端装备和共享宠物仍按 B11 验证。 [Linux PVF 对照模块](../dnf-native/docs/README.md#linux-pvf-对照模块)

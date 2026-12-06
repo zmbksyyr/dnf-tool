@@ -20,7 +20,8 @@ class FixtureTests(unittest.TestCase):
             source, instance = Path(temporary) / "source", Path(temporary) / "instance"
             (source / "robot/conf").mkdir(parents=True)
             config = source / "robot/conf/config.ini"
-            config.write_text("[Ports]\nRobotAPI = 1\nWeb = 2\n[Robot]\nDfGameR = old\n[Services]\nRoot = old\n", encoding="utf-8")
+            config.write_text("[Ports]\nRobotAPI = 1\nWeb = 2\n[Robot]\nDfGameR = old\n[Services]\nRoot = old\n"
+                              f"RunScript = {source / 'robot/run.bat'}\n", encoding="utf-8")
             for name in ("home/neople/game/log", "home/neople/game/pid", "robot/state"):
                 (source / name).mkdir(parents=True)
             pid = source / "home/neople/game/pid/game.pid"
@@ -34,6 +35,8 @@ class FixtureTests(unittest.TestCase):
             self.assertIn("RobotAPI = 1", config.read_text())
             prepared = session.read_ini(instance / "robot/conf/config.ini")
             self.assertEqual(prepared["Ports"]["RobotAPI"], "8111")
+            self.assertEqual(Path(prepared["Services"]["RunScript"]), instance / "robot/run.bat")
+            self.assertEqual(Path(session.read_ini(config)["Services"]["RunScript"]), source / "robot/run.bat")
             self.assertNotIn("robotapi", prepared["Ports"])
 
     def test_exclusion_keeps_product_core_files_and_removes_only_elf_core_dumps(self):

@@ -69,6 +69,10 @@ def prepare_fixture(source, instance):
         cfg["Ports"]["RobotAPI"], cfg["Ports"]["Web"] = "8111", "8112"
         cfg["Robot"]["DfGameR"] = str(instance / "home/neople/game/df_game_r")
         cfg["Services"]["Root"] = str(instance / "home/neople")
+        if "RunScript" in cfg["Services"]:
+            script = Path(cfg["Services"]["RunScript"])
+            if script.is_absolute() and script.is_relative_to(source):
+                cfg["Services"]["RunScript"] = str(instance / script.relative_to(source))
         with main_config.open("w", encoding="utf-8") as output:
             cfg.write(output)
     return {"at": now(), "empty_runtime_directories": restored, "stale_pids_removed": stale}

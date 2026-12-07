@@ -80,8 +80,8 @@ def metrics(repo: Path):
                 text = path.read_text(encoding="utf-8", errors="replace")
             except OSError:
                 text = ""
-            markers += len(TODO.findall(text))
-            if "test" not in path.name:
+            if "test" not in path.name and path.name != "governance_metrics.py":
+                markers += len(TODO.findall(text))
                 hex64 += len(HEX64.findall(text))
     largest.sort(reverse=True)
     commits = git(repo, "log", "--pretty=format:%s").splitlines()

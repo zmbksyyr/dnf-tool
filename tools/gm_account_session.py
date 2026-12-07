@@ -15,6 +15,7 @@ from gm_data_fixture import fingerprint
 from gm_guarded_regress import preserve_configuration, restore_route
 from product_checks import gm_build_identity
 from runtime_context import file_hash, runtime_session
+from session_files import save_json as save
 
 
 def unchanged_except_password(original, current):
@@ -22,9 +23,6 @@ def unchanged_except_password(original, current):
             {key: value for key, value in original.items() if key != 'password'} ==
             {key: value for key, value in current.items() if key != 'password'})
 
-
-def save(path, value):
-    path.write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding='utf-8')
 
 
 def main():

@@ -1,19 +1,12 @@
 """Identify the owned running product, separately from source inventory."""
-import hashlib
 import json
 from pathlib import Path
 import sys
 import subprocess
 import ipaddress
 import urllib.request
+from session_files import file_sha256 as file_hash
 
-
-def file_hash(path):
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def windows_session(workspace):

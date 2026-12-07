@@ -15,10 +15,11 @@ import urllib.request
 from linux_session import isolated_root, runtime_facts
 from runtime_context import file_hash
 from windows_session import read_ini
+from session_files import save_json
 
 
 def save(path, state):
-    path.write_text(json.dumps(state, indent=2), encoding="utf-8")
+    save_json(path, state, ensure_ascii=True)
 
 
 def processes(executable):

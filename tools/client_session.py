@@ -14,6 +14,7 @@ import sys
 import time
 
 from runtime_context import file_hash, runtime_session
+from session_files import save_json as save
 
 
 class KeyboardInput(ctypes.Structure):
@@ -43,9 +44,6 @@ def keyboard(gui, vk, release=False):
     if gui.user.SendInput(1, ctypes.byref(event), ctypes.sizeof(event)) != 1:
         raise ctypes.WinError(ctypes.get_last_error())
 
-
-def save(path, value):
-    path.write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def prepare_client_settings(client):

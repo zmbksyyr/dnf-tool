@@ -13,10 +13,8 @@ import time
 
 from runtime_context import file_hash
 from windows_session import exclude_generated, read_ini
+from session_files import save_json as save_state
 
-
-def save_state(path, state):
-    path.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def isolated_root(value):

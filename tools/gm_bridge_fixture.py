@@ -9,6 +9,7 @@ import subprocess
 
 from inventory_fixture import linux_client, query
 from linux_session import isolated_root, owned_services
+from session_files import save_json as save
 
 
 TABLES = {f"dnf_gm_{kind}_v{version}" for version in range(1, 12) for kind in ("hosts", "online")} | {"dnf_gm_event_hosts_v1"}
@@ -22,9 +23,6 @@ def digest(value):
 def restore_allowed(actual, before, after):
     return actual == before or actual == after
 
-
-def save(path, value):
-    path.write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def main():

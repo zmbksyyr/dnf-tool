@@ -13,14 +13,12 @@ import subprocess
 import sys
 import time
 import urllib.request
+from session_files import save_json as save
 
 
 def now():
     return datetime.now(timezone.utc).isoformat()
 
-
-def save(path, value):
-    path.write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def read_ini(path):

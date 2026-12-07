@@ -2,7 +2,6 @@
 import argparse
 import ast
 from datetime import datetime, timezone
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -11,6 +10,7 @@ import subprocess
 import sys
 import time
 import re
+from session_files import file_sha256 as sha256
 
 
 RESOURCE_TESTS = (
@@ -93,13 +93,6 @@ def gm_report(output, expected_cases, returncode):
             "collection_complete": complete,
             "passed": complete and returncode == 0 and counts["pass"] == len(expected_cases)}
 
-
-def sha256(path):
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def gm_build_identity(directory, expected_commit):

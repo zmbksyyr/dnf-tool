@@ -17,6 +17,13 @@ from robot_web_session import open_robot_page, operation_result, operation_succe
 from runtime_context import robot_runtime_session
 from owned_assets import is_owned_uid, is_owned_linux_database
 
+# Dummylist 的列序属于物理表细节：明确列出用到的列，下标不会随加列/换引擎漂移。
+# 列序按建表语句（repository.go 的 CREATE TABLE）显式固定，恢复时只跳过坐标四列。
+DUMMY_COLUMNS = "ID,YID,UID,port,curvill,curarea,curx,cury,CID,ip,function_type,discost"
+(DM_ID, DM_YID, DM_UID, DM_PORT, DM_VILL, DM_AREA, DM_X, DM_Y,
+ DM_CID, DM_IP, DM_FUNCTION, DM_DISCOST) = range(12)
+
+
 
 def town_action_success(response, uids):
     envelope = response.get('result', {})
@@ -244,13 +251,13 @@ def main():
         facts['disk_before']=disk_configuration(runtime,directory/'config-before.private.ini')
         before=snapshot(conn)
         (directory/'before.private.json').write_text(json.dumps(before,ensure_ascii=False,indent=2),encoding='utf-8')
-        original_rows=query('SELECT * FROM d_starsky.Dummylist WHERE UID IN ('+holders+') ORDER BY CAST(UID AS UNSIGNED)',tuple(sorted(uids)))
-        check('owned_normal_candidates',len(original_rows)==len(uids) and all(str(row[10])=='0' for row in original_rows))
+        original_rows=query('SELECT '+DUMMY_COLUMNS+' FROM d_starsky.Dummylist WHERE UID IN ('+holders+') ORDER BY CAST(UID AS UNSIGNED)',tuple(sorted(uids)))
+        check('owned_normal_candidates',len(original_rows)==len(uids) and all(str(row[DM_FUNCTION])=='0' for row in original_rows))
         facts['original_candidates']=encoded(original_rows)
-        cids = sorted(int(row[8]) for row in original_rows)
+        cids = sorted(int(row[DM_CID]) for row in original_rows)
         cid_holders = ','.join(['%s'] * len(cids))
         owners = query('SELECT charac_no,m_id FROM taiwan_cain.charac_info WHERE charac_no IN ('+cid_holders+') ORDER BY charac_no',tuple(cids))
-        check('candidate_character_ownership',dict(owners)=={int(row[8]):int(row[2]) for row in original_rows})
+        check('candidate_character_ownership',dict(owners)=={int(row[DM_CID]):int(row[DM_UID]) for row in original_rows})
         original_locations=query('SELECT charac_no,village,village_prev FROM taiwan_cain.charac_stat WHERE charac_no IN ('+cid_holders+') ORDER BY charac_no',tuple(cids))
         check('complete_character_locations',len(original_locations)==len(uids))
         facts['original_character_locations']=encoded(original_locations)
@@ -267,7 +274,7 @@ def main():
             for index,uid in enumerate(sorted(uids)):
                 cur.execute('UPDATE d_starsky.Dummylist SET curvill=%s,curarea=%s,curx=%s,cury=%s WHERE UID=%s',
                             (str(player['village']),str(player['area']),str(max(0,player['x']+(-60 if index%2==0 else 60))),str(player['y']+10),str(uid)))
-        applied_rows=query('SELECT * FROM d_starsky.Dummylist WHERE UID IN ('+holders+') ORDER BY CAST(UID AS UNSIGNED)',tuple(sorted(uids)))
+        applied_rows=query('SELECT '+DUMMY_COLUMNS+' FROM d_starsky.Dummylist WHERE UID IN ('+holders+') ORDER BY CAST(UID AS UNSIGNED)',tuple(sorted(uids)))
         facts['applied_candidates']=encoded(applied_rows)
         save()
         selected_action('robotsOnlineAsync',True)
@@ -350,13 +357,13 @@ def main():
                 if any(row.get('actor_attached') for row in current['robots'] if row['uid'] in uids):
                     selected_action('robotsLogoutAsync',False)
                 check('target_accounts_offline',not query('SELECT m_id FROM taiwan_login.login_account_3 WHERE login_status<>0 AND m_id IN ('+holders+')',tuple(sorted(uids))))
-                actual=query('SELECT * FROM d_starsky.Dummylist WHERE UID IN ('+holders+') ORDER BY CAST(UID AS UNSIGNED)',tuple(sorted(uids)))
-                if len(actual)!=len(original_rows) or any(tuple(a[:4]+a[8:])!=tuple(b[:4]+b[8:]) for a,b in zip(actual,original_rows)):
+                actual=query('SELECT '+DUMMY_COLUMNS+' FROM d_starsky.Dummylist WHERE UID IN ('+holders+') ORDER BY CAST(UID AS UNSIGNED)',tuple(sorted(uids)))
+                if len(actual)!=len(original_rows) or any(tuple(a[:DM_VILL]+a[DM_Y+1:])!=tuple(b[:DM_VILL]+b[DM_Y+1:]) for a,b in zip(actual,original_rows)):
                     raise ValueError('Non-position candidate data changed; preserve it')
                 with conn.cursor() as cur:
                     for row in original_rows:
-                        cur.execute('UPDATE d_starsky.Dummylist SET curvill=%s,curarea=%s,curx=%s,cury=%s WHERE UID=%s',row[4:8]+(row[2],))
-                check('candidate_positions_restored',query('SELECT * FROM d_starsky.Dummylist WHERE UID IN ('+holders+') ORDER BY CAST(UID AS UNSIGNED)',tuple(sorted(uids)))==original_rows)
+                        cur.execute('UPDATE d_starsky.Dummylist SET curvill=%s,curarea=%s,curx=%s,cury=%s WHERE UID=%s',row[DM_VILL:DM_Y+1]+(row[DM_UID],))
+                check('candidate_positions_restored',query('SELECT '+DUMMY_COLUMNS+' FROM d_starsky.Dummylist WHERE UID IN ('+holders+') ORDER BY CAST(UID AS UNSIGNED)',tuple(sorted(uids)))==original_rows)
                 if original_locations is not None:
                     check('character_locations_restored',restore_character_locations(conn,original_locations,player['village']))
             if template_before is not None:

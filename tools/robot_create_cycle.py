@@ -21,6 +21,14 @@ from robot_web_session import open_robot_page, operation_result, operation_succe
 from runtime_context import robot_runtime_session
 from owned_assets import is_owned_uid, is_owned_linux_database
 
+def table_by_name(snapshot, name):
+    """Snapshot keys come from information_schema; case differs between servers."""
+    for key in snapshot["tables"]:
+        if key.lower() == name.lower():
+            return snapshot["tables"][key]
+    raise KeyError(name)
+
+
 
 HEARTBEAT = re.compile(r'd_taiwan\.dnf_gm_(?:event_hosts_v1|hosts_v(?:[1-9]|10|11))\Z')
 PERIODIC_LOG = re.compile(r'(?:d_technical_report\.p2p_statistics|taiwan_cain\.log_num_occupations|'
@@ -529,11 +537,11 @@ def main():
             for table, column, value in (('taiwan_cain.charac_info', 'charac_no', cid),
                                          ('d_starsky.dummylist', 'UID', uid),
                                          ('d_starsky.robot_registry', 'uid', uid)):
-                initial = before_cid['tables'][table]
+                initial = table_by_name(before_cid, table)
                 index = initial['columns'].index(column)
                 expected = [row for row in initial['rows'] if str(row[index]) != str(value)]
                 check('cid_purge_scope_' + table, len(expected) + 1 == len(initial['rows'])
-                      and after_cid['tables'][table]['rows'] == expected)
+                      and table_by_name(after_cid, table)['rows'] == expected)
             uid_targets.remove(uid)
         for uid in sorted(uid_targets):
             operation = purge_one(browser, 'uid', uid)

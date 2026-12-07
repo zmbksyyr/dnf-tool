@@ -60,7 +60,7 @@ python -B tools/build_all.py
 
 ### 1.2 实例与基线
 
-- 在 Native 点“+”创建空目录实例，例如 `<WORK>\instances\A`。创建成功后 MySQL 保持停止。核对实例根目录下 `instance-setup.txt` 的种子 SHA-256、回导逐字节一致和正常停止记录。用既有实例复测时，先正常停服并保存完整冷副本，再打开副本。 [实例创建源码](../dnf-native/src/controller/instance_setup.h)
+- 在 Native 点“+”创建空目录实例，例如 `<WORK>\instances\A`。创建成功后 MySQL 保持停止。发行包中的 `Script.pvf` 为 0 字节占位文件，首次启动前通过“功能 → 选择客户端”导入实际 PVF；不能将占位文件用于游戏启动。核对实例根目录下 `instance-setup.txt` 的种子 SHA-256、回导逐字节一致和正常停止记录。用既有实例复测时，先正常停服并保存完整冷副本，再打开副本。 [实例创建源码](../dnf-native/src/controller/instance_setup.h)
 - `services.ini`、`resources.ini` 及 `%LOCALAPPDATA%\DNF-Native\instances.ini` 按实际 BOM 读取。改 INI 时保留原编码，先记录原字节。游戏目录为 `<INST>\home\neople\game`。机器人日志、GM 配置与数据库备份按本轮实际路径记录。历史 jbz69 客户端 `Script.pvf` 为 232,274,613 B，本轮以实际 SHA-256 为准。
 - Native 的数据库默认地址为 `127.0.0.1:3306`。3.0.2 的新建流程会创建示例游戏账号 `test`。检验空库时，在首次启动 Robot 前分别查询游戏账号表和角色表，并记录 Native 版本。`login.private.cnf` 是登录用连接，`client.private.cnf` 是实例专属维护连接。客户端登录器识别 `private_key.pem`，同步也兼容旧名 `privatekey.pem`。game 侧使用 `privatekey.pem` 和 `publickey.pem`。现有实例以自己的配置及配对密钥为准。
 - 在“功能”启用 Robot 后，Native 才把它加入自动启动列表。首次启动通常生成 `<INST>\robot\conf\config.ini` 及宿主 profile，既有配置在普通重启时保留。核对实际 `[robot] config_dir`，其中 `[Robot] DfGameR`、`[Services] Root`、`RunScript`、数据库和端口均须属于本轮实例。Windows 以 Native 宿主 profile 管理服务，Linux 按独立部署配置。 [Robot 启动源码](../dnf-native/src/controller/service_processes.h) · [Windows 接入约定](../dnf-robot/doc/windows.md)
@@ -198,9 +198,9 @@ SELECT uid FROM d_starsky.robot_registry ORDER BY uid;
 ### B6 Native 客户端、PVF、拍卖与界面
 
 1. 正常停服务，选择客户端副本导入 PVF 和密钥，比较哈希与真实配对，检查 `.mysql\client-sync-*` 备份。外部文件变动后核对两灯和重新同步。测试缺私钥的默认补齐，以及非法/冲突密钥拒绝时文件保持。登录器在副本验证默认值、错误凭据、签发、启动及游戏地址传递，实际进游戏在 B11。
-   - 「修复客户端 PVF」与「重新同步」并列。选择受影响的原装 BIG5 客户端副本后，核对提示和修复按钮的可用状态。点击前记录客户端和实例的 PVF 哈希。退出游戏后点击，核对客户端目录中 `Script.pvf.before-*` 与原版 SHA-256 相同、新文件与发行包相同，并确认修复按钮置灰。运行中选择目录只更新关联并核对文件。停服时选择旧客户端会同步密钥，已修复实例保留修复版。实例仍用原版时，停服后用「重新同步」导入修复版。 [3.0.1 使用说明](../dnf-native/docs/README.md)
+   - 「修复客户端 PVF」与「重新同步」并列。选择受影响的原装 BIG5 客户端副本后，核对提示和修复按钮的可用状态。点击前记录客户端和实例的 PVF 哈希。退出游戏后点击，核对客户端目录中 `Script.pvf.before-*` 与原版 SHA-256 相同、新文件符合已验证修复版 SHA-256（从客户端原文件直接生成），并确认修复按钮置灰。运行中选择目录只更新关联并核对文件。停服时选择旧客户端会同步密钥，已修复实例保留修复版。实例仍用原版时，停服后用「重新同步」导入修复版。 [3.0.1 使用说明](../dnf-native/docs/README.md)
 2. 自动编码测试移除 `DNF_NATIVE_SCRIPT_ENCODING`。显式场景在 `[game]` 下一个连续 `envN` 中分别设 `GBK`、`BIG5`，用对应 PVF 验证加载。无效值场景检查新 game stderr 的拒绝原因。各轮恢复原 INI 和 PVF。
-   - Windows 使用 `tests/test_pvf_templates.py` 核对自带 PVF 的自动 BIG5，以及 `--pvf <jbz69 Script.pvf> --expect-encoding GBK` 的自动 GBK。核对原版加载器读回和宿主的 `source=auto` 日志，并记录两份 PVF 的哈希。
+   - Windows 使用 `tests/test_pvf_templates.py` 核对仓库基底中测试用 PVF 的自动 BIG5，以及 `--pvf <jbz69 Script.pvf> --expect-encoding GBK` 的自动 GBK。核对原版加载器读回和宿主的 `source=auto` 日志，并记录两份 PVF 的哈希。
    - Linux 可在独立进程用 `tests/test_linux_pvf.py` 对同一 ELF 分别检查 BIG5 和 GBK。测试前准备该 ELF 所用的 i386 glibc 和共享库，为两轮指定不同输出目录。Linux 对照模块要求显式设置编码，省略或填入非法值会退出 126。记录这项平台差异，并按本轮冻结的判据给出结论。实际客户端装备和共享宠物仍按 B11 验证。 [Linux PVF 对照模块](../dnf-native/docs/README.md#linux-pvf-对照模块)
 3. 由 Native 维护时停用 Robot，启动控制器持有的数据库。依次核对兼容检查、重建并同步两套 UTF-8 iteminfo、恢复上版索引的 PVF 匹配门禁。分别在可丢弃副本验证四项红字操作的备份、影响范围和失败恢复。用数据库日期核对两市场本月与下月表，记录启动和运行中 15 分钟检查，各市场业务成交在 B11。
    - Windows 控制器负责缺表重建和 15 分钟检查。原版 Linux 对照可读回当前月和下月的表及其快照来源。若该部署没有控制器入口，在 N-A-05 记录不适用依据。 [月表维护实现](../dnf-native/src/controller/monthly_tables.h)

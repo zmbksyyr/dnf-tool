@@ -8,3 +8,8 @@
 ### Added
 
 - 治理基线：新增 `CONTRIBUTING.md`、`.editorconfig`，建立 `governance/cleanup` 分支与提交约定。
+
+### Changed
+
+- 文档重组：`PLAYBOOK.md` 与旧 README 正文合并为 `docs/runbook.md`；`progress.md` 原文归档到
+  `docs/archive/`；README 改为权威入口（合并自 `PLAYBOOK.md`、`README.md`、`progress.md`）。

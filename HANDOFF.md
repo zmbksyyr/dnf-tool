@@ -1,6 +1,6 @@
 # DNF 三项目收尾交接
 
-> 本文以下为 2026-12-03 的历史交接。当前用户已重新授权修复、调试与发布；2026-12-07 的问题、实测及 3.0.3 交付见 [本轮审查](REVIEW-3.0.3.md) 和 [实测手册](PLAYBOOK.md)。历史停止点与旧 PID 不适用于当前任务。
+> 本文以下为 2026-12-03 的历史交接。当前用户已重新授权修复、调试与发布；2026-12-07 的问题、实测及 3.0.3 交付见 [本轮审查](REVIEW-3.0.3.md) 和 [实测手册](docs/runbook.md)。历史停止点与旧 PID 不适用于当前任务。
 
 2026-12-03。用户已将当前任务改为“三个仓库收尾、准备交接；交接完成就结束 goal”。交接完成后停止推进，不自动启动下一验收批次。三个项目的全面验收和最终交付仍未完成。
 
@@ -13,7 +13,7 @@
 | dnf-native | `d250c538338df3a19d352b42ff7f94ab90716ee9` | `AGENTS.md`、`docs/README.md`、`docs/knowledge.md`、`docs/validation.md` |
 | dnf-gm | `2acb18dc45fa1fab784ddb6a817ea2b367af5f5f` | `docs/knowledge.md` 及现有使用/构建文档 |
 | dnf-robot | `96752da015ec0e00eaec9b8b26474de370e240d3` | `AGENTS.md`、`doc/vm.md`、`doc/combat.md`、`doc/windows.md` |
-| dnf-tool | 以本文所在提交及外部收据为准 | 本文、`progress.md` 顶部 v35、`README.md`、`catalog.json`、`coverage.json`、`issues.json` |
+| dnf-tool | 以本文所在提交及外部收据为准 | 本文、`docs/archive/progress.md` 顶部 v35、`README.md`、`catalog.json`、`coverage.json`、`issues.json` |
 
 桌面原 v30 计划保留为历史审阅稿，不能再按其中“下一步”自动执行；当前状态以本交接和 v35 为准。
 
@@ -40,7 +40,7 @@
 | 原失败与限制 | 首次因固定 CDP 端口冲突在上线前失败；第二次周期完成，但原 guard 将同日聚合统计自然更新当异常，原返回码仍为 1。浏览器顺序交接与精确目标自然统计判据已修正，未重跑完整 live 周期 | 原件保留在 `account-cycle/`、`account-cycle-sequential-browser/`；离线复核不等于新 live PASS |
 | 工具检查 | Windows 127 项：126 通过/1 Linux 专属跳过；Linux 127 全通过；清单 187 项/44 注册工具/71 批次有效 | `operations/closeout-checks-windows/`、`operations/closeout-checks-linux/`、`operations/closeout-validate/` |
 
-本轮总索引为 `acceptance.json`，包含证据 SHA256、工具源码哈希、正式 run 引用及未完成项。私有快照、账号记录和环境配置留在外部本机目录，不纳入 Git。先前结果从 `progress.md` 追溯，v34 总索引为 `../windows-integration-v34/acceptance.json`。各批结果只适用于其记录的平台、版本和具体范围。
+本轮总索引为 `acceptance.json`，包含证据 SHA256、工具源码哈希、正式 run 引用及未完成项。私有快照、账号记录和环境配置留在外部本机目录，不纳入 Git。先前结果从 `docs/archive/progress.md` 追溯，v34 总索引为 `../windows-integration-v34/acceptance.json`。各批结果只适用于其记录的平台、版本和具体范围。
 
 ## 可复用资产及下次入口
 

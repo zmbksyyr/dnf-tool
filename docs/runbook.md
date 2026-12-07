@@ -6,10 +6,10 @@
 
 | 项目 | 先读 | 实作定位 |
 |---|---|---|
-| dnf-native | [使用与构建](../dnf-native/docs/README.md)、[架构](../dnf-native/docs/architecture.md)、[验证记录](../dnf-native/docs/validation.md) | [控制器](../dnf-native/src/controller/controller_gui.cpp)、[服务管理](../dnf-native/src/controller/service_processes.h)、[数据库维护](../dnf-native/src/database/mysql_operations.h)、[登录器](../dnf-native/src/login/main.c) |
-| dnf-gm | [README](../dnf-gm/README.md)、[DP2 桥接](../dnf-gm/docs/bridge.md)、[回归说明](../dnf-gm/tools/README.md) | [控件及页签](../dnf-gm/src/ui.h)、[离线写入](../dnf-gm/src/db.c)、[管理和备份](../dnf-gm/src/db_admin.c)、[在线队列](../dnf-gm/src/db_online.c) |
-| dnf-robot | [快速上手](../dnf-robot/doc/quickstart.md)、[Windows 接入](../dnf-robot/doc/windows.md)、[战斗](../dnf-robot/doc/combat.md) | [Web 路由](../dnf-robot/internal/entry/webadmin/server.go)、[TCP 命令](../dnf-robot/internal/entry/tcpapi/robot_commands.go)、[调度](../dnf-robot/internal/scheduler/lifecycle.go) |
-| dnf-tool | [交接](../HANDOFF.md)、[运行说明](../README.md) | [正式批次](catalog.json)、[功能父项](coverage.json)、[验收规模](acceptance-profile.json)、[执行器](dnf_tool/runner.py) |
+| dnf-native | [使用与构建](../../dnf-native/docs/README.md)、[架构](../../dnf-native/docs/architecture.md)、[验证记录](../../dnf-native/docs/validation.md) | [控制器](../../dnf-native/src/controller/controller_gui.cpp)、[服务管理](../../dnf-native/src/controller/service_processes.h)、[数据库维护](../../dnf-native/src/database/mysql_operations.h)、[登录器](../../dnf-native/src/login/main.c) |
+| dnf-gm | [README](../../dnf-gm/README.md)、[DP2 桥接](../../dnf-gm/docs/bridge.md)、[回归说明](../../dnf-gm/tools/README.md) | [控件及页签](../../dnf-gm/src/ui.h)、[离线写入](../../dnf-gm/src/db.c)、[管理和备份](../../dnf-gm/src/db_admin.c)、[在线队列](../../dnf-gm/src/db_online.c) |
+| dnf-robot | [快速上手](../../dnf-robot/doc/quickstart.md)、[Windows 接入](../../dnf-robot/doc/windows.md)、[战斗](../../dnf-robot/doc/combat.md) | [Web 路由](../../dnf-robot/internal/entry/webadmin/server.go)、[TCP 命令](../../dnf-robot/internal/entry/tcpapi/robot_commands.go)、[调度](../../dnf-robot/internal/scheduler/lifecycle.go) |
+| dnf-tool | [交接](../HANDOFF.md)、[运行说明](../README.md) | [正式批次](../catalog.json)、[功能父项](../coverage.json)、[验收规模](../acceptance-profile.json)、[执行器](../dnf_tool/runner.py) |
 
 ## 0. 交付物与目录约定
 
@@ -60,10 +60,10 @@ python -B tools/build_all.py
 
 ### 1.2 实例与基线
 
-- 在 Native 点“+”创建空目录实例，例如 `<WORK>\instances\A`。创建成功后 MySQL 保持停止。发行包中的 `Script.pvf` 为 0 字节占位文件，首次启动前通过“功能 → 选择客户端”导入实际 PVF；不能将占位文件用于游戏启动。核对实例根目录下 `instance-setup.txt` 的种子 SHA-256、回导逐字节一致和正常停止记录。用既有实例复测时，先正常停服并保存完整冷副本，再打开副本。 [实例创建源码](../dnf-native/src/controller/instance_setup.h)
+- 在 Native 点“+”创建空目录实例，例如 `<WORK>\instances\A`。创建成功后 MySQL 保持停止。发行包中的 `Script.pvf` 为 0 字节占位文件，首次启动前通过“功能 → 选择客户端”导入实际 PVF；不能将占位文件用于游戏启动。核对实例根目录下 `instance-setup.txt` 的种子 SHA-256、回导逐字节一致和正常停止记录。用既有实例复测时，先正常停服并保存完整冷副本，再打开副本。 [实例创建源码](../../dnf-native/src/controller/instance_setup.h)
 - `services.ini`、`resources.ini` 及 `%LOCALAPPDATA%\DNF-Native\instances.ini` 按实际 BOM 读取。改 INI 时保留原编码，先记录原字节。游戏目录为 `<INST>\home\neople\game`。机器人日志、GM 配置与数据库备份按本轮实际路径记录。历史 jbz69 客户端 `Script.pvf` 为 232,274,613 B，本轮以实际 SHA-256 为准。
 - Native 的数据库默认地址为 `127.0.0.1:3306`。3.0.2 的新建流程会创建示例游戏账号 `test`。检验空库时，在首次启动 Robot 前分别查询游戏账号表和角色表，并记录 Native 版本。`login.private.cnf` 是登录用连接，`client.private.cnf` 是实例专属维护连接。客户端登录器识别 `private_key.pem`，同步也兼容旧名 `privatekey.pem`。game 侧使用 `privatekey.pem` 和 `publickey.pem`。现有实例以自己的配置及配对密钥为准。
-- 在“功能”启用 Robot 后，Native 才把它加入自动启动列表。首次启动通常生成 `<INST>\robot\conf\config.ini` 及宿主 profile，既有配置在普通重启时保留。核对实际 `[robot] config_dir`，其中 `[Robot] DfGameR`、`[Services] Root`、`RunScript`、数据库和端口均须属于本轮实例。Windows 以 Native 宿主 profile 管理服务，Linux 按独立部署配置。 [Robot 启动源码](../dnf-native/src/controller/service_processes.h) · [Windows 接入约定](../dnf-robot/doc/windows.md)
+- 在“功能”启用 Robot 后，Native 才把它加入自动启动列表。首次启动通常生成 `<INST>\robot\conf\config.ini` 及宿主 profile，既有配置在普通重启时保留。核对实际 `[robot] config_dir`，其中 `[Robot] DfGameR`、`[Services] Root`、`RunScript`、数据库和端口均须属于本轮实例。Windows 以 Native 宿主 profile 管理服务，Linux 按独立部署配置。 [Robot 启动源码](../../dnf-native/src/controller/service_processes.h) · [Windows 接入约定](../../dnf-robot/doc/windows.md)
 - `UID 17000000/CID 1/Lv 76/Job 3`、guard `17999999` 和可选客户端测试账号 `18000000` 是旧联调夹具。先查本轮数据，再准备等价夹具并记录实际 UID/CID、归属和初值。克隆、封停、改密、Cleanup 和 Purge 使用专用账号或可丢弃副本。桩字段和人工导入的夹具写入证据。
 
 - 本机用 WSL 2 做 Linux 对照时，在已启用 WSL 和虚拟机平台且完成必要重启的 Windows 上运行 `wsl.exe --list --verbose`，核对专用发行版 `dnf-linux` 的版本为 2，再用 `uname -r` 和 `python3 --version` 确认实际运行环境。本轮 Windows 10 LTSC `19044.1288` 的打包版 WSL 3.0.5 返回 `WSL_E_OS_NOT_SUPPORTED`，改用 Windows 自带 WSL 与微软签名的 WSL 2 内核包，导入 Ubuntu 22.04 后通过。按本机 Windows build 选择安装方式，下载后核对哈希或签名。
@@ -93,7 +93,7 @@ SELECT uid FROM d_starsky.robot_registry ORDER BY uid;
 | GM | `<PKG>\resources\DNF_GM.exe`，接入本轮数据库 |
 | MySQL 维护客户端 | `<PKG>\resources\mysql-control.exe mysql <INST> --defaults-file=client.private.cnf` |
 | Robot Web | Native 新配置默认 `http://127.0.0.1:8112`，Web 口令见本轮实例的私有配置。既有实例核对实际监听 |
-| 浏览器 | 独立 Edge 用户目录和空闲 CDP 端口。需要真实 UI 时优先使用 [现有浏览器驱动](tools/browser_cdp.py) |
+| 浏览器 | 独立 Edge 用户目录和空闲 CDP 端口。需要真实 UI 时优先使用 [现有浏览器驱动](../tools/browser_cdp.py) |
 | 真实客户端 | 复制 `<ROOT>\x\clients\jbz69` 或本轮指定客户端。将包内 `resources\DNFLogin.exe` 放到副本的 `DNF.exe` 同目录，以覆盖独立登录器验收 |
 
 ### 1.4 启停与实例身份
@@ -164,7 +164,7 @@ SELECT uid FROM d_starsky.robot_registry ORDER BY uid;
 1. 从控制器启动数据库。GM 用实际登录连接试一次错误密码，再用正确密码连接。核对 SQL 检查反馈、断开与重连，并保存配置重开。选择匹配 PVF 与贴图包，验证资源加载前后真实名与 `#编号`。
 2. 搜索角色编号或名称，核对 UID/CID 与在线列，等待角色卡和相关数据加载完成。选取已离线目标。字段失焦会提交写入，逐个操作并等待状态栏或确认框反馈。
 3. 逐项记 before/after/restore。等级核对 `charac_info`、`charac_stat` 的等级/经验和关联记录。金币/复活币查 `taiwan_cain_2nd.inventory`，点券/赠送点券查 `taiwan_billing.cash_cera` / `cash_cera_point`，SP/TP 查 `skill` 的四组计数和已学技能，QP 查 `charac_quest_shop` 的实际计数及非目标字段。负重查 `charac_info.inven_weight`，槽位查 `charac_stat.add_slot_flag`，PVP 查 `pvp_result`。疲劳按当前实现核对 `charac_info` 与 `charac_stat` 的消耗、已用和额外字段及上限保留。改名用 `HEX(charac_name)` 记录原字节。账号金库同时查金额、容量和物品。
-4. 边界场景要核对拒绝及数据保持，包含改名 20 字节、SP/TP 16 位、PVP 段位 0–37 和金币原游戏上限。解除建角限制核对 `d_taiwan.limit_create_character.count` 清为 0 且原行仍在，实际新建角色在 B11 补验。 [角色写入源码](../dnf-gm/src/db.c) · [管理操作](../dnf-gm/src/db_admin.c)
+4. 边界场景要核对拒绝及数据保持，包含改名 20 字节、SP/TP 16 位、PVP 段位 0–37 和金币原游戏上限。解除建角限制核对 `d_taiwan.limit_create_character.count` 清为 0 且原行仍在，实际新建角色在 B11 补验。 [角色写入源码](../../dnf-gm/src/db.c) · [管理操作](../../dnf-gm/src/db_admin.c)
 
 ### B2 GM 物品、邮件、封停、任务、活动与备份
 
@@ -174,37 +174,37 @@ SELECT uid FROM d_starsky.robot_registry ORDER BY uid;
 - **任务**。角色页导出非空模板，保留原文件，再导入已知 PVF 任务的夹具。核对任务槽及 `clear_quest` / `quest_notify`，记录任务材料和其它槽。分别验证放弃连带材料、按任务补发、清空保留完成记录、初始化、模板往返、错误回滚与完美清除范围。在线“设为可交付”以及交付领奖转 B11。
 - **活动定义**。从当前 schema 选未占用的字典编号，写入 `dnf_event_info`，核对重新加载及目标值后恢复。字典定义和原游戏有效编号是两个条件，在线启停用原游戏已注册的活动，见 B9。
 - **备份与桥接**。分别从角色页备份整库、备份单角色，记录 SQL 规模、哈希、范围和工具给出的结果。整库默认写入 GM 副本的 `config\backup\db-*.sql`。由“关于”页桥接窗口导出 `dnf-gm-online.lua`、`gm-online.private.json`、`桥接说明.txt`。导出配置可能含数据库凭据，公开证据只保留脱敏记录。测试“清除配置并退出”使用独立 GM 副本。
-- **克隆、副职业、VIP**。克隆记录来源及新 CID，校验关联表与选角数据同事务更新，结束使用副本恢复或经过目标预检的 CID 清理。副职业用匹配 PVF 核对经验上限，覆盖无副职业拒绝。VIP 检查 `d_taiwan.accounts.VIP` 列，存在时验证选中/取消和重载回显，缺列时记录对应 schema 阻塞。 [GM README](../dnf-gm/README.md) · [DB 管理实现](../dnf-gm/src/db_admin.c)
+- **克隆、副职业、VIP**。克隆记录来源及新 CID，校验关联表与选角数据同事务更新，结束使用副本恢复或经过目标预检的 CID 清理。副职业用匹配 PVF 核对经验上限，覆盖无副职业拒绝。VIP 检查 `d_taiwan.accounts.VIP` 列，存在时验证选中/取消和重载回显，缺列时记录对应 schema 阻塞。 [GM README](../../dnf-gm/README.md) · [DB 管理实现](../../dnf-gm/src/db_admin.c)
 
 ### B3 GM 页签、作业与还原
 
 1. 切换 12 页，核对当前页签、角色卡、主要控件和启用状态。用 Tab 操作并验证模态、错误提示、DPI 和较小窗口。日志验证刷新、清空和新事件刷新。
 2. 给清错误物品准备可重复的坏记录及有效对照，分别验证扫描、单角色和全服范围。全服清理用独立副本，记录遇错已提交数量及再扫描结果。没有打开对话框时保留入口动作反馈，区分环境观察受阻与已证实的入口失败。
-3. 用足以看到进度的 SQL 作业检查取消、转后台及终态。整库还原停止游戏服务，选定本轮 SQL，只在独立实例上运行，核对预备份与业务数据、结构、非目标范围。单角色还原另外查离线、归属与关联表事务。整库 DDL / MyISAM 中断用预备份恢复；单一表 COUNT 只能作为辅助证据。 [GM 备份说明](../dnf-gm/README.md)
+3. 用足以看到进度的 SQL 作业检查取消、转后台及终态。整库还原停止游戏服务，选定本轮 SQL，只在独立实例上运行，核对预备份与业务数据、结构、非目标范围。单角色还原另外查离线、归属与关联表事务。整库 DDL / MyISAM 中断用预备份恢复；单一表 COUNT 只能作为辅助证据。 [GM 备份说明](../../dnf-gm/README.md)
 
 ### B4 Native 实例、服务、设置与指标
 
 1. 验证新建、选择、记住最后实例、显式参数优先及独占锁。使用独立空目录验证非法名、非空目录、损坏 ZIP 和路径边界。删除时复核解析后的目标目录，验证取消、确认以及目录链接外部目标保持。记下失败后的 `instance.pending` 与维护日志。
 2. 核对 7 列 19 项默认卡片及 MySQL 条，观察右键、双击、键盘、提示和刷新。依清单记录服务依赖，验证单服务结果与非目标进程保持。默认“整体启动”起 MySQL 和 16 个服务。启用 Robot 时单独记录新增服务。核对本次 game 初始化日志、端口和实际请求，重启用新日志，关闭窗口验证正常停服。单服务依赖场景记录实际错误与退出状态。
 3. 变更 IP 前停止所有服务与数据库。比较所有受影响 cfg、非目标字节和持久化。启栈确认实际端点生效。DP2/Frida 与等级上限通过“应用并重启”测试正常重启 game，核对 Frida 依赖 DP2、其他服务保持及磁盘 ELF/角色数据范围。原配置备份见实例 `.mysql\runtime-settings-*`。
-4. 观察 500 ms CPU 与工作集刷新，核对控制器及其子进程，记录 PID 和创建时间、失败显示 `--`、退出后的移出。四项兼容开关再结合 B6 的实际市场条件验证。 [控制器源码](../dnf-native/src/controller/controller_gui.cpp) · [服务控制源码](../dnf-native/src/controller/service_processes.h)
+4. 观察 500 ms CPU 与工作集刷新，核对控制器及其子进程，记录 PID 和创建时间、失败显示 `--`、退出后的移出。四项兼容开关再结合 B6 的实际市场条件验证。 [控制器源码](../../dnf-native/src/controller/controller_gui.cpp) · [服务控制源码](../../dnf-native/src/controller/service_processes.h)
 
 ### B5 Native 日志与数据库
 
 1. 比对控制台操作、当前服务、宿主诊断和 MySQL 四类日志。核对控件显示路径、实际文件原文、编码、过滤、跟随暂停与恢复。用受控日志验证追加、截短、替换及 256 KiB 尾部边界。实际四源另用本次启动记录与原输出对照。
 2. 从 MySQL 条查看 UUID、依赖停服预览与维护结果。备份目标位于实例目录外，核对逆序停服、备份清单和结果。还原校验预备份、影子导入、一致性核对、目录切换、失败恢复。Native 维护结束保持停止，需要复核数据库或业务时按测试步骤再启动并读回。
-3. 复核 B0 的种子回导与实例初始化。MySQL 5.7 重启可能重算部分 InnoDB 自增值，分别记录内容和计数器，标明差异来源。 [数据库维护源码](../dnf-native/src/database/mysql_operations.h) · [现有观测入口](tools/native_live_logs.py)
+3. 复核 B0 的种子回导与实例初始化。MySQL 5.7 重启可能重算部分 InnoDB 自增值，分别记录内容和计数器，标明差异来源。 [数据库维护源码](../../dnf-native/src/database/mysql_operations.h) · [现有观测入口](../tools/native_live_logs.py)
 
 ### B6 Native 客户端、PVF、拍卖与界面
 
 1. 正常停服务，选择客户端副本导入 PVF 和密钥，比较哈希与真实配对，检查 `.mysql\client-sync-*` 备份。外部文件变动后核对两灯和重新同步。测试缺私钥的默认补齐，以及非法/冲突密钥拒绝时文件保持。登录器在副本验证默认值、错误凭据、签发、启动及游戏地址传递，实际进游戏在 B11。
-   - 「修复客户端 PVF」与「重新同步」并列。选择受影响的原装 BIG5 客户端副本后，核对提示和修复按钮的可用状态。点击前记录客户端和实例的 PVF 哈希。退出游戏后点击，核对客户端目录中 `Script.pvf.before-*` 与原版 SHA-256 相同、新文件符合已验证修复版 SHA-256（从客户端原文件直接生成），并确认修复按钮置灰。运行中选择目录只更新关联并核对文件。停服时选择旧客户端会同步密钥，已修复实例保留修复版。实例仍用原版时，停服后用「重新同步」导入修复版。 [3.0.1 使用说明](../dnf-native/docs/README.md)
+   - 「修复客户端 PVF」与「重新同步」并列。选择受影响的原装 BIG5 客户端副本后，核对提示和修复按钮的可用状态。点击前记录客户端和实例的 PVF 哈希。退出游戏后点击，核对客户端目录中 `Script.pvf.before-*` 与原版 SHA-256 相同、新文件符合已验证修复版 SHA-256（从客户端原文件直接生成），并确认修复按钮置灰。运行中选择目录只更新关联并核对文件。停服时选择旧客户端会同步密钥，已修复实例保留修复版。实例仍用原版时，停服后用「重新同步」导入修复版。 [3.0.1 使用说明](../../dnf-native/docs/README.md)
 2. 自动编码测试移除 `DNF_NATIVE_SCRIPT_ENCODING`。显式场景在 `[game]` 下一个连续 `envN` 中分别设 `GBK`、`BIG5`，用对应 PVF 验证加载。无效值场景检查新 game stderr 的拒绝原因。各轮恢复原 INI 和 PVF。
    - Windows 使用 `tests/test_pvf_templates.py` 核对仓库基底中测试用 PVF 的自动 BIG5，以及 `--pvf <jbz69 Script.pvf> --expect-encoding GBK` 的自动 GBK。核对原版加载器读回和宿主的 `source=auto` 日志，并记录两份 PVF 的哈希。
-   - Linux 可在独立进程用 `tests/test_linux_pvf.py` 对同一 ELF 分别检查 BIG5 和 GBK。测试前准备该 ELF 所用的 i386 glibc 和共享库，为两轮指定不同输出目录。Linux 对照模块要求显式设置编码，省略或填入非法值会退出 126。记录这项平台差异，并按本轮冻结的判据给出结论。实际客户端装备和共享宠物仍按 B11 验证。 [Linux PVF 对照模块](../dnf-native/docs/README.md#linux-pvf-对照模块)
+   - Linux 可在独立进程用 `tests/test_linux_pvf.py` 对同一 ELF 分别检查 BIG5 和 GBK。测试前准备该 ELF 所用的 i386 glibc 和共享库，为两轮指定不同输出目录。Linux 对照模块要求显式设置编码，省略或填入非法值会退出 126。记录这项平台差异，并按本轮冻结的判据给出结论。实际客户端装备和共享宠物仍按 B11 验证。 [Linux PVF 对照模块](../../dnf-native/docs/README.md#linux-pvf-对照模块)
 3. 由 Native 维护时停用 Robot，启动控制器持有的数据库。依次核对兼容检查、重建并同步两套 UTF-8 iteminfo、恢复上版索引的 PVF 匹配门禁。分别在可丢弃副本验证四项红字操作的备份、影响范围和失败恢复。用数据库日期核对两市场本月与下月表，记录启动和运行中 15 分钟检查，各市场业务成交在 B11。
-   - Windows 控制器负责缺表重建和 15 分钟检查。原版 Linux 对照可读回当前月和下月的表及其快照来源。若该部署没有控制器入口，在 N-A-05 记录不适用依据。 [月表维护实现](../dnf-native/src/controller/monthly_tables.h)
-4. 在窗口与功能弹窗验证不同尺寸和 DPI 下的完整布局及 Tab/方向键/回车/空格/Esc。由 Native 打开包内 GM，在 GM 内核对“关于”信息。 [客户端同步实现](../dnf-native/src/controller/client_sync.h) · [PVF 编码实现](../dnf-native/src/runtime/pvf.c) · [拍卖说明](../dnf-native/docs/README.md)
+   - Windows 控制器负责缺表重建和 15 分钟检查。原版 Linux 对照可读回当前月和下月的表及其快照来源。若该部署没有控制器入口，在 N-A-05 记录不适用依据。 [月表维护实现](../../dnf-native/src/controller/monthly_tables.h)
+4. 在窗口与功能弹窗验证不同尺寸和 DPI 下的完整布局及 Tab/方向键/回车/空格/Esc。由 Native 打开包内 GM，在 GM 内核对“关于”信息。 [客户端同步实现](../../dnf-native/src/controller/client_sync.h) · [PVF 编码实现](../../dnf-native/src/runtime/pvf.c) · [拍卖说明](../../dnf-native/docs/README.md)
 
 ### B7 Robot Web 基础
 
@@ -212,14 +212,14 @@ SELECT uid FROM d_starsky.robot_registry ORDER BY uid;
 2. 按真实 `robotsStatus` 回包核对 UID 集合、在线数、运行时长和刷新。独立保存 registry、登录状态和 actor 观察。端口检查对照本轮配置、监听所属 PID，不能用固定字符串替代实际端点核对。
 3. 从 Auto 对话框核对启用、邮件通知、目标人数、喊话间隔与固定出生点，验证保存、拒绝非法值、热重载及常规 Robot 重启后的保持。跟随账号通过配置接口验证，见 R-K-04。Max 用 1–600 内合法值和 601 拒绝验证，在专用副本核对受影响 cfg、正常重启后应用及原值恢复。
 4. 用 Key 检查 game/config 各自公私钥存在、配对以及对应默认身份，下载 ZIP 验证两份 PEM 和 401 门禁。证据保留文件名、匹配结果或公钥指纹，避免复制私钥内容。
-5. 用 Script、Market、Party、Compat、Ports 和 Diagnostics 检查实际入口。Linux 的 Script 对话框核对提交结果、最近命令和提交时间，脚本退出码通过独立收据核对。Windows 按宿主 profile 验证控制和 Linux 脚本的禁用状态。Diagnostics 保存采集开始/停止、报告与 UI 对照，空采集及实战采集按各自要求记录。 [Robot Web 路由](../dnf-robot/internal/entry/webadmin/server.go) · [平台约定](../dnf-robot/doc/windows.md)
+5. 用 Script、Market、Party、Compat、Ports 和 Diagnostics 检查实际入口。Linux 的 Script 对话框核对提交结果、最近命令和提交时间，脚本退出码通过独立收据核对。Windows 按宿主 profile 验证控制和 Linux 脚本的禁用状态。Diagnostics 保存采集开始/停止、报告与 UI 对照，空采集及实战采集按各自要求记录。 [Robot Web 路由](../../dnf-robot/internal/entry/webadmin/server.go) · [平台约定](../../dnf-robot/doc/windows.md)
 
 ### B8 Robot 业务与维护
 
 1. 手动业务前记录 Auto 设置，停 Auto 并等待 actor 到符合操作前置。Online 选明确 UID，核对本轮作业终态、角色 CID、原服务 actor、`login_status`。Logout 核对 actor 释放、DB 离线及可再次上线。异步作业取法见 6.2。
-2. Move 划定实际起点、终点和区域，核对动作终态及坐标。报 actor 忙时核对调度、当前状态和地图。Shout 记录本地/世界唯一标记与发送数，实际客户端接收转 B11。用工具栏 Store 验证普通摊单个与批量结果，核对 `store_display_ack`、库存范围与收摊。用 Auto 调度验证分解摊，观察 `disjoint_active` 和 `store_disjoint_running`，独立核对分解角色的物品库存和普通摊商品记录，停用 Auto 后核对收摊。选已验证可摆摊的位置，避开村庄编号 7 及公会专用区域。遇 `store_err_0x3e` 记录游戏端实际村庄、区域和坐标，换到已验证位置作对照。 [摆摊区域规则](../dnf-robot/internal/shared/area_policy.go) · [摆摊调度](../dnf-robot/internal/scheduler/actor_runtime.go)
+2. Move 划定实际起点、终点和区域，核对动作终态及坐标。报 actor 忙时核对调度、当前状态和地图。Shout 记录本地/世界唯一标记与发送数，实际客户端接收转 B11。用工具栏 Store 验证普通摊单个与批量结果，核对 `store_display_ack`、库存范围与收摊。用 Auto 调度验证分解摊，观察 `disjoint_active` 和 `store_disjoint_running`，独立核对分解角色的物品库存和普通摊商品记录，停用 Auto 后核对收摊。选已验证可摆摊的位置，避开村庄编号 7 及公会专用区域。遇 `store_err_0x3e` 记录游戏端实际村庄、区域和坐标，换到已验证位置作对照。 [摆摊区域规则](../../dnf-robot/internal/shared/area_policy.go) · [摆摊调度](../../dnf-robot/internal/scheduler/actor_runtime.go)
 3. Create 使用本轮可丢弃 UID，保存分配结果、账号与 CID、选角槽、库存/技能及 registry。Cleanup 先对准确 UID 执行 `cleanupRobots` 预览（`force:false`），核对候选、保护和归属后才执行定向修改。`force:true` 无范围是整批清理入口。Purge 用 UI 解锁并核对 UID/CID，分别验证账号与单角色范围，保存非目标和 guard 对照。Cleanup/Purge 的后台完成以本轮日志和独立 DB 回读为准。
-4. 补足与降载按冻结规模做阶梯变化，核对租约、actor、registry 和排空。用独立栈验证受控断线和恢复，平时停服走正常入口，故障轮单独记录注入条件、断线、租约释放、重入与最终恢复。恢复 Auto 及配置并清理本轮账号。 [账号生命周期实现](../dnf-robot/internal/capability/robotlifecycle/lifecycle.go) · [调度实现](../dnf-robot/internal/scheduler/lifecycle.go)
+4. 补足与降载按冻结规模做阶梯变化，核对租约、actor、registry 和排空。用独立栈验证受控断线和恢复，平时停服走正常入口，故障轮单独记录注入条件、断线、租约释放、重入与最终恢复。恢复 Auto 及配置并清理本轮账号。 [账号生命周期实现](../../dnf-robot/internal/capability/robotlifecycle/lifecycle.go) · [调度实现](../../dnf-robot/internal/scheduler/lifecycle.go)
 
 ### B9 联动、在线写入、泡点与活动
 
@@ -228,19 +228,19 @@ SELECT uid FROM d_starsky.robot_registry ORDER BY uid;
 - **GM 在线操作**。在本轮实例按桥接说明备份、安装并正常重启，核对频道、近 5 秒心跳和对应版本队列。覆盖 B1 中支持在线的角色功能，观察队列回执、原游戏保存、客户端刷新与重登读回。等级先加载匹配 PVF。缺相应在线能力时验证明确拒绝。回执不确定时查账单、存档及未决队列后再操作。
 - Windows Native 使用本机 MySQL 时，在实例的 `dp2/gm-online.private.json` 中将 `host` 设置为 `127.0.0.1`。LuaSQL 对 `localhost` 会尝试 Unix socket，本轮出现错误 `(97)`。更正后正常重启 game，再采样核对频道心跳更新。
 - **G-L-01 泡点**。从专用账号集合验证仅在线、指定、全服含离线与停止。离线最小轮可用复活币 +3，按本轮有效间隔独立核对。在线使用桥接确认真实当前角色，点券看账单与游戏端刷新，物品选界面允许的范围。停止后等一个完整间隔再查无续发，恢复资产和配置。
-- **G-E-01 活动启停**。选择原 game 已注册编号（当前上限 165）及有效参数，验证启用、按编号启动、停用和清空，保存 `dnf_event_log`、已注册在线频道的确认及实际效果。导出的脚本或字典行只覆盖各自入口。 [桥接部署、心跳和活动范围](../dnf-gm/docs/bridge.md)
+- **G-E-01 活动启停**。选择原 game 已注册编号（当前上限 165）及有效参数，验证启用、按编号启动、停用和清空，保存 `dnf_event_log`、已注册在线频道的确认及实际效果。导出的脚本或字典行只覆盖各自入口。 [桥接部署、心跳和活动范围](../../dnf-gm/docs/bridge.md)
 
 ### B10 浏览器 UI
 
 1. 使用本轮独立 Edge 用户目录及空闲 CDP 端口，记录实际会话、当前网址和页面语言。登录由登录表单完成。
 2. 通过 `languageButton` 切换中文和英文，比较页面主要控件、表格及弹窗文案，刷新后按实际持久化规则观察。
-3. 准备至少两条能区分的账号/角色，真实操作筛选、选中、全选、取消及刷新，核对当前范围、行数和实际选中计数。通过 UI 事件或人工操作复现，留存对应 DOM 或屏幕帧。 [浏览器验收入口](tools/robot_web_session.py)
+3. 准备至少两条能区分的账号/角色，真实操作筛选、选中、全选、取消及刷新，核对当前范围、行数和实际选中计数。通过 UI 事件或人工操作复现，留存对应 DOM 或屏幕帧。 [浏览器验收入口](../tools/robot_web_session.py)
 
 ### B11 真实客户端
 
 排查通关后重进闪退时，使用同一台服 BIG5 客户端、匹配 PVF 和角色，对照首房撤退后重进、单刷通关后重进及 Robot 组队通关后重进。按 F10 后若回到城镇，继续手动入图。核对真人客户端 PID、服务端第二次 `DungeonEnter`、首房实际加载、后续换房和客户端异常。需要核对 Robot 战斗帧时，从结算前开始抓取队伍 UDP 和中继 TCP，覆盖到第二次首房开始或客户端退出。
 
-2026-12-06 用原装 BIG5 PVF 在单刷和组队时均复现闪退。五份客户端转储的原始读异常位于 `DNF.exe+0xf6985b`，调用栈包含 `drawCustomUI_Swordman`。原装 PVF 的该回调调用可选的 `drawTrainingroomMainUi`，在归档中只找到调用。3.0.1 的修复版在调用前检查函数是否存在。使用修复版时，Windows Native 和原版 Linux 均已实测台服客户端与 Robot 组队通关、按 F10 重新进图并继续换房战斗。 [BIG5 修复生成器](../dnf-native/tools/big5_training_ui.py)
+2026-12-06 用原装 BIG5 PVF 在单刷和组队时均复现闪退。五份客户端转储的原始读异常位于 `DNF.exe+0xf6985b`，调用栈包含 `drawCustomUI_Swordman`。原装 PVF 的该回调调用可选的 `drawTrainingroomMainUi`，在归档中只找到调用。3.0.1 的修复版在调用前检查函数是否存在。使用修复版时，Windows Native 和原版 Linux 均已实测台服客户端与 Robot 组队通关、按 F10 重新进图并继续换房战斗。 [BIG5 修复生成器](../../dnf-native/tools/big5_training_ui.py)
 
 1. 用复制的客户端、包内独立登录器和匹配 PVF/密钥，核对登录所连 DB 和游戏服务器。登录、注册、选角和进城按实际画面执行。已有客户端助手可以尝试可复现的输入，输入后确认实际焦点、所属窗口与画面。早期合成输入失败是特定现场记录，真实场景也可手工操作并保存当轮观察。
 2. N-C-05 的实际客户端验收使用台服繁体客户端和匹配的 BIG5 PVF，观察缺失视觉模板的装备行为和共享宠物脚本各条目语义。GBK 使用 B6 的服务端加载器和原函数夹具验证。G-C-06 记录实际悬停道具和发放队列增加，验证重复悬停去重。G-P-01/02、G-V-01 用独立合法实例核对在线列表、离线写入与重新登录后的状态。
@@ -254,7 +254,7 @@ SELECT uid FROM d_starsky.robot_registry ORDER BY uid;
    HP/MP 同时记录队长端的队友条和队员本人悬停血球、蓝球显示的当前值及满值。9562 副本用同一对角色改为双真人后，队员本人显示 3543/3544 HP，队长端的红条约占 84%。在相同职业和装备下，Robot 估算满值为 3412 HP、4026 MP，真人显示满值为 3544 HP、4080 MP。判断扣费和回复要记录实际数值随时间的变化。
 
    固定装备后再比较：12 月 7 日 Windows 副本的 UID17000000/CID1，受击 HP 1491 → 1477 → 1491，技能 MP 801 → 785 → 801，均在下一秒恢复；另一次技能为 801 → 789 → 801。同次前后解压装备槽和技能数据相同。连续客户端画面及事件在 `x/acceptance-fixes/field-retest/resources-observe/`；这不表示已完整复刻真人客户端满值公式。启动装备修复现只更改异常槽位，正常耐久、强化和附魔保留；不得把不同装备快照的满值差异当作战斗扣费。
-5. 人工观察记观察人、时间、目标、帧或日志路径及结论。截图黑屏先核对所属窗口和当前前台，再换用桌面采样。偶发输入或画面问题保留原证据，按对应子场景记阻塞。 [客户端辅助](tools/client_session.py) · [连续采样](tools/client_observe.py) · [Robot 战斗说明](../dnf-robot/doc/combat.md)
+5. 人工观察记观察人、时间、目标、帧或日志路径及结论。截图黑屏先核对所属窗口和当前前台，再换用桌面采样。偶发输入或画面问题保留原证据，按对应子场景记阻塞。 [客户端辅助](../tools/client_session.py) · [连续采样](../tools/client_observe.py) · [Robot 战斗说明](../../dnf-robot/doc/combat.md)
 
 拍卖挂单已落库而客户端搜不到时，记录挂单 ID、数量、售价、拍卖进程 PID 和搜索条件。Market 的「拍卖保护」（DP2 修复）处理 game 的搜索响应，「拍卖内存补丁」处理运行中的拍卖进程的等级和锻造限制。若同一条件仍搜不到，在独立副本先备份两个市场的库存和 ItemInfo，执行「ItemInfo」同步并重启两市场，再执行「保存并重建」重启金币拍卖并补货。两个操作都会清理相应的系统挂单。核对新进程、挂单和实际搜索结果。2026-12-05 原版 Linux 实测按此流程恢复材料分类搜索，500 件材料连续两笔一口价成交并扣款。随后核对邮箱、实际附件入包和重登持久化。
 
@@ -266,7 +266,7 @@ SELECT uid FROM d_starsky.robot_registry ORDER BY uid;
 
 ### B12 连续运行
 
-按当前 `acceptance-profile.json` 的 600 秒做基本轮，另保留原手册 3 个 Robot、30–60 分钟的扩展轮。开始前冻结在线目标、观察窗口和资源阈值。每 60 秒记录 registry、在线与 actor 数、重连、断线原因及进程内存，记录采样区间和负载。结论覆盖预定在线数、异常掉线/卡死、资源趋势及停止后的回收、租约与账号恢复。 [规模配置](acceptance-profile.json)
+按当前 `acceptance-profile.json` 的 600 秒做基本轮，另保留原手册 3 个 Robot、30–60 分钟的扩展轮。开始前冻结在线目标、观察窗口和资源阈值。每 60 秒记录 registry、在线与 actor 数、重连、断线原因及进程内存，记录采样区间和负载。结论覆盖预定在线数、异常掉线/卡死、资源趋势及停止后的回收、租约与账号恢复。 [规模配置](../acceptance-profile.json)
 
 
 ## 5. 全量清单（145 项）
@@ -475,15 +475,15 @@ SELECT uid FROM d_starsky.robot_registry ORDER BY uid;
 - 桥接对话框：6102 导出桥接文件；
 - 文件对话框：`#32770`，文件名 Edit 常见 id=1148，确定 IDOK=1。
 
-> 确认框可能与主窗口同标题“DNF GM 工具”。按所属 GM 进程、所有者与 `#32770` 确认窗口，再检查提示内容和按钮。 [控件声明](../dnf-gm/src/ui.h) · [角色页控件](../dnf-gm/src/ui_char.c)
+> 确认框可能与主窗口同标题“DNF GM 工具”。按所属 GM 进程、所有者与 `#32770` 确认窗口，再检查提示内容和按钮。 [控件声明](../../dnf-gm/src/ui.h) · [角色页控件](../../dnf-gm/src/ui_char.c)
 
 ### 6.2 Robot HTTP
 
-- `POST /login` 提交表单字段 `password`，成功后保存会话 cookie。用同一会话调用 `POST /api/call`，JSON 请求体为 `{"command":"robotsStatus","payload":{}}`。退出后同 cookie 访问应被拒，收据省略 cookie 内容。 [鉴权实现](../dnf-robot/internal/entry/webadmin/auth.go)
-- 调用先查 HTTP 状态、外层及业务层 `ok`，再解析业务体。页面的 `resultOf` 使用 `result.result`，缺少时读取 `result`。常用命令为 `robotsStatus`、`systemStatus`、`autoStatus`、`robotConfigGet`、`robotConfigUpdate`、`autoStart`、`autoStop`、`marketStatus`、`partyDebugStatus` 和 `keypairStatus`。 [Web 代理](../dnf-robot/internal/entry/webadmin/robot_proxy.go) · [页面调用](../dnf-robot/internal/entry/webadmin/assets/app.js)
+- `POST /login` 提交表单字段 `password`，成功后保存会话 cookie。用同一会话调用 `POST /api/call`，JSON 请求体为 `{"command":"robotsStatus","payload":{}}`。退出后同 cookie 访问应被拒，收据省略 cookie 内容。 [鉴权实现](../../dnf-robot/internal/entry/webadmin/auth.go)
+- 调用先查 HTTP 状态、外层及业务层 `ok`，再解析业务体。页面的 `resultOf` 使用 `result.result`，缺少时读取 `result`。常用命令为 `robotsStatus`、`systemStatus`、`autoStatus`、`robotConfigGet`、`robotConfigUpdate`、`autoStart`、`autoStop`、`marketStatus`、`partyDebugStatus` 和 `keypairStatus`。 [Web 代理](../../dnf-robot/internal/entry/webadmin/robot_proxy.go) · [页面调用](../../dnf-robot/internal/entry/webadmin/assets/app.js)
 - `robotsOnlineAsync`、`robotsStoreAsync`、`robotsLogoutAsync` 和 `robotsLeaveGuildAsync` 返回 `operation.id` 时，通过 `operationStatus` 按该 ID 查 `done` / `failed`、错误和 `requested/accepted/confirmed/failed` 计数，再核对 actor、DB 或客户端结果。`queued`、`running` 表示提交或仍在处理。超时先按 UID/CID 和最近日志核对，避免重发同一变更。
-- `robotsMove`、`robotsShout`、`createRobots`、`cleanupRobots` 属于独立业务入口。`cleanupRobotsAsync`、`dangerousDeleteAsync` 按当前实现只返回队列状态，验收用本轮日志、目标范围与 DB 读回。Purge 由 `dangerousDeleteUnlock` 颁发一次性 token，随后提交明确 `mode:"uid"` 或 `mode:"cid"` 和对应目标。 [命令实现](../dnf-robot/internal/entry/tcpapi/robot_commands.go) · [异步实现](../dnf-robot/internal/entry/tcpapi/async.go) · [Purge 实现](../dnf-robot/internal/entry/tcpapi/dangerous_delete_commands.go)
-- 独立路由包括 `/api/game-port`、`/api/game-endpoint`、`/api/service-ports`、`/api/max-user`、`/api/compat`、`/api/diagnostics`、`/api/keypair-download`、`/api/server-script`、`/api/monitor-service`、`/api/relay-service`、`/api/party-compat`、`/api/restart-robot`。按对应处理器核对方法、结果及平台限制。 [路由注册](../dnf-robot/internal/entry/webadmin/server.go)
+- `robotsMove`、`robotsShout`、`createRobots`、`cleanupRobots` 属于独立业务入口。`cleanupRobotsAsync`、`dangerousDeleteAsync` 按当前实现只返回队列状态，验收用本轮日志、目标范围与 DB 读回。Purge 由 `dangerousDeleteUnlock` 颁发一次性 token，随后提交明确 `mode:"uid"` 或 `mode:"cid"` 和对应目标。 [命令实现](../../dnf-robot/internal/entry/tcpapi/robot_commands.go) · [异步实现](../../dnf-robot/internal/entry/tcpapi/async.go) · [Purge 实现](../../dnf-robot/internal/entry/tcpapi/dangerous_delete_commands.go)
+- 独立路由包括 `/api/game-port`、`/api/game-endpoint`、`/api/service-ports`、`/api/max-user`、`/api/compat`、`/api/diagnostics`、`/api/keypair-download`、`/api/server-script`、`/api/monitor-service`、`/api/relay-service`、`/api/party-compat`、`/api/restart-robot`。按对应处理器核对方法、结果及平台限制。 [路由注册](../../dnf-robot/internal/entry/webadmin/server.go)
 
 ### 6.3 现有工具与收据
 
@@ -495,7 +495,7 @@ python -B run.py list
 python -B run.py run --batch native-live-log-sources --profile windows
 ```
 
-最后一条要求已有本轮运行的 Native 栈、真实启动前的日志基准和工具所需的会话状态。默认输出为 `<ROOT>\x\dnf-tool\runs\<run_id>`。使用 `--output` 时，将自建目录放在 `<ROOT>\x\dnf-tool` 下，以满足联调工具对观测目录的限制。可重复使用 `--case <工具用例ID>` 或 `--profile`。以 `result.json` 的平台结果、原始输出和 `report.md` 为准。执行器退出码 0 表示已选范围通过，1 有失败，2 为参数或配置错误，3 有待执行/未齐证据。双平台用例只运行其一时，另一端为 `NOT_RUN`，逐平台核对后再汇总。`--profile windows` 指工具驱动环境时，部分 `linux-*` 批次连接的是 Linux 游戏端。 [执行器](dnf_tool/runner.py)
+最后一条要求已有本轮运行的 Native 栈、真实启动前的日志基准和工具所需的会话状态。默认输出为 `<ROOT>\x\dnf-tool\runs\<run_id>`。使用 `--output` 时，将自建目录放在 `<ROOT>\x\dnf-tool` 下，以满足联调工具对观测目录的限制。可重复使用 `--case <工具用例ID>` 或 `--profile`。以 `result.json` 的平台结果、原始输出和 `report.md` 为准。执行器退出码 0 表示已选范围通过，1 有失败，2 为参数或配置错误，3 有待执行/未齐证据。双平台用例只运行其一时，另一端为 `NOT_RUN`，逐平台核对后再汇总。`--profile windows` 指工具驱动环境时，部分 `linux-*` 批次连接的是 Linux 游戏端。 [执行器](../dnf_tool/runner.py)
 
 | 手册场景 | 已注册批次 | 使用条件和范围 |
 |---|---|---|
@@ -507,7 +507,7 @@ python -B run.py run --batch native-live-log-sources --profile windows
 | B11 连续取码 | `linux-gm-grab-live` | 需要在线客户端和对应物品，先读批次夹具 |
 | B5/B8/B9 综合 | `windows-integration-live` | 逐项查看已登记和 planned 范围，引用每项事实 |
 
-正式注册名及前置以 `catalog.json` 和 README 为准。`full` 含所有已登记工具项及 planned 条目。工具输出 `PENDING` 时，按实际情况记手册的 `planned` 或 `blocked`。人工观察用例保存当轮证据并引用到 `inventory/status.json`。 [批次清单](catalog.json) · [工具说明](../README.md)
+正式注册名及前置以 `catalog.json` 和 README 为准。`full` 含所有已登记工具项及 planned 条目。工具输出 `PENDING` 时，按实际情况记手册的 `planned` 或 `blocked`。人工观察用例保存当轮证据并引用到 `inventory/status.json`。 [批次清单](../catalog.json) · [工具说明](../README.md)
 
 ## 7. 现场排查与恢复
 
@@ -527,7 +527,7 @@ python -B run.py run --batch native-live-log-sources --profile windows
 
 1. 停止泡点和 Auto，等待后台作业结算，清理本轮专用账号、文件和配置。核对数据库、角色/actor、进程及端口恢复。保留未恢复项、现场和来源。
 2. 全新基线验收按冻结的功能、平台和场景汇总 `inventory/status.json` 和 `FINAL.md`，在同一包上完成固定版本复跑。已有基线的定向修复沿用有效的通过记录，对未结异常和改动直接影响的功能补验证。记录两轮产物、判据、实测证据及差异，逐项说明状态。
-3. 达到发布条件并进入发布步骤后，按 Native 项目约定整理 `<ROOT>\src\DNF-Native-<版本>\`。根层为 `DNF-Native.exe` 和 `resources/`，内含双宿主、MySQL 控制器、Robot、GM、独立登录器、两份 ZIP 和 `resources.ini`。使用当前打包产物及其收据核对文件名、大小、SHA-256，构建与验收收据留在外部目录。默认交付目录，另有要求再生成发布压缩包。涉及 Git 的发布记录实际分支、提交和推送结果。 [发布布局](../dnf-native/AGENTS.md) · [现有打包脚本](../dnf-native/tools/build_instance_package.py)
+3. 达到发布条件并进入发布步骤后，按 Native 项目约定整理 `<ROOT>\src\DNF-Native-<版本>\`。根层为 `DNF-Native.exe` 和 `resources/`，内含双宿主、MySQL 控制器、Robot、GM、独立登录器、两份 ZIP 和 `resources.ini`。使用当前打包产物及其收据核对文件名、大小、SHA-256，构建与验收收据留在外部目录。默认交付目录，另有要求再生成发布压缩包。涉及 Git 的发布记录实际分支、提交和推送结果。 [发布布局](../../dnf-native/AGENTS.md) · [现有打包脚本](../../dnf-native/tools/build_instance_package.py)
 
 ## 9. 历史交接
 

@@ -34,14 +34,8 @@
   },
   {
     "id": "ENV-025",
-    "project": [
-      "dnf-tool"
-    ],
-    "cases": [
-      "ROBOT-WINDOWS-ASYNC-CONFIRM-LIVE-001",
-      "GM-WINDOWS-ACCOUNT-UNBAN-LOGIN-LIVE-001",
-      "GM-WINDOWS-ACCOUNT-BAN-LOGIN-LIVE-001"
-    ],
+    "project": ["dnf-tool"],
+    "cases": ["ROBOT-WINDOWS-ASYNC-CONFIRM-LIVE-001", "GM-WINDOWS-ACCOUNT-UNBAN-LOGIN-LIVE-001", "GM-WINDOWS-ACCOUNT-BAN-LOGIN-LIVE-001"],
     "status": "tool-corrected-saved-data-reviewed-full-live-rerun-pending-handoff",
     "kind": "account-cycle-driver-and-data-guard",
     "summary": "v35首次账号周期因外层与Web子工具占用同一固定CDP端口，在上线前失败；改浏览器顺序交接后，真实正向/封停未确认failed/解封恢复周期均完成。原guard把原服务同日目标聚合统计更新误作异常，原周期返回1及facts保持。已修正精确目标统计判据，保护原行身份、资产、非目标和结构/计数器，原632张业务基表快照离线复核通过；账号/封停/地点/配置已独立恢复。Windows/Linux工具127条检查通过（Windows1条Linux专属skip），但guard修正后未完整live重跑，未取得封停原服务明确拒绝原因；用户要求收尾交接，不再开启新批次。",
@@ -107,589 +101,60 @@
     "summary": "初次准备用Dummylist大小写硬编码读取快照，实际键为dummylist，在任何写入前KeyError；保留原失败，改按实际表名定位。真人先位于gate1/1，实际退出到1/0再采集；已有候选不因固定出生设置搬移，初次闲逛在原2/3与2/8，不能以空真人画面通过。自适应策略覆盖隐藏摊位概率0，UID17000001自然进入普通摊，后段不计该actor闲逛；停止正常排空并精确恢复四装备槽、权限时间、村庄、计数器、名单及配置。暂不据此认定产品缺陷或增加禁摆摊功能。",
     "evidence": "x/dnf-tool/sessions/robot-follow-v33/acceptance.json"
   },
+  {"id":"ENV-021","project":["dnf-tool"],"cases":["NATIVE-IP-SETTINGS-REG-001","GM-LINUX-QUEST-TEMPLATE-REG-001"],"status":"probe-input-and-path-comparison-corrected-combined-live-batch-passed","kind":"ip-probe-input-and-adapter-output-directory","summary":"native服务IP首轮未见无效反馈；补读真实EDIT证实SetWindowTextW返回1但实际仍127.0.0.1，实际执行同值无需修改。工具改WM_SETTEXT并逐次回读后，四种无效值拒绝和实际57端点修改成立。备份索引使用混合分隔符及./路径，首轮字符串集合比较误拒；改为解析同一实际路径并逐份核对原件字节后通过，没有放宽备份要求。合批首轮GM输出目录误用执行器已建目录，实际用例前即拒绝；改独立guarded子目录，正式批次PASS2。所有首次失败保留，原配置/数据不变；本批没有产品缺陷修复。","evidence":"x/dnf-tool/sessions/gm-quest-native-v32/{native-ip,native-ip-diagnostic,native-ip-corrected,native-ip-path-corrected}/；runs/20261203T111437-66fa43b8/；runs/20261203T111528-33a68d6d/"},
+  {"id":"OBS-007","project":["dnf-tool"],"cases":["NATIVE-PVF-001"],"status":"linux-client-tooltip-observed-cause-unproven","kind":"client-resource-text-mismatch","summary":"GM普通附件实际领取中，物品3037在真实客户端材料提示出现异常字形，而中文邮件及常规UI可读。固定PVF目录解析名为無色小晶塊，当前Linux业务仍出现该显示差异；尚未证明是客户端代码页、资源或产品解析根因，不能直接归因Windows兼容层，也不能扩成全客户端资源修复。领取/数量/持久化独立有证据；此观察留给已有PVF资源验收项有限核对。","evidence":"x/dnf-tool/sessions/gm-mail-live-v30/business-context.json；sessions/client/mail-v30-persistent-tooltip.png"},
+  {"id":"ENV-020","project":["dnf-tool"],"cases":["NATIVE-GUI-LOG-VIEWER-REG-001"],"status":"probe-corrected-real-viewer-retested","kind":"viewer-probe-viewport-assumption","summary":"首轮日志查看器检查选择顶部文字后未显式滚动，视口实际仍在底部29098，追加造成有界末尾行数变化后为29097，选区保持；不能据此认定产品暂停跟随缺陷。第二轮补采集确认这些数值。工具增加EM_SCROLLCARET将视口移至选区再滚动，真实非底部31行在追加前后均31、选区保持、follow=0，恢复跟随正常。保留原两次失败，不改产品实现或放宽标准。","evidence":"x/dnf-tool/sessions/native-log-viewer-v30/{first,pause-diagnostics,corrected}/viewer/receipt.json"},
+  {"id":"OBS-006","project":["dnf-tool"],"cases":["ROBOT-LINUX-ASYNC-CONFIRM-LIVE-001"],"status":"linux-live-retest-completed-full-automatic-composition-pending","kind":"negative-acceptance-result","summary":"96752da实际运行副本正对照能正常上线；封停期间上线工具按它自己的成功标准正确返回1，不能改为该上线项PASS。该轮新作业3则正确failed，计数requested=1 accepted=1 confirmed=0 failed=0不伪造失败数量，error为1/1 robot actions not confirmed。真实页面watchOperation对这一实际终态作业显示Online failed及同一原因，明确为终态回显复核、未再次发送上线请求。定向释放pending actor、真实GM解封后同UID再上线成功并正常下线；本项实际审阅通过，完整自动组合仍planned。","evidence":"x/dnf-tool/sessions/robot-async-v27/acceptance.json；banned-online/web-action-result.json；terminal-operation-feedback.json；unbanned-online/web-action-result.json"},
+  {"id":"ISSUE-012","project":["dnf-robot"],"cases":["ROBOT-WEB-001"],"status":"linux-live-fixed-and-retested-windows-server-comparison-pending","kind":"async-action-false-done","summary":"真实账号封停联调中robotsOnlineAsync作业5显示done，但requested=1 accepted=1 confirmed=0 failed=0，目标online=false且actor仍附着。确认不足不应宣称完成。96752da在异步结果层把未确认的请求明确报错，保持实际计数；增加全未确认和部分确认回归，两端全源码测试及干净构建通过，已完整备份旧程序及整个配置并fresh部署96752da；同一场景正对照上线成功，受限上线新作业3明确failed并保留实际计数，真实页面终态回显显示同一失败原因；定向释放actor、解封后再次正常上线下线，账号/INI及角色地点恢复。Linux实际复验完成，Windows服务端对照仍待。Windows全源码前两轮另在原进程时间测试失败，独立10轮通过；测试现用精确Win32当前时间比较精确创建时间，原未来/过旧约束保留，完整Windows回归通过。","evidence":"x/dnf-tool/sessions/gm-auth-v26/banned-robot-login/web-action-result.json；source-tests/{windows,windows-retry,windows-precise,linux}/facts.json；checks/windows-time-test/；x/dnf-tool/products/{windows,linux}/robot-async-confirm-v26/facts.json","fix_commit":"96752da"},
+  {"id":"OBS-005","project":["dnf-tool"],"cases":["NATIVE-LOGIN-001","GM-BAN-001"],"status":"same-client-escape-reached-city-and-dungeon-startup-root-cause-open","kind":"acceptance-client-startup","latest_observation":"v29同一客户端6824启动黑屏，经只读窗口/线程诊断和正常最小化恢复后仍黑；一次正常Esc出现真实服务器页，后续选频道/CID21实际入城并完成两房和返回前房。线程执行位置只缩小到d3d9/NVIDIA调用范围，不证明显卡/插件根因；Esc只作为该启动画面的有限继续方法。真人正常退出7.734秒、账号在线0、原game28115/robot19756未重启；完整启动根因和GM封停明确拒绝仍待。","latest_evidence":"x/dnf-tool/sessions/client-startup-v29/acceptance.json","summary":"原登录器在GM重置后拒绝旧密码、接受新密码并启动所属客户端9828；实际查看连续三张当前画面仍黑屏，进程持续存活且无本轮原服务登录事实。超过初始观察时限后对同一进程正常停止，没有把超时当退出或自动重启。凭据认证具体项另有完整可复跑PASS，游戏入场和封停拒绝仍不能由启动成功替代。随后原Linux服务下同UID封停期未进入running，解封并释放旧actor后成功上线；未取得明确服务拒绝原因，封停项保留部分结论。","evidence":"x/dnf-tool/sessions/gm-auth-v26/{new-password-accepted,operations/unresolved-client-stop,banned-server-readback.json,unbanned-online-server-readback.json}；sessions/client/auth-v26-new-client-{first,loaded,ready}-view.png"},
   {
-    "id": "ENV-021",
-    "project": [
-      "dnf-tool"
-    ],
-    "cases": [
-      "NATIVE-IP-SETTINGS-REG-001",
-      "GM-LINUX-QUEST-TEMPLATE-REG-001"
-    ],
-    "status": "probe-input-and-path-comparison-corrected-combined-live-batch-passed",
-    "kind": "ip-probe-input-and-adapter-output-directory",
-    "summary": "native服务IP首轮未见无效反馈；补读真实EDIT证实SetWindowTextW返回1但实际仍127.0.0.1，实际执行同值无需修改。工具改WM_SETTEXT并逐次回读后，四种无效值拒绝和实际57端点修改成立。备份索引使用混合分隔符及./路径，首轮字符串集合比较误拒；改为解析同一实际路径并逐份核对原件字节后通过，没有放宽备份要求。合批首轮GM输出目录误用执行器已建目录，实际用例前即拒绝；改独立guarded子目录，正式批次PASS2。所有首次失败保留，原配置/数据不变；本批没有产品缺陷修复。",
-    "evidence": "x/dnf-tool/sessions/gm-quest-native-v32/{native-ip,native-ip-diagnostic,native-ip-corrected,native-ip-path-corrected}/；runs/20261203T111437-66fa43b8/；runs/20261203T111528-33a68d6d/"
-  },
-  {
-    "id": "OBS-007",
-    "project": [
-      "dnf-tool"
-    ],
-    "cases": [
-      "NATIVE-PVF-001"
-    ],
-    "status": "linux-client-tooltip-observed-cause-unproven",
-    "kind": "client-resource-text-mismatch",
-    "summary": "GM普通附件实际领取中，物品3037在真实客户端材料提示出现异常字形，而中文邮件及常规UI可读。固定PVF目录解析名为無色小晶塊，当前Linux业务仍出现该显示差异；尚未证明是客户端代码页、资源或产品解析根因，不能直接归因Windows兼容层，也不能扩成全客户端资源修复。领取/数量/持久化独立有证据；此观察留给已有PVF资源验收项有限核对。",
-    "evidence": "x/dnf-tool/sessions/gm-mail-live-v30/business-context.json；sessions/client/mail-v30-persistent-tooltip.png"
-  },
-  {
-    "id": "ENV-020",
-    "project": [
-      "dnf-tool"
-    ],
-    "cases": [
-      "NATIVE-GUI-LOG-VIEWER-REG-001"
-    ],
-    "status": "probe-corrected-real-viewer-retested",
-    "kind": "viewer-probe-viewport-assumption",
-    "summary": "首轮日志查看器检查选择顶部文字后未显式滚动，视口实际仍在底部29098，追加造成有界末尾行数变化后为29097，选区保持；不能据此认定产品暂停跟随缺陷。第二轮补采集确认这些数值。工具增加EM_SCROLLCARET将视口移至选区再滚动，真实非底部31行在追加前后均31、选区保持、follow=0，恢复跟随正常。保留原两次失败，不改产品实现或放宽标准。",
-    "evidence": "x/dnf-tool/sessions/native-log-viewer-v30/{first,pause-diagnostics,corrected}/viewer/receipt.json"
-  },
-  {
-    "id": "OBS-006",
-    "project": [
-      "dnf-tool"
-    ],
-    "cases": [
-      "ROBOT-LINUX-ASYNC-CONFIRM-LIVE-001"
-    ],
-    "status": "linux-live-retest-completed-full-automatic-composition-pending",
-    "kind": "negative-acceptance-result",
-    "summary": "96752da实际运行副本正对照能正常上线；封停期间上线工具按它自己的成功标准正确返回1，不能改为该上线项PASS。该轮新作业3则正确failed，计数requested=1 accepted=1 confirmed=0 failed=0不伪造失败数量，error为1/1 robot actions not confirmed。真实页面watchOperation对这一实际终态作业显示Online failed及同一原因，明确为终态回显复核、未再次发送上线请求。定向释放pending actor、真实GM解封后同UID再上线成功并正常下线；本项实际审阅通过，完整自动组合仍planned。",
-    "evidence": "x/dnf-tool/sessions/robot-async-v27/acceptance.json；banned-online/web-action-result.json；terminal-operation-feedback.json；unbanned-online/web-action-result.json"
-  },
-  {
-    "id": "ISSUE-012",
-    "project": [
-      "dnf-robot"
-    ],
-    "cases": [
-      "ROBOT-WEB-001"
-    ],
-    "status": "linux-live-fixed-and-retested-windows-server-comparison-pending",
-    "kind": "async-action-false-done",
-    "summary": "真实账号封停联调中robotsOnlineAsync作业5显示done，但requested=1 accepted=1 confirmed=0 failed=0，目标online=false且actor仍附着。确认不足不应宣称完成。96752da在异步结果层把未确认的请求明确报错，保持实际计数；增加全未确认和部分确认回归，两端全源码测试及干净构建通过，已完整备份旧程序及整个配置并fresh部署96752da；同一场景正对照上线成功，受限上线新作业3明确failed并保留实际计数，真实页面终态回显显示同一失败原因；定向释放actor、解封后再次正常上线下线，账号/INI及角色地点恢复。Linux实际复验完成，Windows服务端对照仍待。Windows全源码前两轮另在原进程时间测试失败，独立10轮通过；测试现用精确Win32当前时间比较精确创建时间，原未来/过旧约束保留，完整Windows回归通过。",
-    "evidence": "x/dnf-tool/sessions/gm-auth-v26/banned-robot-login/web-action-result.json；source-tests/{windows,windows-retry,windows-precise,linux}/facts.json；checks/windows-time-test/；x/dnf-tool/products/{windows,linux}/robot-async-confirm-v26/facts.json",
-    "fix_commit": "96752da"
-  },
-  {
-    "id": "OBS-005",
-    "project": [
-      "dnf-tool"
-    ],
-    "cases": [
-      "NATIVE-LOGIN-001",
-      "GM-BAN-001"
-    ],
-    "status": "same-client-escape-reached-city-and-dungeon-startup-root-cause-open",
-    "kind": "acceptance-client-startup",
-    "latest_observation": "v29同一客户端6824启动黑屏，经只读窗口/线程诊断和正常最小化恢复后仍黑；一次正常Esc出现真实服务器页，后续选频道/CID21实际入城并完成两房和返回前房。线程执行位置只缩小到d3d9/NVIDIA调用范围，不证明显卡/插件根因；Esc只作为该启动画面的有限继续方法。真人正常退出7.734秒、账号在线0、原game28115/robot19756未重启；完整启动根因和GM封停明确拒绝仍待。",
-    "latest_evidence": "x/dnf-tool/sessions/client-startup-v29/acceptance.json",
-    "summary": "原登录器在GM重置后拒绝旧密码、接受新密码并启动所属客户端9828；实际查看连续三张当前画面仍黑屏，进程持续存活且无本轮原服务登录事实。超过初始观察时限后对同一进程正常停止，没有把超时当退出或自动重启。凭据认证具体项另有完整可复跑PASS，游戏入场和封停拒绝仍不能由启动成功替代。随后原Linux服务下同UID封停期未进入running，解封并释放旧actor后成功上线；未取得明确服务拒绝原因，封停项保留部分结论。",
-    "evidence": "x/dnf-tool/sessions/gm-auth-v26/{new-password-accepted,operations/unresolved-client-stop,banned-server-readback.json,unbanned-online-server-readback.json}；sessions/client/auth-v26-new-client-{first,loaded,ready}-view.png"
-  },
-  {
-    "id": "ENV-019",
-    "project": [
-      "dnf-tool"
-    ],
-    "cases": [
-      "ROBOT-RESOURCE-001",
-      "ROBOT-LINUX-RESOURCE-TOWN-LIVE-001",
-      "ROBOT-LINUX-LOW-MP-FALLBACK-LIVE-001"
-    ],
-    "status": "live-low-mp-fallback-and-room-retention-observed-loading-reentry-client-sync-pending",
-    "kind": "bounded-resource-acceptance-fixture",
-    "summary": "有限真实peer报文用于低MP/零HP边界；发送后另以robot输出、日志及实际客户端核对，不当自然发生。低MP离图后资源日志保持暂停；回城为village1/area2，复用旧按键路径未成功再次进图，多次移动和点击保留，不能以操作成功或队伍接受算重入。两份重入抓包无有效动作/资源记录，parser明确失败；有怪缺MP回退、真实loading及重入/切房保留仍待。源码确认LOADING_REPORTED表示finish-loading，不能据日志名认定加载期间回复缺陷。诊断早已300秒自动TIME_LIMIT成ready，Stop前置拒绝后独立保存实际终态，没有重发或改成USER停止。最终Web下线、技能off和原地点独立恢复，真人正常退出，game/robot不重启；本批不提升资源父项或全局恢复。",
-    "evidence": "x/dnf-tool/sessions/linux/resource-live-v23/{acceptance.json,boundary-debug-terminal.json,restored-independent-restoration-inspection.json,parser-checks/reentry-combat/child.json,parser-checks/reentry-confirmed-path/child.json,operations/reentry-route-east/receipt.json}",
-    "latest_observation": "v31真实map3四怪入房，Party技能on且auto=true/learned_candidates2；明确8秒64包MP0输入，可靠MP0先于4次state8，四攻击帧均自身零速度；真实连续帧有活怪、普攻球和伤害316/328。输入结束后MP112、skill26/level1扣至111，同帧state43。首轮仅准备阶段State5和type27不算真实入房或低MP通过；改为新有怪room日志及原ELF核对后触发。两份180秒有界抓包均终态124/0丢包，临近时限stop未找到所属目标的失败保留，同一原句柄已核实终态，不重复停止。正常回城、Web下线、Party off及原范围、原地点恢复，恢复前后非地点字段指纹保持，真人正常退出；加载暂停/重入/完整客户端同步及Windows目标仍待。",
-    "latest_evidence": "x/dnf-tool/sessions/robot-low-mp-v31/acceptance.json"
-  },
-  {
-    "id": "ENV-018",
-    "project": [
-      "dnf-gm",
-      "dnf-tool"
-    ],
-    "cases": [
-      "GM-GRAB-001",
-      "GM-LINUX-GRAB-HOVER-LIVE-001"
-    ],
-    "status": "test-driver-and-hover-preparation-corrected-live-main-run-passed-windows-target-pending",
-    "kind": "acceptance-hover-fixture",
-    "summary": "首轮实际builtin取到27600并回填/入队/去重，但静默前置把诊断堆扫描19210误作当前悬停，整体skip；实际builtin槽对象0/id0。GM测试2acb18d只解析真实builtin槽，未知/多槽明确未知。下一轮静默通过但默认开启轮询在用例前已把目标入队，故无新取码日志，保留fail。改为启动前清空真实客户端悬停，完整用例及参数化工具、主执行器均pass/0skip，账号inventory整行hash、INI原字节和窗口层级恢复。产品取码逻辑未改，新的干净源码构建与原二进制hash一致；不是两个产品缺陷，Windows服务端同条件复验仍待",
-    "evidence": "x/dnf-tool/sessions/gm-grab-live-v22/{first,after-hover-parser,fresh-hover-fixture,reusable-tool}/facts.json；first/grab-probe.private.txt；runs/20261203T063316-fe6bc455/result.json；dnf-gm 2acb18d"
-  },
-  {
-    "id": "ISSUE-011",
-    "project": [
-      "dnf-robot"
-    ],
-    "cases": [
-      "ROBOT-TOWN-001",
-      "ROBOT-LINUX-TOWN-MOTION-LIVE-001"
-    ],
-    "status": "linux-representative-manual-motion-verified-windows-and-follow-pending",
-    "kind": "town-motion",
-    "summary": "真实公共城镇发现假人位移仍发送固定move_type=5，原Linux/真人实测5是停步，4/6/8/2为左右上下、7/3为对角。3053e59改方向及最终停步后仍有明显位置跃变；原ELF SetPos转发当前位置/持续方向，长间隔未来坐标让客户端推算越过再修正。最终168b39d改为不超过12像素的定时当前位置推进，每段结束先停步再等待。双端源码回归/构建通过；Linux两个目标左右分量/走动姿态/停步及原ELF-Web读回已实测，源码检查不代表Windows服务端或自动跟随通过。",
-    "evidence": "x/dnf-tool/sessions/linux/town-social-v19/ready-cycle/；client-{left,right,up,down,up-left,down-right}-baseline/；sessions/linux/town-social-v20/{cycle-first-fixed,current-position-cycle,setpos-disassembly.txt,world-move-disassembly.txt}；runs/20261203T050701-db73614e/",
-    "fix_commit": "168b39dce5165818f4872a5b45830a02023f915a",
-    "review_20261207": "2026-12-07补充Windows单Auto actor连续路段与停步画面，原分段停留已移除；手动分步语义保留。"
-  },
-  {
-    "id": "ENV-017",
-    "project": [
-      "dnf-tool"
-    ],
-    "cases": [
-      "ROBOT-LINUX-TOWN-CONTROL-LIVE-001",
-      "ROBOT-LINUX-SHOUT-RECEIPT-LIVE-001"
-    ],
-    "status": "bounded-tool-failures-corrected-and-fixtures-restored",
-    "kind": "town-acceptance-adapter",
-    "summary": "城镇首轮工具JS引号错误及模板经Windows长参数恢复失败，原失败保留，模板已有独立真实恢复；后续Move因actor仍online被真实拒绝，补等待running。私人房间不可共见，工具限制已验证公共村1区0。旧工具遗漏charac_stat.village/village_prev，已从最早基线恢复CID1/2原2/2并独立确认其他字段不变；正式工具现恢复这两个字段、候选四位置字段和模板原字节，等待异步频道统计回落，再核对业务/非目标。诊断轮有意移动真人导致保护检查失败，保留原FAIL，不冒充验收。",
-    "evidence": "x/dnf-tool/sessions/linux/town-social-v19/{first-cycle,first-cycle-recovery.json,second-cycle,public-cycle,ready-cycle}/；sessions/linux/town-social-v20/operations/restore-old-locations/；human-speed-probe/；runs/20261203T050701-db73614e/"
-  },
-  {
-    "id": "OBS-004",
-    "project": [
-      "dnf-tool"
-    ],
-    "cases": [
-      "NATIVE-LOGIN-001"
-    ],
-    "status": "bounded-observation-only-cause-unproven",
-    "kind": "existing-character-login",
-    "summary": "既有Lv79角色CID16进入城镇出现网络中断，退出终态后同账号Lv1 CID21可正常进入并完成本轮公共城镇观察。仅记录既有数据/客户端现象，未证明产品根因，不自动扩成全角色数据修复；按后续登录/稳定性必要对照处理。",
-    "evidence": "x/dnf-tool/sessions/client/town-social-v19-character16-town.png；town-social-v19-disconnect-dismiss.png；town-social-v19-second-enter21.png；sessions/linux/town-social-v19/ready-cycle/"
-  },
-  {
-    "id": "ENV-016",
-    "project": [
-      "dnf-tool"
-    ],
-    "cases": [
-      "ROBOT-LINUX-CREATE-CYCLE-LIVE-001",
-      "ROBOT-LINUX-PURGE-UID-LIVE-001"
-    ],
-    "status": "tool-observation-fixed-saved-fixture-restored-and-final-combined-cycle-passed",
-    "kind": "creation-cycle-observation-and-restoration",
-    "summary": "首轮在创建前因真实表名log_query_ref~被工具拒绝，未改变产品。次轮真实创建并上线2个角色，但工具在logout作业done时立刻要求Web/actor也离线；独立读回实际已释放，原失败保留。工具改为90秒内分别核对作业/Web/DB/actor，记录收敛采样；Purge真实跟踪类型是dangerous_delete，按具体UID和非零删除计数匹配，未因等待超时重发。恢复核对明确保留宿主/频道时钟及仅追加的原ELF周期统计。recovery-v18-4复用第一次已完成的UID删除收据、删除另一新UID并精确恢复28行与业务计数器，原失败不改。随后单独批次PASS2及最新合并批次PASS3，配置原字节保持；未重启game/robot。",
-    "evidence": "runs/20261203T033108-088a1850；runs/20261203T033157-95e5e0ac；sessions/linux/robot-create-recovery-v18-4/recovery.json；runs/20261203T033957-716b5a70；runs/20261203T034152-7de9f0b4"
-  },
-  {
-    "id": "OBS-003",
-    "project": [
-      "dnf-robot"
-    ],
-    "cases": [
-      "ROBOT-CREATE-001",
-      "ROBOT-ONLINE-001"
-    ],
-    "status": "original-elf-security-log-entries-recorded-meaning-and-impact-unconfirmed",
-    "kind": "fresh-robot-original-server-security-logs",
-    "summary": "本批新假人创建、资源读回和真实上线/下线成功；最终job1/Lv70与job8/Lv81在原ELF的dnf_hack_log新增25行，类型含1339、2004、2006、2010、2076、2078、2082、2430、2618、419、426、830、417；这些类型也出现在开测前基线。仅记录真实观察，尚未证明异常影响或归因为新创建/兼容缺陷。后续结合既有协议/原ELF行为做有限同条件对照，不扫描全部日志或把该观察扩成新仿真。测试行已恢复，原始新增行保留在本批私有快照。",
-    "evidence": "runs/20261203T034152-7de9f0b4/windows/linux-robot-create-cycle/cycle/{before.private.json,after-purge.private.json,facts.json}；sessions/search-create-v18/acceptance.json"
-  },
-  {
-    "id": "ENV-014",
-    "project": [
-      "dnf-tool",
-      "dnf-gm"
-    ],
-    "cases": [
-      "GM-CONNECT-001",
-      "GM-LINUX-CONNECTION-SERIAL-REG-001"
-    ],
-    "status": "regression-ownership-corrected-direct-route-rechecked-and-original-configuration-restored",
-    "kind": "regression-observation-scope",
-    "summary": "首批5条生命周期通过；串行测试按game用户名统计误包含原游戏Lua桥接查询。GM回归工具6c3b2dd按真实GUI进程TCP归属过滤，并要求实际采到目标查询；localhost WSL转发会改源端口，dnf-tool只在该单项临时直连所属Linux。首次未匹配和INI格式变化拒绝恢复均保留；逐项配置值核对后原字节恢复，正式单项20261203T025648-e6131d2e PASS1且全库相关数据与配置完整恢复。仅改验收工具，GM二进制hash保持。",
-    "evidence": "runs/20261203T024522-cb580d10；20261203T025105-40ccce78；20261203T025526-6e1b5465；20261203T025648-e6131d2e；dnf-gm 6c3b2dd"
-  },
-  {
-    "id": "ENV-015",
-    "project": [
-      "dnf-tool",
-      "dnf-gm"
-    ],
-    "cases": [
-      "GM-RENAME-001",
-      "GM-LINUX-ENCODING-NAME-REG-001",
-      "GM-LINUX-ENCODING-STORAGE-REG-001"
-    ],
-    "status": "regression-cleanup-fixed-exact-original-roster-restored-and-three-cases-rechecked",
-    "kind": "encoding-regression-fixture-restoration",
-    "summary": "中文三用例首次各自pass，但独立全表检查发现CID44选角槽位仍为测试中文名，主表已恢复。按当前行重建原名并仅在重建整行hash完全匹配开测前指纹时精确写回；全快照恢复，原失败不改。7e4679a为改名用例保存/还原原charac_view字节，最终20261203T030239-2f14b9e9 PASS3、0skip且所有相关全表/计数器/结构/触发器恢复，二进制hash保持。",
-    "evidence": "runs/20261203T025854-c5146752/windows/linux-gm-encoding-regress/guarded/{restoration-probe.private.json,roster-restoration.json,restored.private.json}；runs/20261203T030239-2f14b9e9；dnf-gm 7e4679a"
-  },
-  {
-    "id": "OBS-002",
-    "project": [
-      "dnf-gm"
-    ],
-    "cases": [
-      "GM-UI-001",
-      "GM-CONNECT-001",
-      "GM-LINUX-SEARCH-FORM-LIVE-001"
-    ],
-    "status": "expected-command-input-semantics-confirmed-live-and-regression-added",
-    "kind": "observed-gm-command-form-semantics",
-    "summary": "原瞬时图的数值框0符合既有一次性设值输入语义，当前值在侧栏。2115950新增真实GUI回归：中文搜索43→44并等待可写，八个0和金币空值不排设置作业，所有角色金币/复活币不变；44金币1000000→1000017→1000000，输入框每次回0、侧栏/DB一致且非目标不变。独立相关全表/结构/计数器恢复，最终合并批次复验通过。仅收口该观察，不代替所有字段或加载中竞态、Windows目标验收；无产品代码修改。",
-    "evidence": "sessions/search-create-v18/acceptance.json；runs/20261203T032129-0c591f91；runs/20261203T034152-7de9f0b4/windows/linux-gm-search-form/guarded；原sessions/gm-connection-encoding-v18/encoding-name.png保留"
-  },
-  {
-    "id": "OBS-001",
-    "project": [
-      "dnf-tool"
-    ],
-    "cases": [
-      "ROBOT-MAIL-001",
-      "ROBOT-AUCTION-ITEM-001"
-    ],
-    "status": "observed-linux-client-auction-mail-text-question-marks-root-cause-unconfirmed",
-    "kind": "actual-client-mail-text-display",
-    "summary": "真实Linux原游戏客户端的拍卖邮件发件人/正文显示问号；同期数据库letter/ postal保存正常中文（拍賣場、藍色小晶塊），物品附件领取与持久化正常。其他游戏中文UI正常。保留画面与原始行；尚未确定编码转换、客户端或其他来源，不直接归因robot/native，也不以交易通过关闭文本体验问题。后续复用已有证据有限定位。 本轮原ELF只读静态检查确认默认字符集指针为latin1，邮件get_str直接复制返回字节；对真实存档邮件字符串的只读SQL证明转latin1为问号、旧字节存储约定可还原UTF-8。尚未验证对应实际读取连接参数，不能归因或关闭。内存候选第一次误匹配已明确标为无效，严格核对后的有界采样未找到有效句柄，不以这些候选charset作证。",
-    "evidence": "x/dnf-tool/sessions/client/market-v17-mail-item-selected.png；sessions/linux/market-cera-first/{item-receive-readback-v17.json,after-item-receive-v17.private.json,trade-acceptance-v17.json}；sessions/linux/mail-encoding-readonly-v18/{facts.json,sql-readonly.json,live-mysql-charsets-sampled-review.json,live-mysql-charsets-verified-candidates.json}",
-    "review_20261207": "本轮按用户说明将邮件重登可见视为原行为，Auto即时通知用于实时刷新；本条旧文字显示观察没有据此认定新的产品缺陷。"
-  },
-  {
-    "id": "ISSUE-010",
-    "project": [
-      "dnf-robot"
-    ],
-    "cases": [
-      "ROBOT-AUCTION-ITEM-001"
-    ],
-    "status": "fixed-both-source-tests-linux-live-item-trade-receipt-settlement-and-assets-restored-windows-pending",
-    "kind": "observed-auction-listing-id-decode",
-    "summary": "真实物品上架曾将AG序号3误报为上架ID3，实际DB为1，造成pending_db_confirm。b8e5f58最小修复及报文回归已双端测试/构建。Linux新版单条3036/500件返回ID1与DB一致、job success；客户端实际成交168500、领取500件、重进角色仍存在，DB解压库存仅slot105增加，非目标角色不变。原Linux只读getter为普通5%/VIP3%、owner_type=1，成交退押金10000并扣5055，卖家邮件173445一致。真实GM等级及关联属性已回原值；安全离线后金币/库存精确恢复、返明确消费204点券保留自然奖励、本批12行和计数器恢复。Windows真实对照、其他市场功能及邮件文本观察仍待，不提升父项。",
-    "evidence": "x/dnf-tool/sessions/linux/market-cera-first/{item-restock,decoder-regression-before.txt,decoder-regression-windows.txt,decoder-regression-linux.txt,maintenance-deploy,item-restock-fixed,after-item-final-confirm.private.json}；products/{windows,linux}/robot-auction-id-b8e5f58/facts.json；sessions/client/market-item-final-confirmed.png；dnf-robot b8e5f58；sessions/linux/market-cera-first/{trade-acceptance-v17.json,asset-restore-v17.private.json,after-market-restore-v17.private.json,search-probe/settlement-readonly-v17-corrected.json}；sessions/client/market-v17-relogin-500.png"
-  },
-  {
-    "id": "ENV-013",
-    "project": [
-      "dnf-tool"
-    ],
-    "cases": [
-      "ROBOT-MARKET-CONFIG-001",
-      "ROBOT-LINUX-MARKET-ITEMINFO-REG-001",
-      "ROBOT-LINUX-MARKET-STATUS-REG-001"
-    ],
-    "status": "isolated-environment-corrected-real-button-and-master-batch-passed-final-restoration-pending",
-    "kind": "isolated-market-launch-and-iteminfo-paths",
-    "summary": "ItemInfo真实按钮清理本批库存后同步0/跳过4，随后两市场进程/端口真实消失。独立ELF依赖检查确认隔离根外缺libstdc++.so.6、根内全部可解析；robot没有对应LD_LIBRARY_PATH，默认ItemInfo目标仍是/home/neople而非实际私有副本。dnf-tool fresh配置和启动补私有目标/32位库/gconv；完整备份后部署新版，单次ensure实际恢复两市场，真实ItemInfo按钮同步两目标、与源哈希一致、权限保持、两服务换PID后就绪且game/robot主PID保持。主批次20261203T015447-16a7f379再次PASS1。按ELF完整路径观察归属，兼容robot在chroot外重启的私有进程；原失败和三文件原字节保留，未归为产品根因或把采集exit0当成功",
-    "evidence": "x/dnf-tool/sessions/linux/market-cera-first/{iteminfo-button,iteminfo-fixture,iteminfo-failure-probe,maintenance-deploy,maintenance-ensure,iteminfo-button-fixed}；runs/20261203T015447-16a7f379/"
-  },
-  {
-    "id": "ENV-012",
-    "project": [
-      "dnf-tool"
-    ],
-    "cases": [
-      "NATIVE-LOGIN-001",
-      "GM-BRIDGE-001"
-    ],
-    "status": "linux-other-character-entry-disconnect-root-cause-open",
-    "kind": "observed-client-channel-entry-disconnect",
-    "summary": "既有客户端11088黑屏在一次Esc后显示服务器选择页，未重启服务；同账号CID16入场出现网络连接中断，重试抓包确认TCP已建立后服务端FIN，44包且无丢包。只读库存发现slot3/4为当前PVF不存在的690426041/690426044，但未证明它们是本次断线根因，未修该角色。后续独立客户端CID21成功进城，不关闭CID16原因，也不直接归因native/robot。继续按对实际验收的影响定位",
-    "evidence": "x/dnf-tool/sessions/linux/online-market-preflight/facts.json；online-market-entry-failure/facts.json；retry-entry.private.pcap；game-tail.private.log；stopped-client-state.private.json；sessions/client/online-market-*.png"
-  },
-  {
-    "id": "ISSUE-009",
-    "project": [
-      "dnf-native"
-    ],
-    "cases": [
-      "NATIVE-DATABASE-001",
-      "NATIVE-DATABASE-RECOVERY-REG-001"
-    ],
-    "status": "fixed-independent-maintenance-passed-gui-coordination-and-final-full-acceptance-pending",
-    "kind": "observed-internal-restore-path-limit",
-    "summary": "真实离线还原在实例根目录不足MAX_PATH时，内部.mysql/restore-*/shadow/data及表文件仍超过260字符。旧CopyFileW在272字符处Win32 3；同一文件扩展路径复制成功。先补冷复制后，官方MySQL的深层表路径又失败；d250c53在冷文件I/O使用扩展路径，并复用现有instance_directory的短路径解析供维护进程使用。完整真实探针已通过深层路径、备份/还原字节、UTF8/latin1/emoji、失败导入保全、激活失败自动回滚及三种恢复窗口，源数据不变且无异常清理。Python夹具复制旧快照也受CopyFile2长路径限制，已单独修正，未冒称第二个产品缺陷。GUI协调维护、跨实例及最终整体验收仍待完成",
-    "evidence": "x/dnf-tool/sessions/windows/native-offline-maintenance-first/；products/windows/dnf-native-output/probes/20261202T214243640189Z/mysql-maintenance/long-path-copy-diagnostic.json；sessions/windows/native-offline-maintenance-longpath/；native-offline-maintenance-shortpath/；native-offline-maintenance-recovery-copy/；products/windows/dnf-native-output/probes/20261202T215311251177Z/mysql-maintenance/receipt.json；dnf-native d250c53"
-  },
-  {
-    "id": "ENV-011",
-    "project": [
-      "dnf-tool"
-    ],
-    "cases": [
-      "ROBOT-MOVE-001",
-      "ROBOT-RESOURCE-001",
-      "NATIVE-GUI-001"
-    ],
-    "status": "owned-client-hang-dumped-forced-exit-root-cause-open",
-    "kind": "client-unresponsive-normal-close-failed",
-    "summary": "专属客户端13176主窗21105140持续不响应，45秒WM_CLOSE正常关闭失败后进程仍在，未当作已停止或正常退出。再次核对专属exe、窗口所属PID、IsHungAppWindow及0.5秒CPU增量0.5秒后保存真实minidump，使用原进程句柄仅结束该客户端，确认退出并记录phase=terminated；Linux game/auction/point未重启。故障转储留在private文件，挂起根因尚未证明；不直接归因native/robot，也不宣称正常关闭通过后续新客户端4860在本次两房实战、正常回城及假人下线后WM_CLOSE正常退出，登录器9964同样已不存在，正常收尾事实保存在独立观察收据；这不能关闭旧13176挂起根因。",
-    "evidence": "x/dnf-tool/sessions/client/native-stage-normal-close/{child.json,child.stderr.txt}；native-stage-hung-recovery/{recovery.json,client-hang.private.dmp}；sessions/windows/native-independent-linux-still-running/；sessions/linux/approach-two-room-observation.json"
-  },
-  {
-    "id": "ENV-010",
-    "project": [
-      "dnf-tool",
-      "dnf-native"
-    ],
-    "cases": [
-      "NATIVE-GUI-001",
-      "NATIVE-GUI-METADATA-REG-001"
-    ],
-    "status": "observation-and-test-preconditions-corrected-real-gui-batch-passed-other-native-features-pending",
-    "kind": "interactive-observation-environment",
-    "summary": "先前真实鼠标目标被所属DNF客户端主窗/聊天窗遮挡；短时测试窗置前、WindowFromPoint目标保护及客户端挂起恢复后，整批真实GUI已通过。301控件在Robot接管时有意禁用，测试改为核对策略并由独立291按钮验Esc；随后发现子控件enabled不能证明异步CLIENT_CHECK完成，父窗仍可能禁用。d250c53等待实际客户端检查标签结束和父窗enabled后完整通过12类检查：提示、选择、焦点、缩放、接管、Esc、菜单检查及实例切换/重开记忆。属于观察/测试前置修正，不冒称修复native提示或焦点产品缺陷；其余GUI功能与父项仍待验。旧最小化辅助进程的SendMessage等待链及原始失败均保留",
-    "evidence": "x/dnf-tool/sessions/windows/native-hover-diagnostic/receipt.json；native-gui-interactions-uncovered/{helper-wait-chain.json,helper-stop.json}；native-feature-focus-diagnostic-ready/receipt.json；native-gui-feature-ready/；runs/20261202T215955-d3ae9154/windows/native-gui-regress/facts.json"
-  },
-  {
-    "id": "ISSUE-008",
-    "project": [
-      "dnf-gm"
-    ],
-    "cases": [
-      "GM-MONEY-001",
-      "GM-COIN-001",
-      "GM-UI-001",
-      "GM-LINUX-NUMERIC-REG-001"
-    ],
-    "status": "fixed-linux-input-queue-quest-batch-passed-windows-and-online-boundaries-pending",
-    "kind": "observed-balance-input-range",
-    "summary": "金币/复活币输入框按uint32允许超界，实际提交与原游戏存档只支持INT32_MAX，导致允许输入后失焦拒绝。2e017eb将两框范围与既有提交约束对齐；账号金币和点券保持原范围。真实GUI验证金币超界失焦规范化并写库、空框不改库；金币/复活币前台键盘明确第9位光标，拒绝2147483648且允许2147483647。新增测试曾误将WM_SETTEXT当粘贴、错误用EM_SETSEL(-1,-1)及未获得真实前台，均保留失败并纠正测试方法；不是三个新产品缺陷。8cd9337关联当前前台输入队列并finally解除，主批次8条全pass、0skip。Windows目标、复活币在线保存及父项其他路径仍待验",
-    "evidence": "x/dnf-tool/sessions/linux/gm-input-queue-quest-first/facts.json；gm-input-queue-quest-after/facts.json；gm-input-queue-quest-final/facts.json；gm-numkey-caret-isolated/facts.json；gm-numkey-foreground-queue/child.stdout.txt；products/windows/gm-signed-input-focus-build/build-receipt.json；runs/20261202T211322-f521b5c8/result.json；dnf-gm 2e017eb/a380000/a2d1ec2/8cd9337"
-  },
-  {
-    "id": "ISSUE-007",
-    "project": [
-      "dnf-gm"
-    ],
-    "cases": [
-      "GM-UI-001",
-      "GM-LINUX-UI-LOG-REG-001"
-    ],
-    "status": "fixed-linux-related-batch-passed-windows-and-final-package-pending",
-    "kind": "observed-log-summary-count",
-    "summary": "真实GM日志文件与页面620行，摘要显示0。vec_free清零临时行表后摘要仍取ln.n，6e136eb最小修复为已保存nlines。旧产物在新增真实摘要断言下失败，新独立产物正常摘要及5000行截断/倒序/边界/样本清理均已通过；cd1ffdf修正上限夹具空行计数口径。Linux相关主批次已终态，17条用例全pass、0skip、8个子项PASS；Windows服务端同条件对照与最终整包尚待完成",
-    "evidence": "x/dnf-tool/sessions/linux/gm-log-summary-before.json；gm-log-summary-regression-before/facts.json；gm-log-summary-regression-after/facts.json；gm-log-summary-regression-final/facts.json；products/windows/gm-log-summary-final-build/build-receipt.json；runs/20261202T180325-74769544；dnf-gm 6e136eb/cd1ffdf"
-  },
-  {
-    "id": "ISSUE-001",
-    "project": [
-      "dnf-robot"
-    ],
-    "cases": [
-      "ROBOT-MOVE-001",
-      "ROBOT-LINUX-RUN-APPROACH-LIVE-001"
-    ],
-    "status": "linux-representative-run-walk-stop-combat-verified-windows-and-full-coverage-pending",
-    "kind": "user-reported-defect",
-    "summary": "真人步行包约121.55px/s，旧robot只发坐标、速度为零；6b5702e补约120px/s步行及到位停止，原断言真实失败、修改后双端源码检查通过。新de7e000的Linux实际两房(map4→3)连续帧已观察到步行腿姿变化、左右朝向、带纵向分量接敌、停步攻击及命中效果；265条自身移动、12次攻击前各自流内均有零速度停步记录。正常菜单回城、Web下线、真人队伍栏清除和本次客户端正常退出都有读回。只关闭此代表场景的观察缺口，其他适用行为及Windows同条件对照仍待验，不提升ROBOT-MOVE父项。首次加载退出及旧挂起仍见ENV-009/011。；本轮真人双击跑动收包确认243.10及状态14/结束0。13dfc99增加远处240跑、近处120走和可靠状态衔接，发送失败不提交，受击恢复后重启跑姿；双端源码/构建通过。Linux SkillBot实际两房，连续原帧09有前倾跑姿、10/11步行、后续停步攻击；同期4次起跑，5次普攻及1次技能均有同帧零速度。仅代表场景，不提升Windows或整个父项。",
-    "evidence": "x/dnf-tool/sessions/linux/party-motion-relay-live.pcap；navigation-velocity-regression-before.txt；sessions/{windows,linux}/navigation-velocity-source-final/facts.json；walking-fix-observation.json；walking-fix-live-follow-relay.motion-summary.json；sessions/client/walking-fix-live-follow-after/receipt.json；walking-fix-follow-after-stop.png；walking-fix-second-room-sequence/receipt.json；walking-fix-normal-return-readback.png；dnf-robot 6b5702e；sessions/linux/approach-two-room-observation.json；approach-two-rooms-v2-evidence.json；sessions/client/approach-entry-v2/receipt.json；approach-room-transition-live-v2/receipt.json；approach-return-party-readback-v2/receipt.json；x/dnf-tool/sessions/linux/combat-v21/acceptance.json",
-    "fix_commit": "13dfc99b70062f1d6e44f0da69ae7ac9dcae97c4",
-    "review_20261207": "2026-12-07补充Windows自主城镇移动40秒及两端真实过门画面，代表场景见REVIEW-3.0.3.md；不提升未观测的全部职业/路径为通过。"
-  },
-  {
-    "id": "ISSUE-002",
-    "project": [
-      "dnf-robot"
-    ],
-    "cases": [
-      "ROBOT-RESOURCE-001",
-      "ROBOT-RESOURCE-BOUNDARY-SOURCE-REG-001"
-    ],
-    "status": "hp-mp-basic-live-and-selected-source-udp-boundaries-passed-full-live-and-windows-pending",
-    "kind": "required-product-change",
-    "summary": "简单自有HP损耗恢复已在job7两房实测；另复用现有job8/Lv20的SkillBot完成两房施法/清怪/回城。windstrike基础扣6MP(1406→1400)、watercannon扣1MP，均恢复至1406；同期真实relay USE_SKILL=1400、SET_MP=1400随后1406，与日志一致。HP也多次损耗、有界恢复。SkillBot位置、账号范围夹具已实际还原。本次de7e000的job7两房再次记录HP 1480→1451→1465→1479→1480及1480→1421→1435→1449→1463→1477→1480；MP保持1938，未冒充施法验收。15条明确选定的源码/真实UDP回环边界已双端通过：缺MP/免费技能/简化扣费、无效未知值、封顶暂停、发送失败同步重试、可靠重传不重复支付、受击门控及换房保留；缺项和skip拒绝通过。完整live边界及Windows实际对照仍待验，不提升父项或扩成客户端仿真。；13dfc99本轮两房再次实际观察HP损耗/14点每秒恢复至1417、windstrike扣6和watercannon扣1后恢复至1406。缺MP、零HP及加载/离图暂停等必要live状态仍未关闭。",
-    "evidence": "x/dnf-tool/sessions/linux/first-real-dungeon-resource-log.json；walking-fix-real-resource-log.json；skillbot-resource-observation.json；skillbot-real-resource-log-final.json；skillbot-active-combat-relay.pcap；skillbot-active-combat-relay.resource-summary.json；skillbot-first-success-resource-result.json；skillbot-second-success-result.json；fixtures/network/skillbot-location.json；sessions/linux/approach-two-room-observation.json；approach-two-rooms-v2-evidence.json；runs/20261202T231134-06e8b96c/{windows,linux}/robot-resource-boundaries/facts.json；x/dnf-tool/sessions/linux/combat-v21/{acceptance,new-combat-log}.json",
-    "review_20261207": "2026-12-07固定装备Windows实测HP1491→1477→1491、MP801→785→801，下一秒恢复；安静房间继续回复。完整客户端满值公式不在目标内，历史未执行边界仍不计PASS。"
-  },
-  {
-    "id": "ISSUE-003",
-    "project": [
-      "dnf-gm"
-    ],
-    "cases": [
-      "GM-UI-001"
-    ],
-    "status": "investigating-nonpersistent-sample",
-    "kind": "observed-ui-resource-growth",
-    "summary": "编辑物品五轮开关首轮 USER 句柄 129/129/129/132/132，单独复查 131/131/131/131/131；尚不能认定持续泄漏，保留首次异常并扩大同进程观察",
-    "evidence": "x/dnf-tool/sessions/windows/gm-ui-batch/child.stdout.txt；x/dnf-tool/sessions/windows/gm-dialog-recheck/child.stdout.txt"
-  },
-  {
-    "id": "ISSUE-004",
-    "project": [
-      "dnf-native",
-      "dnf-tool"
-    ],
-    "cases": [
-      "NATIVE-LOGIN-001",
-      "ROBOT-MOVE-001"
-    ],
-    "status": "fixture-root-cause-confirmed-linux-entry-passed-windows-pending",
-    "kind": "acceptance-fixture",
-    "summary": "双端入场断连36已定位为原库存校验：角色21普通背包第3槽错误5494，对应find_item返回空。原始数据库快照已含690426041/690426044两个当前PVF不存在的物品。仅清除专属Linux副本这两个槽，备份原始压缩字节并保持其他内容，同一角色已实际进入城镇。Windows相同修复及复验待做，不能归为native兼容缺陷或宣称登录父项全部通过",
-    "evidence": "x/dnf-tool/sessions/linux/disconnect36-gdb.txt；inventory-reject-captured-gdb.txt；verify-item-disassembly.txt；fixtures/inventory/charac21-invalid-items.json；sessions/client/entry-after-fixture-repair.json；linux-after-inventory-repair-result.png"
-  },
-  {
-    "id": "ISSUE-005",
-    "project": [
-      "dnf-robot"
-    ],
-    "cases": [
-      "ROBOT-WEB-001",
-      "ROBOT-ONLINE-001",
-      "ROBOT-WEB-ASYNC-REG-001"
-    ],
-    "status": "source-fixed-linux-success-failure-and-mixed-runtime-passed-windows-pending",
-    "kind": "observed-async-action-feedback",
-    "summary": "597ae8a区分异步提交和最终结果，部分失败记录failed及完整计数，前端追踪本轮任务且释放页面；0778e5e保留中文原始错误详情。最新Linux主批次实跑上线成功、离线退会失败及中文失败、同次下线1成功1失败；任务12及最终复跑16均为requested=2 accepted=1 confirmed=1 failed=1，页面最终显示失败目标和服务端确认超时，没有误报全部成功。混合场景使用明确标记的离线账号残留login_status夹具，已核对其他字段未变并实际还原，结束无在线假人。Windows目标及其他Web业务仍待验，原失败证据保留",
-    "evidence": "x/dnf-tool/runs/20261202T165611-ff7a8b6c；runs/20261202T171150-46ebd122；sessions/{windows,linux}/robot-web-bilingual-source-tests/facts.json；runs/20261202T171940-b8727f31；runs/20261202T204048-21b60807；runs/20261202T204450-92e30d0c/windows/linux-web-feedback/web-action-result.json；同目录login-status-fixture.json"
-  },
-  {
-    "id": "ISSUE-006",
-    "project": [
-      "dnf-robot"
-    ],
-    "cases": [
-      "ROBOT-MARKET-CONFIG-001",
-      "ROBOT-LINUX-MARKET-STATUS-REG-001"
-    ],
-    "status": "linux-owned-process-and-relative-image-web-regression-passed-trading-and-windows-pending",
-    "kind": "observed-linux-market-process-ownership",
-    "summary": "c8feb58曾修复basename/pidof跨实例误判与pkill误停，并以两份同名进程验证定向停止。本轮发现调用链仍返回相对程序路径，robot从自身cwd解析，真实Market弹窗/仪表盘将正在监听的专属auction2748/point2750报为port_ready_process_missing。旧实测和新增真实OS进程回归失败；de7e000按服务目录解析绝对程序路径，双端源码及构建通过，完整备份后fresh配置部署。主批次真实点击Market，页面/API的ready、完整路径、PID和端口与独立/proc读回一致；两个市场PID及game21356均保持不变。完整交易、补货/回收、服务启停和Windows目标仍待验",
-    "evidence": "x/dnf-tool/sessions/linux/robot-market-owned-image-tests/facts.json；market-relative-image-regression-before/；sessions/{windows,linux}/market-relative-source-tests/facts.json；market-relative-web-before/web-action-result.json；market-relative-deployment/；runs/20261202T211322-f521b5c8/windows/linux-market-status/web-action-result.json；dnf-robot c8feb58/de7e000",
-    "review_20261207": "2026-12-07恢复9562至3.0.3，550Robot运行、两市场ready，真人拍卖分类搜索2633条；隔离副本实购与恢复另见PLAYBOOK。"
-  },
-  {
-    "id": "ENV-001",
-    "project": [
-      "dnf-native"
-    ],
-    "cases": [
-      "NATIVE-RESOURCES-001"
-    ],
-    "status": "content-verified",
-    "kind": "environment-difference",
-    "summary": "WSL Git 将两个 LFS ZIP 标为修改，但两端实际大小、SHA-256 均符合固定基底",
-    "evidence": "x/dnf-tool/runs/20261202T131826-2b0cff16/result.json"
-  },
-  {
-    "id": "ENV-002",
-    "project": [
-      "dnf-robot"
-    ],
-    "cases": [
-      "ROBOT-SOURCE-001"
-    ],
-    "status": "resolved-and-retested",
-    "kind": "environment-toolchain",
-    "summary": "Linux 改用 /usr/local/go/bin/go，并在 ext4 创建权限测试临时文件；49 个包源码测试通过，2 个集成检查跳过",
-    "evidence": "x/dnf-tool/runs/20261202T132716-87faaff0/result.json"
-  },
-  {
-    "id": "ENV-003",
-    "project": [
-      "dnf-gm",
-      "dnf-tool"
-    ],
-    "cases": [
-      "GM-RENAME-001",
-      "GM-CLONE-001",
-      "GM-MAIL-001",
-      "GM-LINUX-RENAME-REG-001",
-      "GM-LINUX-CLONE-REG-001",
-      "GM-LINUX-MAIL-LIST-REG-001",
-      "GM-LINUX-MAIL-QUEUE-REG-001",
-      "GM-LINUX-MAIL-SWAP-REG-001"
-    ],
-    "status": "linux-ten-cases-passed-and-fixture-restored-windows-comparison-pending",
-    "kind": "acceptance-fixture",
-    "summary": "此前10条因空号/邮件/可选表缺失跳过的用例，现由可还原编号和邮件夹具、实际表结构下的克隆键策略样本完成Linux真实GUI及数据验收，10条全pass、0skip。克隆不为旧用例造业务表；实际无主键样本复制、不透明主键样本不复制、中文名和槽位仍逐项判定。主执行器5个具体子项通过，夹具邮件与计数器实际还原；故意选择不存在用例的失败批次也实际还原。Windows服务端同条件复验和父项其他要求仍待做",
-    "evidence": "x/dnf-tool/sessions/windows/gm-data-batch/facts.json；sessions/linux/gm-fixture-mail-character/facts.json；sessions/linux/gm-clone-real-schema/facts.json；sessions/linux/gm-fixture-failed-selection/facts.json；runs/20261202T174306-a0d662e6/result.json；dnf-gm 15f83eb"
-  },
-  {
-    "id": "ENV-004",
-    "project": [
-      "dnf-gm",
-      "dnf-tool"
-    ],
-    "cases": [
-      "GM-UI-001"
-    ],
-    "status": "not-reproduced-with-progress-output",
-    "kind": "regression-driver-no-progress",
-    "summary": "先前大前缀批次长时间无输出已中止，未证明产品根因；增加无缓冲输出及诊断栈后，模态关闭 1 条、状态批次 11 条、数据批次 31 条均实际收尾。保留原记录；周期诊断栈中的 Timeout 字样本身不是用例超时结论",
-    "evidence": "x/dnf-tool/sessions/windows/gm-functions-first/runner-no-progress.json；gm-modal-owner-debug/facts.json；gm-state-batch/facts.json；gm-data-batch/facts.json"
-  },
-  {
-    "id": "ENV-005",
-    "project": [
-      "dnf-tool"
-    ],
-    "cases": [
-      "NATIVE-RUNTIME-001",
-      "NATIVE-RESTART-001"
-    ],
-    "status": "runtime-rechecked-monitor-stop-anomaly-open",
-    "kind": "linux-fixture-environment",
-    "summary": "独立基准的账号、旧PID及/dev/shm挂载问题已修正。正常停止再次仅monitor超120秒，栈为pthread_join等待网络线程；诊断detach后退出，本次无SIGKILL，第二次stop-services完成。重启后game2767初始化及真实入场成功；停止异常仍保留，不能视为完整启停验收通过",
-    "evidence": "x/dnf-tool/sessions/linux/state.json；game-first-core-gdb.txt；first-start-monitor-stop.json；monitor-stop-repeat-gdb.txt；monitor-stop-repeat-result.json；fixtures/database/snapshot.json"
-  },
-  {
-    "id": "ENV-006",
-    "project": [
-      "dnf-tool"
-    ],
-    "cases": [
-      "ROBOT-CONFIG-001",
-      "ROBOT-WEB-001"
-    ],
-    "status": "corrected-and-live-rechecked",
-    "kind": "linux-robot-fixture",
-    "summary": "独立Linux robot首次因工具把auto_target_online_count放到scheduler节而被产品解析器拒绝，已改为auto节并设初始手动模式。WSL未将8111/8112映射到Windows localhost，工具改用已核实的WSL地址；浏览器错误页不再算导航成功。实际Web基础检查、手动配置保存、定向下线和重新异步上线均有通过结果，原始失败未删除",
-    "evidence": "x/dnf-tool/sessions/linux/robot/state.json；web-first-live/web-result.json；web-ip-live/web-result.json；web-manual-config/web-action-result.json；web-targeted-logout/web-action-result.json；web-online-one-final/web-action-result.json"
-  },
-  {
-    "id": "ENV-007",
-    "project": [
-      "dnf-tool"
-    ],
-    "cases": [
-      "ROBOT-MOVE-001",
-      "ROBOT-RESOURCE-001"
-    ],
-    "status": "real-movement-party-and-two-room-entry-observed-general-recovery-pending",
-    "kind": "client-acceptance-input",
-    "summary": "真实移动、好友邀请组队、进图及换房已有实测，旧输入无效记录保留。Enter会打开聊天，不能作为进图键；关闭活动聊天输入后连续方向操作、选择洛兰并按界面指定Space已进图。好友行左键打开菜单即可邀请，不依赖中文输入或剪贴板。最早输入失效的完整根因与通用恢复方法仍未证实，不能把一次可用操作推广为所有输入均修复新场景已由Space触发加立即连续采样捕获加载和首次接敌；观察/输入辅助仅在最小化时恢复窗口，避免重复SW_RESTORE。尚无证据把旧选图返回城镇归因于重复恢复；当前地图随机为map4，出口应向左，旧向下路线未进入下一房，原帧保留。",
-    "evidence": "x/dnf-tool/sessions/client/input-history.jsonl；input-after-focus-cycle.png；movement-after-device-focus-cycle.png；entry-open-after-input-close.png；entry-fast-space-confirm.png；first-real-room-current.png；sessions/linux/first-real-dungeon-two-rooms-result.json；sessions/client/walking-fix-party-current.png；sessions/client/approach-entry-v2/receipt.json；approach-next-enter-v2/receipt.json；approach-current-left-gate-v2/receipt.json；sessions/linux/approach-two-room-observation.json"
-  },
-  {
-    "id": "ENV-008",
-    "project": [
-      "dnf-tool"
-    ],
-    "cases": [
-      "ROBOT-MOVE-001",
-      "ROBOT-CONFIG-001",
-      "ROBOT-WEB-001"
-    ],
-    "status": "routing-and-human-exclusion-applied-restore-pending",
-    "kind": "cross-host-party-fixture",
-    "summary": "跨Windows客户端与Linux副本的组队需可达STUN/relay发布地址和RobotConnectIp，且Party假人范围须排除真人17000015。已在专属副本记录备份、哈希和调整；新版fresh配置使用可达IPv4，Party真实弹窗保存[17000024,17000026)与技能开启并读回，独立创建范围夹具为17000024..17000025。服务端网络恢复与旧部署恢复尚未实测，不能视为恢复功能通过",
-    "evidence": "x/dnf-tool/fixtures/network/linux-client-routing.json；nearby-party.json；walking-fix-roster.json；sessions/linux/walking-fix-party-config/web-action-result.json；walking-fix-target-online-recheck/web-action-result.json；sessions/linux/robot/runtime.json"
-  },
-  {
-    "id": "ENV-009",
-    "project": [
-      "dnf-tool"
-    ],
-    "cases": [
-      "ROBOT-MOVE-001",
-      "ROBOT-RESOURCE-001"
-    ],
-    "status": "intermittent-loading-exit-recorded-unchanged-fresh-sessions-succeeded-cause-open",
-    "kind": "acceptance-client-exit",
-    "summary": "客户端13220及后续10352分别在job7/SkillBot进图中退出，事件1000同为4000001f/偏移00264920，旧版本时期也有同签名。已有dump只读提取确认EIP664920；磁盘原位置是INT3，不能把该通用退出位置当根因。配置不变的新会话分别完成job7、SkillBot各两房实测和正常回城；首次失败均保留，间歇退出原因仍未证实，不能认定已修复或直接归因robot/native",
-    "evidence": "x/dnf-tool/sessions/client/walking-fix-loading-exit/；skillbot-loading-exit/dump-summary.json；sessions/linux/walking-fix-loading-exit-result.json；skillbot-loading-exit-result.json；walking-fix-observation.json；skillbot-resource-observation.json",
-    "review_20261207": "已知BIG5通关后重入崩溃另已定位可选drawTrainingroomMainUi回调并修复，见PLAYBOOK；不能由统一退出偏移断言所有旧退出均为同因。"
-  }
+  "id": "ENV-019",
+  "project": [
+    "dnf-tool"
+  ],
+  "cases": [
+    "ROBOT-RESOURCE-001",
+    "ROBOT-LINUX-RESOURCE-TOWN-LIVE-001",
+    "ROBOT-LINUX-LOW-MP-FALLBACK-LIVE-001"
+  ],
+  "status": "live-low-mp-fallback-and-room-retention-observed-loading-reentry-client-sync-pending",
+  "kind": "bounded-resource-acceptance-fixture",
+  "summary": "有限真实peer报文用于低MP/零HP边界；发送后另以robot输出、日志及实际客户端核对，不当自然发生。低MP离图后资源日志保持暂停；回城为village1/area2，复用旧按键路径未成功再次进图，多次移动和点击保留，不能以操作成功或队伍接受算重入。两份重入抓包无有效动作/资源记录，parser明确失败；有怪缺MP回退、真实loading及重入/切房保留仍待。源码确认LOADING_REPORTED表示finish-loading，不能据日志名认定加载期间回复缺陷。诊断早已300秒自动TIME_LIMIT成ready，Stop前置拒绝后独立保存实际终态，没有重发或改成USER停止。最终Web下线、技能off和原地点独立恢复，真人正常退出，game/robot不重启；本批不提升资源父项或全局恢复。",
+  "evidence": "x/dnf-tool/sessions/linux/resource-live-v23/{acceptance.json,boundary-debug-terminal.json,restored-independent-restoration-inspection.json,parser-checks/reentry-combat/child.json,parser-checks/reentry-confirmed-path/child.json,operations/reentry-route-east/receipt.json}",
+  "latest_observation": "v31真实map3四怪入房，Party技能on且auto=true/learned_candidates2；明确8秒64包MP0输入，可靠MP0先于4次state8，四攻击帧均自身零速度；真实连续帧有活怪、普攻球和伤害316/328。输入结束后MP112、skill26/level1扣至111，同帧state43。首轮仅准备阶段State5和type27不算真实入房或低MP通过；改为新有怪room日志及原ELF核对后触发。两份180秒有界抓包均终态124/0丢包，临近时限stop未找到所属目标的失败保留，同一原句柄已核实终态，不重复停止。正常回城、Web下线、Party off及原范围、原地点恢复，恢复前后非地点字段指纹保持，真人正常退出；加载暂停/重入/完整客户端同步及Windows目标仍待。",
+  "latest_evidence": "x/dnf-tool/sessions/robot-low-mp-v31/acceptance.json"
+},
+  {"id":"ENV-018","project":["dnf-gm","dnf-tool"],"cases":["GM-GRAB-001","GM-LINUX-GRAB-HOVER-LIVE-001"],"status":"test-driver-and-hover-preparation-corrected-live-main-run-passed-windows-target-pending","kind":"acceptance-hover-fixture","summary":"首轮实际builtin取到27600并回填/入队/去重，但静默前置把诊断堆扫描19210误作当前悬停，整体skip；实际builtin槽对象0/id0。GM测试2acb18d只解析真实builtin槽，未知/多槽明确未知。下一轮静默通过但默认开启轮询在用例前已把目标入队，故无新取码日志，保留fail。改为启动前清空真实客户端悬停，完整用例及参数化工具、主执行器均pass/0skip，账号inventory整行hash、INI原字节和窗口层级恢复。产品取码逻辑未改，新的干净源码构建与原二进制hash一致；不是两个产品缺陷，Windows服务端同条件复验仍待","evidence":"x/dnf-tool/sessions/gm-grab-live-v22/{first,after-hover-parser,fresh-hover-fixture,reusable-tool}/facts.json；first/grab-probe.private.txt；runs/20261203T063316-fe6bc455/result.json；dnf-gm 2acb18d"},
+  {"id":"ISSUE-011","project":["dnf-robot"],"cases":["ROBOT-TOWN-001","ROBOT-LINUX-TOWN-MOTION-LIVE-001"],"status":"linux-representative-manual-motion-verified-windows-and-follow-pending","kind":"town-motion","summary":"真实公共城镇发现假人位移仍发送固定move_type=5，原Linux/真人实测5是停步，4/6/8/2为左右上下、7/3为对角。3053e59改方向及最终停步后仍有明显位置跃变；原ELF SetPos转发当前位置/持续方向，长间隔未来坐标让客户端推算越过再修正。最终168b39d改为不超过12像素的定时当前位置推进，每段结束先停步再等待。双端源码回归/构建通过；Linux两个目标左右分量/走动姿态/停步及原ELF-Web读回已实测，源码检查不代表Windows服务端或自动跟随通过。","evidence":"x/dnf-tool/sessions/linux/town-social-v19/ready-cycle/；client-{left,right,up,down,up-left,down-right}-baseline/；sessions/linux/town-social-v20/{cycle-first-fixed,current-position-cycle,setpos-disassembly.txt,world-move-disassembly.txt}；runs/20261203T050701-db73614e/","fix_commit":"168b39dce5165818f4872a5b45830a02023f915a", "review_20261207": "2026-12-07补充Windows单Auto actor连续路段与停步画面，原分段停留已移除；手动分步语义保留。"},
+  {"id":"ENV-017","project":["dnf-tool"],"cases":["ROBOT-LINUX-TOWN-CONTROL-LIVE-001","ROBOT-LINUX-SHOUT-RECEIPT-LIVE-001"],"status":"bounded-tool-failures-corrected-and-fixtures-restored","kind":"town-acceptance-adapter","summary":"城镇首轮工具JS引号错误及模板经Windows长参数恢复失败，原失败保留，模板已有独立真实恢复；后续Move因actor仍online被真实拒绝，补等待running。私人房间不可共见，工具限制已验证公共村1区0。旧工具遗漏charac_stat.village/village_prev，已从最早基线恢复CID1/2原2/2并独立确认其他字段不变；正式工具现恢复这两个字段、候选四位置字段和模板原字节，等待异步频道统计回落，再核对业务/非目标。诊断轮有意移动真人导致保护检查失败，保留原FAIL，不冒充验收。","evidence":"x/dnf-tool/sessions/linux/town-social-v19/{first-cycle,first-cycle-recovery.json,second-cycle,public-cycle,ready-cycle}/；sessions/linux/town-social-v20/operations/restore-old-locations/；human-speed-probe/；runs/20261203T050701-db73614e/"},
+  {"id":"OBS-004","project":["dnf-tool"],"cases":["NATIVE-LOGIN-001"],"status":"bounded-observation-only-cause-unproven","kind":"existing-character-login","summary":"既有Lv79角色CID16进入城镇出现网络中断，退出终态后同账号Lv1 CID21可正常进入并完成本轮公共城镇观察。仅记录既有数据/客户端现象，未证明产品根因，不自动扩成全角色数据修复；按后续登录/稳定性必要对照处理。","evidence":"x/dnf-tool/sessions/client/town-social-v19-character16-town.png；town-social-v19-disconnect-dismiss.png；town-social-v19-second-enter21.png；sessions/linux/town-social-v19/ready-cycle/"},
+  {"id":"ENV-016","project":["dnf-tool"],"cases":["ROBOT-LINUX-CREATE-CYCLE-LIVE-001","ROBOT-LINUX-PURGE-UID-LIVE-001"],"status":"tool-observation-fixed-saved-fixture-restored-and-final-combined-cycle-passed","kind":"creation-cycle-observation-and-restoration","summary":"首轮在创建前因真实表名log_query_ref~被工具拒绝，未改变产品。次轮真实创建并上线2个角色，但工具在logout作业done时立刻要求Web/actor也离线；独立读回实际已释放，原失败保留。工具改为90秒内分别核对作业/Web/DB/actor，记录收敛采样；Purge真实跟踪类型是dangerous_delete，按具体UID和非零删除计数匹配，未因等待超时重发。恢复核对明确保留宿主/频道时钟及仅追加的原ELF周期统计。recovery-v18-4复用第一次已完成的UID删除收据、删除另一新UID并精确恢复28行与业务计数器，原失败不改。随后单独批次PASS2及最新合并批次PASS3，配置原字节保持；未重启game/robot。","evidence":"runs/20261203T033108-088a1850；runs/20261203T033157-95e5e0ac；sessions/linux/robot-create-recovery-v18-4/recovery.json；runs/20261203T033957-716b5a70；runs/20261203T034152-7de9f0b4"},
+  {"id":"OBS-003","project":["dnf-robot"],"cases":["ROBOT-CREATE-001","ROBOT-ONLINE-001"],"status":"original-elf-security-log-entries-recorded-meaning-and-impact-unconfirmed","kind":"fresh-robot-original-server-security-logs","summary":"本批新假人创建、资源读回和真实上线/下线成功；最终job1/Lv70与job8/Lv81在原ELF的dnf_hack_log新增25行，类型含1339、2004、2006、2010、2076、2078、2082、2430、2618、419、426、830、417；这些类型也出现在开测前基线。仅记录真实观察，尚未证明异常影响或归因为新创建/兼容缺陷。后续结合既有协议/原ELF行为做有限同条件对照，不扫描全部日志或把该观察扩成新仿真。测试行已恢复，原始新增行保留在本批私有快照。","evidence":"runs/20261203T034152-7de9f0b4/windows/linux-robot-create-cycle/cycle/{before.private.json,after-purge.private.json,facts.json}；sessions/search-create-v18/acceptance.json"},
+  {"id":"ENV-014","project":["dnf-tool","dnf-gm"],"cases":["GM-CONNECT-001","GM-LINUX-CONNECTION-SERIAL-REG-001"],"status":"regression-ownership-corrected-direct-route-rechecked-and-original-configuration-restored","kind":"regression-observation-scope","summary":"首批5条生命周期通过；串行测试按game用户名统计误包含原游戏Lua桥接查询。GM回归工具6c3b2dd按真实GUI进程TCP归属过滤，并要求实际采到目标查询；localhost WSL转发会改源端口，dnf-tool只在该单项临时直连所属Linux。首次未匹配和INI格式变化拒绝恢复均保留；逐项配置值核对后原字节恢复，正式单项20261203T025648-e6131d2e PASS1且全库相关数据与配置完整恢复。仅改验收工具，GM二进制hash保持。","evidence":"runs/20261203T024522-cb580d10；20261203T025105-40ccce78；20261203T025526-6e1b5465；20261203T025648-e6131d2e；dnf-gm 6c3b2dd"},
+  {"id":"ENV-015","project":["dnf-tool","dnf-gm"],"cases":["GM-RENAME-001","GM-LINUX-ENCODING-NAME-REG-001","GM-LINUX-ENCODING-STORAGE-REG-001"],"status":"regression-cleanup-fixed-exact-original-roster-restored-and-three-cases-rechecked","kind":"encoding-regression-fixture-restoration","summary":"中文三用例首次各自pass，但独立全表检查发现CID44选角槽位仍为测试中文名，主表已恢复。按当前行重建原名并仅在重建整行hash完全匹配开测前指纹时精确写回；全快照恢复，原失败不改。7e4679a为改名用例保存/还原原charac_view字节，最终20261203T030239-2f14b9e9 PASS3、0skip且所有相关全表/计数器/结构/触发器恢复，二进制hash保持。","evidence":"runs/20261203T025854-c5146752/windows/linux-gm-encoding-regress/guarded/{restoration-probe.private.json,roster-restoration.json,restored.private.json}；runs/20261203T030239-2f14b9e9；dnf-gm 7e4679a"},
+  {"id":"OBS-002","project":["dnf-gm"],"cases":["GM-UI-001","GM-CONNECT-001","GM-LINUX-SEARCH-FORM-LIVE-001"],"status":"expected-command-input-semantics-confirmed-live-and-regression-added","kind":"observed-gm-command-form-semantics","summary":"原瞬时图的数值框0符合既有一次性设值输入语义，当前值在侧栏。2115950新增真实GUI回归：中文搜索43→44并等待可写，八个0和金币空值不排设置作业，所有角色金币/复活币不变；44金币1000000→1000017→1000000，输入框每次回0、侧栏/DB一致且非目标不变。独立相关全表/结构/计数器恢复，最终合并批次复验通过。仅收口该观察，不代替所有字段或加载中竞态、Windows目标验收；无产品代码修改。","evidence":"sessions/search-create-v18/acceptance.json；runs/20261203T032129-0c591f91；runs/20261203T034152-7de9f0b4/windows/linux-gm-search-form/guarded；原sessions/gm-connection-encoding-v18/encoding-name.png保留"},
+  {"id":"OBS-001","project":["dnf-tool"],"cases":["ROBOT-MAIL-001","ROBOT-AUCTION-ITEM-001"],"status":"observed-linux-client-auction-mail-text-question-marks-root-cause-unconfirmed","kind":"actual-client-mail-text-display","summary":"真实Linux原游戏客户端的拍卖邮件发件人/正文显示问号；同期数据库letter/ postal保存正常中文（拍賣場、藍色小晶塊），物品附件领取与持久化正常。其他游戏中文UI正常。保留画面与原始行；尚未确定编码转换、客户端或其他来源，不直接归因robot/native，也不以交易通过关闭文本体验问题。后续复用已有证据有限定位。 本轮原ELF只读静态检查确认默认字符集指针为latin1，邮件get_str直接复制返回字节；对真实存档邮件字符串的只读SQL证明转latin1为问号、旧字节存储约定可还原UTF-8。尚未验证对应实际读取连接参数，不能归因或关闭。内存候选第一次误匹配已明确标为无效，严格核对后的有界采样未找到有效句柄，不以这些候选charset作证。","evidence":"x/dnf-tool/sessions/client/market-v17-mail-item-selected.png；sessions/linux/market-cera-first/{item-receive-readback-v17.json,after-item-receive-v17.private.json,trade-acceptance-v17.json}；sessions/linux/mail-encoding-readonly-v18/{facts.json,sql-readonly.json,live-mysql-charsets-sampled-review.json,live-mysql-charsets-verified-candidates.json}", "review_20261207": "本轮按用户说明将邮件重登可见视为原行为，Auto即时通知用于实时刷新；本条旧文字显示观察没有据此认定新的产品缺陷。"},
+  {"id":"ISSUE-010","project":["dnf-robot"],"cases":["ROBOT-AUCTION-ITEM-001"],"status":"fixed-both-source-tests-linux-live-item-trade-receipt-settlement-and-assets-restored-windows-pending","kind":"observed-auction-listing-id-decode","summary":"真实物品上架曾将AG序号3误报为上架ID3，实际DB为1，造成pending_db_confirm。b8e5f58最小修复及报文回归已双端测试/构建。Linux新版单条3036/500件返回ID1与DB一致、job success；客户端实际成交168500、领取500件、重进角色仍存在，DB解压库存仅slot105增加，非目标角色不变。原Linux只读getter为普通5%/VIP3%、owner_type=1，成交退押金10000并扣5055，卖家邮件173445一致。真实GM等级及关联属性已回原值；安全离线后金币/库存精确恢复、返明确消费204点券保留自然奖励、本批12行和计数器恢复。Windows真实对照、其他市场功能及邮件文本观察仍待，不提升父项。","evidence":"x/dnf-tool/sessions/linux/market-cera-first/{item-restock,decoder-regression-before.txt,decoder-regression-windows.txt,decoder-regression-linux.txt,maintenance-deploy,item-restock-fixed,after-item-final-confirm.private.json}；products/{windows,linux}/robot-auction-id-b8e5f58/facts.json；sessions/client/market-item-final-confirmed.png；dnf-robot b8e5f58；sessions/linux/market-cera-first/{trade-acceptance-v17.json,asset-restore-v17.private.json,after-market-restore-v17.private.json,search-probe/settlement-readonly-v17-corrected.json}；sessions/client/market-v17-relogin-500.png"},
+  {"id":"ENV-013","project":["dnf-tool"],"cases":["ROBOT-MARKET-CONFIG-001","ROBOT-LINUX-MARKET-ITEMINFO-REG-001","ROBOT-LINUX-MARKET-STATUS-REG-001"],"status":"isolated-environment-corrected-real-button-and-master-batch-passed-final-restoration-pending","kind":"isolated-market-launch-and-iteminfo-paths","summary":"ItemInfo真实按钮清理本批库存后同步0/跳过4，随后两市场进程/端口真实消失。独立ELF依赖检查确认隔离根外缺libstdc++.so.6、根内全部可解析；robot没有对应LD_LIBRARY_PATH，默认ItemInfo目标仍是/home/neople而非实际私有副本。dnf-tool fresh配置和启动补私有目标/32位库/gconv；完整备份后部署新版，单次ensure实际恢复两市场，真实ItemInfo按钮同步两目标、与源哈希一致、权限保持、两服务换PID后就绪且game/robot主PID保持。主批次20261203T015447-16a7f379再次PASS1。按ELF完整路径观察归属，兼容robot在chroot外重启的私有进程；原失败和三文件原字节保留，未归为产品根因或把采集exit0当成功","evidence":"x/dnf-tool/sessions/linux/market-cera-first/{iteminfo-button,iteminfo-fixture,iteminfo-failure-probe,maintenance-deploy,maintenance-ensure,iteminfo-button-fixed}；runs/20261203T015447-16a7f379/"},
+  {"id":"ENV-012","project":["dnf-tool"],"cases":["NATIVE-LOGIN-001","GM-BRIDGE-001"],"status":"linux-other-character-entry-disconnect-root-cause-open","kind":"observed-client-channel-entry-disconnect","summary":"既有客户端11088黑屏在一次Esc后显示服务器选择页，未重启服务；同账号CID16入场出现网络连接中断，重试抓包确认TCP已建立后服务端FIN，44包且无丢包。只读库存发现slot3/4为当前PVF不存在的690426041/690426044，但未证明它们是本次断线根因，未修该角色。后续独立客户端CID21成功进城，不关闭CID16原因，也不直接归因native/robot。继续按对实际验收的影响定位","evidence":"x/dnf-tool/sessions/linux/online-market-preflight/facts.json；online-market-entry-failure/facts.json；retry-entry.private.pcap；game-tail.private.log；stopped-client-state.private.json；sessions/client/online-market-*.png"},
+  {"id":"ISSUE-009","project":["dnf-native"],"cases":["NATIVE-DATABASE-001","NATIVE-DATABASE-RECOVERY-REG-001"],"status":"fixed-independent-maintenance-passed-gui-coordination-and-final-full-acceptance-pending","kind":"observed-internal-restore-path-limit","summary":"真实离线还原在实例根目录不足MAX_PATH时，内部.mysql/restore-*/shadow/data及表文件仍超过260字符。旧CopyFileW在272字符处Win32 3；同一文件扩展路径复制成功。先补冷复制后，官方MySQL的深层表路径又失败；d250c53在冷文件I/O使用扩展路径，并复用现有instance_directory的短路径解析供维护进程使用。完整真实探针已通过深层路径、备份/还原字节、UTF8/latin1/emoji、失败导入保全、激活失败自动回滚及三种恢复窗口，源数据不变且无异常清理。Python夹具复制旧快照也受CopyFile2长路径限制，已单独修正，未冒称第二个产品缺陷。GUI协调维护、跨实例及最终整体验收仍待完成","evidence":"x/dnf-tool/sessions/windows/native-offline-maintenance-first/；products/windows/dnf-native-output/probes/20261202T214243640189Z/mysql-maintenance/long-path-copy-diagnostic.json；sessions/windows/native-offline-maintenance-longpath/；native-offline-maintenance-shortpath/；native-offline-maintenance-recovery-copy/；products/windows/dnf-native-output/probes/20261202T215311251177Z/mysql-maintenance/receipt.json；dnf-native d250c53"},
+  {"id":"ENV-011","project":["dnf-tool"],"cases":["ROBOT-MOVE-001","ROBOT-RESOURCE-001","NATIVE-GUI-001"],"status":"owned-client-hang-dumped-forced-exit-root-cause-open","kind":"client-unresponsive-normal-close-failed","summary":"专属客户端13176主窗21105140持续不响应，45秒WM_CLOSE正常关闭失败后进程仍在，未当作已停止或正常退出。再次核对专属exe、窗口所属PID、IsHungAppWindow及0.5秒CPU增量0.5秒后保存真实minidump，使用原进程句柄仅结束该客户端，确认退出并记录phase=terminated；Linux game/auction/point未重启。故障转储留在private文件，挂起根因尚未证明；不直接归因native/robot，也不宣称正常关闭通过后续新客户端4860在本次两房实战、正常回城及假人下线后WM_CLOSE正常退出，登录器9964同样已不存在，正常收尾事实保存在独立观察收据；这不能关闭旧13176挂起根因。","evidence":"x/dnf-tool/sessions/client/native-stage-normal-close/{child.json,child.stderr.txt}；native-stage-hung-recovery/{recovery.json,client-hang.private.dmp}；sessions/windows/native-independent-linux-still-running/；sessions/linux/approach-two-room-observation.json"},
+  {"id":"ENV-010","project":["dnf-tool","dnf-native"],"cases":["NATIVE-GUI-001","NATIVE-GUI-METADATA-REG-001"],"status":"observation-and-test-preconditions-corrected-real-gui-batch-passed-other-native-features-pending","kind":"interactive-observation-environment","summary":"先前真实鼠标目标被所属DNF客户端主窗/聊天窗遮挡；短时测试窗置前、WindowFromPoint目标保护及客户端挂起恢复后，整批真实GUI已通过。301控件在Robot接管时有意禁用，测试改为核对策略并由独立291按钮验Esc；随后发现子控件enabled不能证明异步CLIENT_CHECK完成，父窗仍可能禁用。d250c53等待实际客户端检查标签结束和父窗enabled后完整通过12类检查：提示、选择、焦点、缩放、接管、Esc、菜单检查及实例切换/重开记忆。属于观察/测试前置修正，不冒称修复native提示或焦点产品缺陷；其余GUI功能与父项仍待验。旧最小化辅助进程的SendMessage等待链及原始失败均保留","evidence":"x/dnf-tool/sessions/windows/native-hover-diagnostic/receipt.json；native-gui-interactions-uncovered/{helper-wait-chain.json,helper-stop.json}；native-feature-focus-diagnostic-ready/receipt.json；native-gui-feature-ready/；runs/20261202T215955-d3ae9154/windows/native-gui-regress/facts.json"},
+  {"id":"ISSUE-008","project":["dnf-gm"],"cases":["GM-MONEY-001","GM-COIN-001","GM-UI-001","GM-LINUX-NUMERIC-REG-001"],"status":"fixed-linux-input-queue-quest-batch-passed-windows-and-online-boundaries-pending","kind":"observed-balance-input-range","summary":"金币/复活币输入框按uint32允许超界，实际提交与原游戏存档只支持INT32_MAX，导致允许输入后失焦拒绝。2e017eb将两框范围与既有提交约束对齐；账号金币和点券保持原范围。真实GUI验证金币超界失焦规范化并写库、空框不改库；金币/复活币前台键盘明确第9位光标，拒绝2147483648且允许2147483647。新增测试曾误将WM_SETTEXT当粘贴、错误用EM_SETSEL(-1,-1)及未获得真实前台，均保留失败并纠正测试方法；不是三个新产品缺陷。8cd9337关联当前前台输入队列并finally解除，主批次8条全pass、0skip。Windows目标、复活币在线保存及父项其他路径仍待验","evidence":"x/dnf-tool/sessions/linux/gm-input-queue-quest-first/facts.json；gm-input-queue-quest-after/facts.json；gm-input-queue-quest-final/facts.json；gm-numkey-caret-isolated/facts.json；gm-numkey-foreground-queue/child.stdout.txt；products/windows/gm-signed-input-focus-build/build-receipt.json；runs/20261202T211322-f521b5c8/result.json；dnf-gm 2e017eb/a380000/a2d1ec2/8cd9337"},
+  {"id":"ISSUE-007","project":["dnf-gm"],"cases":["GM-UI-001","GM-LINUX-UI-LOG-REG-001"],"status":"fixed-linux-related-batch-passed-windows-and-final-package-pending","kind":"observed-log-summary-count","summary":"真实GM日志文件与页面620行，摘要显示0。vec_free清零临时行表后摘要仍取ln.n，6e136eb最小修复为已保存nlines。旧产物在新增真实摘要断言下失败，新独立产物正常摘要及5000行截断/倒序/边界/样本清理均已通过；cd1ffdf修正上限夹具空行计数口径。Linux相关主批次已终态，17条用例全pass、0skip、8个子项PASS；Windows服务端同条件对照与最终整包尚待完成","evidence":"x/dnf-tool/sessions/linux/gm-log-summary-before.json；gm-log-summary-regression-before/facts.json；gm-log-summary-regression-after/facts.json；gm-log-summary-regression-final/facts.json；products/windows/gm-log-summary-final-build/build-receipt.json；runs/20261202T180325-74769544；dnf-gm 6e136eb/cd1ffdf"},
+  {"id":"ISSUE-001","project":["dnf-robot"],"cases":["ROBOT-MOVE-001","ROBOT-LINUX-RUN-APPROACH-LIVE-001"],"status":"linux-representative-run-walk-stop-combat-verified-windows-and-full-coverage-pending","kind":"user-reported-defect","summary":"真人步行包约121.55px/s，旧robot只发坐标、速度为零；6b5702e补约120px/s步行及到位停止，原断言真实失败、修改后双端源码检查通过。新de7e000的Linux实际两房(map4→3)连续帧已观察到步行腿姿变化、左右朝向、带纵向分量接敌、停步攻击及命中效果；265条自身移动、12次攻击前各自流内均有零速度停步记录。正常菜单回城、Web下线、真人队伍栏清除和本次客户端正常退出都有读回。只关闭此代表场景的观察缺口，其他适用行为及Windows同条件对照仍待验，不提升ROBOT-MOVE父项。首次加载退出及旧挂起仍见ENV-009/011。；本轮真人双击跑动收包确认243.10及状态14/结束0。13dfc99增加远处240跑、近处120走和可靠状态衔接，发送失败不提交，受击恢复后重启跑姿；双端源码/构建通过。Linux SkillBot实际两房，连续原帧09有前倾跑姿、10/11步行、后续停步攻击；同期4次起跑，5次普攻及1次技能均有同帧零速度。仅代表场景，不提升Windows或整个父项。","evidence":"x/dnf-tool/sessions/linux/party-motion-relay-live.pcap；navigation-velocity-regression-before.txt；sessions/{windows,linux}/navigation-velocity-source-final/facts.json；walking-fix-observation.json；walking-fix-live-follow-relay.motion-summary.json；sessions/client/walking-fix-live-follow-after/receipt.json；walking-fix-follow-after-stop.png；walking-fix-second-room-sequence/receipt.json；walking-fix-normal-return-readback.png；dnf-robot 6b5702e；sessions/linux/approach-two-room-observation.json；approach-two-rooms-v2-evidence.json；sessions/client/approach-entry-v2/receipt.json；approach-room-transition-live-v2/receipt.json；approach-return-party-readback-v2/receipt.json；x/dnf-tool/sessions/linux/combat-v21/acceptance.json","fix_commit":"13dfc99b70062f1d6e44f0da69ae7ac9dcae97c4", "review_20261207": "2026-12-07补充Windows自主城镇移动40秒及两端真实过门画面，代表场景见REVIEW-3.0.3.md；不提升未观测的全部职业/路径为通过。"},
+  {"id":"ISSUE-002","project":["dnf-robot"],"cases":["ROBOT-RESOURCE-001","ROBOT-RESOURCE-BOUNDARY-SOURCE-REG-001"],"status":"hp-mp-basic-live-and-selected-source-udp-boundaries-passed-full-live-and-windows-pending","kind":"required-product-change","summary":"简单自有HP损耗恢复已在job7两房实测；另复用现有job8/Lv20的SkillBot完成两房施法/清怪/回城。windstrike基础扣6MP(1406→1400)、watercannon扣1MP，均恢复至1406；同期真实relay USE_SKILL=1400、SET_MP=1400随后1406，与日志一致。HP也多次损耗、有界恢复。SkillBot位置、账号范围夹具已实际还原。本次de7e000的job7两房再次记录HP 1480→1451→1465→1479→1480及1480→1421→1435→1449→1463→1477→1480；MP保持1938，未冒充施法验收。15条明确选定的源码/真实UDP回环边界已双端通过：缺MP/免费技能/简化扣费、无效未知值、封顶暂停、发送失败同步重试、可靠重传不重复支付、受击门控及换房保留；缺项和skip拒绝通过。完整live边界及Windows实际对照仍待验，不提升父项或扩成客户端仿真。；13dfc99本轮两房再次实际观察HP损耗/14点每秒恢复至1417、windstrike扣6和watercannon扣1后恢复至1406。缺MP、零HP及加载/离图暂停等必要live状态仍未关闭。","evidence":"x/dnf-tool/sessions/linux/first-real-dungeon-resource-log.json；walking-fix-real-resource-log.json；skillbot-resource-observation.json；skillbot-real-resource-log-final.json；skillbot-active-combat-relay.pcap；skillbot-active-combat-relay.resource-summary.json；skillbot-first-success-resource-result.json；skillbot-second-success-result.json；fixtures/network/skillbot-location.json；sessions/linux/approach-two-room-observation.json；approach-two-rooms-v2-evidence.json；runs/20261202T231134-06e8b96c/{windows,linux}/robot-resource-boundaries/facts.json；x/dnf-tool/sessions/linux/combat-v21/{acceptance,new-combat-log}.json", "review_20261207": "2026-12-07固定装备Windows实测HP1491→1477→1491、MP801→785→801，下一秒恢复；安静房间继续回复。完整客户端满值公式不在目标内，历史未执行边界仍不计PASS。"},
+  {"id":"ISSUE-003","project":["dnf-gm"],"cases":["GM-UI-001"],"status":"investigating-nonpersistent-sample","kind":"observed-ui-resource-growth","summary":"编辑物品五轮开关首轮 USER 句柄 129/129/129/132/132，单独复查 131/131/131/131/131；尚不能认定持续泄漏，保留首次异常并扩大同进程观察","evidence":"x/dnf-tool/sessions/windows/gm-ui-batch/child.stdout.txt；x/dnf-tool/sessions/windows/gm-dialog-recheck/child.stdout.txt"},
+  {"id":"ISSUE-004","project":["dnf-native","dnf-tool"],"cases":["NATIVE-LOGIN-001","ROBOT-MOVE-001"],"status":"fixture-root-cause-confirmed-linux-entry-passed-windows-pending","kind":"acceptance-fixture","summary":"双端入场断连36已定位为原库存校验：角色21普通背包第3槽错误5494，对应find_item返回空。原始数据库快照已含690426041/690426044两个当前PVF不存在的物品。仅清除专属Linux副本这两个槽，备份原始压缩字节并保持其他内容，同一角色已实际进入城镇。Windows相同修复及复验待做，不能归为native兼容缺陷或宣称登录父项全部通过","evidence":"x/dnf-tool/sessions/linux/disconnect36-gdb.txt；inventory-reject-captured-gdb.txt；verify-item-disassembly.txt；fixtures/inventory/charac21-invalid-items.json；sessions/client/entry-after-fixture-repair.json；linux-after-inventory-repair-result.png"},
+  {"id":"ISSUE-005","project":["dnf-robot"],"cases":["ROBOT-WEB-001","ROBOT-ONLINE-001","ROBOT-WEB-ASYNC-REG-001"],"status":"source-fixed-linux-success-failure-and-mixed-runtime-passed-windows-pending","kind":"observed-async-action-feedback","summary":"597ae8a区分异步提交和最终结果，部分失败记录failed及完整计数，前端追踪本轮任务且释放页面；0778e5e保留中文原始错误详情。最新Linux主批次实跑上线成功、离线退会失败及中文失败、同次下线1成功1失败；任务12及最终复跑16均为requested=2 accepted=1 confirmed=1 failed=1，页面最终显示失败目标和服务端确认超时，没有误报全部成功。混合场景使用明确标记的离线账号残留login_status夹具，已核对其他字段未变并实际还原，结束无在线假人。Windows目标及其他Web业务仍待验，原失败证据保留","evidence":"x/dnf-tool/runs/20261202T165611-ff7a8b6c；runs/20261202T171150-46ebd122；sessions/{windows,linux}/robot-web-bilingual-source-tests/facts.json；runs/20261202T171940-b8727f31；runs/20261202T204048-21b60807；runs/20261202T204450-92e30d0c/windows/linux-web-feedback/web-action-result.json；同目录login-status-fixture.json"},
+  {"id":"ISSUE-006","project":["dnf-robot"],"cases":["ROBOT-MARKET-CONFIG-001","ROBOT-LINUX-MARKET-STATUS-REG-001"],"status":"linux-owned-process-and-relative-image-web-regression-passed-trading-and-windows-pending","kind":"observed-linux-market-process-ownership","summary":"c8feb58曾修复basename/pidof跨实例误判与pkill误停，并以两份同名进程验证定向停止。本轮发现调用链仍返回相对程序路径，robot从自身cwd解析，真实Market弹窗/仪表盘将正在监听的专属auction2748/point2750报为port_ready_process_missing。旧实测和新增真实OS进程回归失败；de7e000按服务目录解析绝对程序路径，双端源码及构建通过，完整备份后fresh配置部署。主批次真实点击Market，页面/API的ready、完整路径、PID和端口与独立/proc读回一致；两个市场PID及game21356均保持不变。完整交易、补货/回收、服务启停和Windows目标仍待验","evidence":"x/dnf-tool/sessions/linux/robot-market-owned-image-tests/facts.json；market-relative-image-regression-before/；sessions/{windows,linux}/market-relative-source-tests/facts.json；market-relative-web-before/web-action-result.json；market-relative-deployment/；runs/20261202T211322-f521b5c8/windows/linux-market-status/web-action-result.json；dnf-robot c8feb58/de7e000", "review_20261207": "2026-12-07恢复9562至3.0.3，550Robot运行、两市场ready，真人拍卖分类搜索2633条；隔离副本实购与恢复另见PLAYBOOK。"},
+  {"id":"ENV-001","project":["dnf-native"],"cases":["NATIVE-RESOURCES-001"],"status":"content-verified","kind":"environment-difference","summary":"WSL Git 将两个 LFS ZIP 标为修改，但两端实际大小、SHA-256 均符合固定基底","evidence":"x/dnf-tool/runs/20261202T131826-2b0cff16/result.json"},
+  {"id":"ENV-002","project":["dnf-robot"],"cases":["ROBOT-SOURCE-001"],"status":"resolved-and-retested","kind":"environment-toolchain","summary":"Linux 改用 /usr/local/go/bin/go，并在 ext4 创建权限测试临时文件；49 个包源码测试通过，2 个集成检查跳过","evidence":"x/dnf-tool/runs/20261202T132716-87faaff0/result.json"},
+  {"id":"ENV-003","project":["dnf-gm","dnf-tool"],"cases":["GM-RENAME-001","GM-CLONE-001","GM-MAIL-001","GM-LINUX-RENAME-REG-001","GM-LINUX-CLONE-REG-001","GM-LINUX-MAIL-LIST-REG-001","GM-LINUX-MAIL-QUEUE-REG-001","GM-LINUX-MAIL-SWAP-REG-001"],"status":"linux-ten-cases-passed-and-fixture-restored-windows-comparison-pending","kind":"acceptance-fixture","summary":"此前10条因空号/邮件/可选表缺失跳过的用例，现由可还原编号和邮件夹具、实际表结构下的克隆键策略样本完成Linux真实GUI及数据验收，10条全pass、0skip。克隆不为旧用例造业务表；实际无主键样本复制、不透明主键样本不复制、中文名和槽位仍逐项判定。主执行器5个具体子项通过，夹具邮件与计数器实际还原；故意选择不存在用例的失败批次也实际还原。Windows服务端同条件复验和父项其他要求仍待做","evidence":"x/dnf-tool/sessions/windows/gm-data-batch/facts.json；sessions/linux/gm-fixture-mail-character/facts.json；sessions/linux/gm-clone-real-schema/facts.json；sessions/linux/gm-fixture-failed-selection/facts.json；runs/20261202T174306-a0d662e6/result.json；dnf-gm 15f83eb"},
+  {"id":"ENV-004","project":["dnf-gm","dnf-tool"],"cases":["GM-UI-001"],"status":"not-reproduced-with-progress-output","kind":"regression-driver-no-progress","summary":"先前大前缀批次长时间无输出已中止，未证明产品根因；增加无缓冲输出及诊断栈后，模态关闭 1 条、状态批次 11 条、数据批次 31 条均实际收尾。保留原记录；周期诊断栈中的 Timeout 字样本身不是用例超时结论","evidence":"x/dnf-tool/sessions/windows/gm-functions-first/runner-no-progress.json；gm-modal-owner-debug/facts.json；gm-state-batch/facts.json；gm-data-batch/facts.json"},
+  {"id":"ENV-005","project":["dnf-tool"],"cases":["NATIVE-RUNTIME-001","NATIVE-RESTART-001"],"status":"runtime-rechecked-monitor-stop-anomaly-open","kind":"linux-fixture-environment","summary":"独立基准的账号、旧PID及/dev/shm挂载问题已修正。正常停止再次仅monitor超120秒，栈为pthread_join等待网络线程；诊断detach后退出，本次无SIGKILL，第二次stop-services完成。重启后game2767初始化及真实入场成功；停止异常仍保留，不能视为完整启停验收通过","evidence":"x/dnf-tool/sessions/linux/state.json；game-first-core-gdb.txt；first-start-monitor-stop.json；monitor-stop-repeat-gdb.txt；monitor-stop-repeat-result.json；fixtures/database/snapshot.json"},
+  {"id":"ENV-006","project":["dnf-tool"],"cases":["ROBOT-CONFIG-001","ROBOT-WEB-001"],"status":"corrected-and-live-rechecked","kind":"linux-robot-fixture","summary":"独立Linux robot首次因工具把auto_target_online_count放到scheduler节而被产品解析器拒绝，已改为auto节并设初始手动模式。WSL未将8111/8112映射到Windows localhost，工具改用已核实的WSL地址；浏览器错误页不再算导航成功。实际Web基础检查、手动配置保存、定向下线和重新异步上线均有通过结果，原始失败未删除","evidence":"x/dnf-tool/sessions/linux/robot/state.json；web-first-live/web-result.json；web-ip-live/web-result.json；web-manual-config/web-action-result.json；web-targeted-logout/web-action-result.json；web-online-one-final/web-action-result.json"},
+  {"id":"ENV-007","project":["dnf-tool"],"cases":["ROBOT-MOVE-001","ROBOT-RESOURCE-001"],"status":"real-movement-party-and-two-room-entry-observed-general-recovery-pending","kind":"client-acceptance-input","summary":"真实移动、好友邀请组队、进图及换房已有实测，旧输入无效记录保留。Enter会打开聊天，不能作为进图键；关闭活动聊天输入后连续方向操作、选择洛兰并按界面指定Space已进图。好友行左键打开菜单即可邀请，不依赖中文输入或剪贴板。最早输入失效的完整根因与通用恢复方法仍未证实，不能把一次可用操作推广为所有输入均修复新场景已由Space触发加立即连续采样捕获加载和首次接敌；观察/输入辅助仅在最小化时恢复窗口，避免重复SW_RESTORE。尚无证据把旧选图返回城镇归因于重复恢复；当前地图随机为map4，出口应向左，旧向下路线未进入下一房，原帧保留。","evidence":"x/dnf-tool/sessions/client/input-history.jsonl；input-after-focus-cycle.png；movement-after-device-focus-cycle.png；entry-open-after-input-close.png；entry-fast-space-confirm.png；first-real-room-current.png；sessions/linux/first-real-dungeon-two-rooms-result.json；sessions/client/walking-fix-party-current.png；sessions/client/approach-entry-v2/receipt.json；approach-next-enter-v2/receipt.json；approach-current-left-gate-v2/receipt.json；sessions/linux/approach-two-room-observation.json"},
+  {"id":"ENV-008","project":["dnf-tool"],"cases":["ROBOT-MOVE-001","ROBOT-CONFIG-001","ROBOT-WEB-001"],"status":"routing-and-human-exclusion-applied-restore-pending","kind":"cross-host-party-fixture","summary":"跨Windows客户端与Linux副本的组队需可达STUN/relay发布地址和RobotConnectIp，且Party假人范围须排除真人17000015。已在专属副本记录备份、哈希和调整；新版fresh配置使用可达IPv4，Party真实弹窗保存[17000024,17000026)与技能开启并读回，独立创建范围夹具为17000024..17000025。服务端网络恢复与旧部署恢复尚未实测，不能视为恢复功能通过","evidence":"x/dnf-tool/fixtures/network/linux-client-routing.json；nearby-party.json；walking-fix-roster.json；sessions/linux/walking-fix-party-config/web-action-result.json；walking-fix-target-online-recheck/web-action-result.json；sessions/linux/robot/runtime.json"},
+  {"id":"ENV-009","project":["dnf-tool"],"cases":["ROBOT-MOVE-001","ROBOT-RESOURCE-001"],"status":"intermittent-loading-exit-recorded-unchanged-fresh-sessions-succeeded-cause-open","kind":"acceptance-client-exit","summary":"客户端13220及后续10352分别在job7/SkillBot进图中退出，事件1000同为4000001f/偏移00264920，旧版本时期也有同签名。已有dump只读提取确认EIP664920；磁盘原位置是INT3，不能把该通用退出位置当根因。配置不变的新会话分别完成job7、SkillBot各两房实测和正常回城；首次失败均保留，间歇退出原因仍未证实，不能认定已修复或直接归因robot/native","evidence":"x/dnf-tool/sessions/client/walking-fix-loading-exit/；skillbot-loading-exit/dump-summary.json；sessions/linux/walking-fix-loading-exit-result.json；skillbot-loading-exit-result.json；walking-fix-observation.json；skillbot-resource-observation.json", "review_20261207": "已知BIG5通关后重入崩溃另已定位可选drawTrainingroomMainUi回调并修复，见PLAYBOOK；不能由统一退出偏移断言所有旧退出均为同因。"}
 ]

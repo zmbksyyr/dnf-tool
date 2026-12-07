@@ -19,6 +19,7 @@ from gm_data_fixture import encoded, fingerprint
 from robot_scheduler_cycle import disk_configuration
 from robot_web_session import open_robot_page, operation_result, operation_success, wait
 from runtime_context import robot_runtime_session
+from owned_assets import is_owned_uid, is_owned_linux_database
 
 
 HEARTBEAT = re.compile(r'd_taiwan\.dnf_gm_(?:event_hosts_v1|hosts_v(?:[1-9]|10|11))\Z')
@@ -436,7 +437,7 @@ def main():
     try:
         with conn.cursor() as cur:
             cur.execute('SELECT @@datadir')
-            if cur.fetchone()[0].rstrip('/') != '/root/dnf-tool/mysql/data':
+            if not is_owned_linux_database(cur.fetchone()[0]):
                 raise ValueError('Expected the isolated Linux database')
             cur.execute('SELECT COUNT(*) FROM taiwan_login.login_account_3 WHERE login_status<>0')
             if cur.fetchone()[0]:

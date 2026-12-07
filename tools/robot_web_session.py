@@ -17,6 +17,7 @@ import zipfile
 from browser_cdp import Browser
 from robot_login_fixture import resolve_client_uid
 from runtime_context import robot_runtime_session
+from owned_assets import is_owned_uid, is_owned_linux_database
 
 
 def key_archive_matches(data, expected):
@@ -362,7 +363,7 @@ def main():
             browser.evaluate("refreshRobots().then(()=>true)")
             offline_uid = next((row["uid"] for row in success["after"].get("robots", [])
                                 if row["uid"] != player_uid and not row.get("online") and not row.get("actor_attached")
-                                and 17000000 <= row["uid"] <= 17000999), None)
+                                and is_owned_uid(row["uid"])), None)
             if offline_uid is None:
                 raise ValueError("No independent owned offline Robot fixture for negative feedback")
             facts["targets"] = {"active": active_uid, "offline": offline_uid}

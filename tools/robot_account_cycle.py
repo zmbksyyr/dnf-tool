@@ -12,6 +12,7 @@ from product_checks import run
 from robot_create_cycle import additions, canonical, channel_clock_matches, HEARTBEAT, PERIODIC_LOG, snapshot
 from robot_web_session import open_robot_page
 from runtime_context import robot_runtime_session
+from owned_assets import is_owned_uid, is_owned_linux_database
 
 
 def data_guard(before, after, uid, cid):
@@ -104,7 +105,7 @@ def main():
     args = parser.parse_args()
     workspace, directory = args.workspace.resolve(), args.observation_dir.resolve()
     if (os.name != 'nt' or not directory.is_relative_to(workspace / 'x/dnf-tool') or directory.exists()
-            or not 17000000 <= args.uid <= 17000999 or args.cid <= 0):
+            or not is_owned_uid(args.uid) or args.cid <= 0):
         parser.error('Use Windows driver, one owned test Robot and a new output directory')
     directory.mkdir(parents=True)
     settings = json.loads((workspace / 'x/dnf-tool/environment.json').read_text(encoding='utf-8-sig'))

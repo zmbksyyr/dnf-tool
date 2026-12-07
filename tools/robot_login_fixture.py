@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 from gm_data_fixture import fingerprint
+from owned_assets import is_owned_uid, is_owned_linux_database
 
 
 TABLE = "taiwan_login.login_account_3"
@@ -35,7 +36,7 @@ def owned_database_path(cur, runtime):
     cur.execute("SELECT @@datadir AS datadir")
     datadir = cur.fetchone()["datadir"].replace("\\", "/").rstrip("/")
     if runtime["platform"] == "linux":
-        owned = datadir == "/root/dnf-tool/mysql/data"
+        owned = is_owned_linux_database(datadir)
     else:
         owned = Path(datadir).resolve().is_relative_to(Path(runtime["instance"]).resolve())
     if not owned:
@@ -70,7 +71,7 @@ def change(workspace, runtime, path, action, uid=None, robot_status=None):
         raise ValueError("Keep the fixture receipt under x/dnf-tool")
     record = json.loads(path.read_text(encoding="utf-8")) if action == "restore" else None
     uid = record["uid"] if record else uid
-    if not uid or not 17000000 <= uid <= 17000999:
+    if not uid or not is_owned_uid(uid):
         raise ValueError("Use an owned test Robot, excluding the real client")
     if action == "apply":
         target = next((row for row in robot_status.get("robots", []) if row["uid"] == uid), None)

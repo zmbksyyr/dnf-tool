@@ -11,6 +11,7 @@ from pathlib import Path
 import sys
 
 from runtime_context import runtime_session
+from owned_assets import is_owned_uid, is_owned_linux_database
 
 
 CHAR = "taiwan_cain.charac_info"
@@ -148,7 +149,7 @@ def main():
         with conn.cursor() as cur:
             datadir = str(scalar(cur, "SELECT @@datadir")).replace("\\", "/").rstrip("/")
             if args.server_platform == "linux":
-                if datadir != "/root/dnf-tool/mysql/data":
+                if not is_owned_linux_database(datadir):
                     raise ValueError("GM does not target the owned Linux database")
             elif not Path(datadir).resolve().is_relative_to(Path(runtime["instance"]).resolve()):
                 raise ValueError("GM does not target the owned Windows database")

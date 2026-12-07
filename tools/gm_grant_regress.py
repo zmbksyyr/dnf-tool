@@ -10,6 +10,7 @@ import sys
 from gm_data_fixture import counter, encoded, fingerprint, scalar, source_fingerprints
 from product_checks import run
 from runtime_context import runtime_session
+from owned_assets import is_owned_uid, is_owned_linux_database
 
 
 CASES = ("item.grant_target_switch", "item.special_direct_guard", "item.special_mail_copies", "item.special_mail_rollback")
@@ -36,7 +37,7 @@ def inspect(workspace, platform, runtime, targets=None):
     try:
         with conn.cursor() as cur:
             datadir = str(scalar(cur, "SELECT @@datadir")).replace("\\", "/").rstrip("/")
-            if platform == "linux" and datadir != "/root/dnf-tool/mysql/data":
+            if platform == "linux" and not is_owned_linux_database(datadir):
                 raise ValueError("Expected the owned Linux database")
             if platform == "windows" and not Path(datadir).resolve().is_relative_to(Path(runtime["instance"]).resolve()):
                 raise ValueError("Expected the owned Windows database")

@@ -1,5 +1,8 @@
 {
   "version": 1,
+  "owned_robot_uid_start": 17000000,
+  "owned_robot_uid_end": 17000999,
+  "owned_database_root": "/root/dnf-tool/mysql/data",
   "platform_order": ["linux", "windows"],
   "shared_fixed_ports": true,
   "interactive_clients": 1,

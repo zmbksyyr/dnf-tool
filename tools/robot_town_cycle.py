@@ -15,6 +15,7 @@ from robot_create_cycle import snapshot, canonical, HEARTBEAT, PERIODIC_LOG, add
 from robot_scheduler_cycle import disk_configuration
 from robot_web_session import open_robot_page, operation_result, operation_success, wait
 from runtime_context import robot_runtime_session
+from owned_assets import is_owned_uid, is_owned_linux_database
 
 
 def town_action_success(response, uids):
@@ -225,7 +226,7 @@ def main():
 
     template_path = runtime['robot']['config']+'/templates/robot_shout_templates.json'
     try:
-        check('isolated_database',query('SELECT @@datadir')[0][0].rstrip('/')=='/root/dnf-tool/mysql/data')
+        check('isolated_database',is_owned_linux_database(query('SELECT @@datadir')[0][0]))
         check('only_real_client_online',{row[0] for row in query('SELECT m_id FROM taiwan_login.login_account_3 WHERE login_status<>0')}=={args.player_uid})
         current = original_game()
         player = next((row for row in current['users'] if row['uid']==args.player_uid),{})

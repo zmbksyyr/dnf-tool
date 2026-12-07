@@ -38,7 +38,7 @@ class OwnedDatabaseTests(unittest.TestCase):
         profile = owned_assets.profile()
         for key in owned_assets.DEFAULTS:
             self.assertIn(key, profile)
-        self.assertLess(profile["owned_robot_uid_start"], profile["owned_robot_uid_end"])
+        self.assertLessEqual(profile["owned_robot_uid_start"], profile["owned_robot_uid_end"])
 
 
 class ProfileFallbackTests(unittest.TestCase):

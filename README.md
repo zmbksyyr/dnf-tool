@@ -24,7 +24,7 @@ Linux `start-db` 支持已正常停止的现有数据库，同时拒绝当前仍
 
 `python -B run.py run --batch native-layout-linux-key --profile windows` 复用停止的 Windows 专属实例及当前 Linux 服务，依次验 native 三组尺寸/DPI 布局、全部卡片命中/详情、功能窗口和实际日志过滤，以及 robot 真实 RSA 弹窗和默认密钥下载。两个单独批次为 `native-layout-regress`、`linux-key-download`。下载由实际页面按钮完成，匿名请求须为401，ZIP两份PEM与当前运行产物源码内嵌文件逐字节一致；ZIP仅存外部 `private-download`，运行中四份密钥和服务身份前后保持。DPI消息只验证布局；日志编码/轮转、密钥释放/错误配对及游戏入场另验。此合批不启动游戏服务、不重建数据副本。
 
-逐步积累三个 DNF 项目的验收清单、工具和批次，供日后快速整体验收。Python 3.10+，初版仅依赖标准库。
+逐步积累三个 DNF 项目的验收清单、工具和批次，供日后快速整体验收。Python 3.10+；默认只用标准库，少数工具按需惰性导入 `pymysql`（数据库核对）与 `Pillow`（截图观察），缺依赖时只影响对应工具。
 
 当前已接入环境/来源盘点、资源身份、robot 源码测试与完整 Windows 构建；产品运行功能逐项接入中。环境检查、源码测试和构建通过均不代表产品功能验收通过。
 

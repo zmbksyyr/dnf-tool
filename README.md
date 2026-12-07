@@ -70,6 +70,16 @@ python -B run.py run --batch full           # 现阶段预期返回 3
 - `planned` 项不会自动通过；`skip` 不计入通过。
 - 证据（原始 stdout/stderr、事实、收据）必须先于变更落盘；判定内核不允许把不确定结果写成 PASS。
 
+## 治理度量
+
+```powershell
+python -B tools/governance_metrics.py              # 四仓库汇总表
+python -B tools/governance_metrics.py --format json
+```
+
+只读扫描同级仓库，输出文档体量、源码规模、测试文件数、最大文件、TODO、哈希字面量、
+提交规范覆盖率；用于比较治理前后的趋势，不是代码质量评分。
+
 ## 文档
 
 | 文档 | 用途 |

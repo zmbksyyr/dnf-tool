@@ -9,6 +9,10 @@
 
 - 治理基线：新增 `CONTRIBUTING.md`、`.editorconfig`，建立 `governance/cleanup` 分支与提交约定。
 
+### Added
+
+- `tools/governance_metrics.py`：只读汇总四仓库文档体量、源码规模、TODO、哈希字面量与提交规范覆盖率。
+
 ### Changed
 
 - 文档重组：`PLAYBOOK.md` 与旧 README 正文合并为 `docs/runbook.md`；`progress.md` 原文归档到

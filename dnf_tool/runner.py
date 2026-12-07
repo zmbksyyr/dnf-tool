@@ -44,7 +44,8 @@ def pointer(document, path):
     return value
 
 
-def load_catalog(path):
+def load_cases(path):
+    """Read catalog.json and merge its case_files; no semantic validation."""
     catalog = json.loads(path.read_text(encoding="utf-8-sig"))
     source_files = catalog.pop("case_files", [])
     if not isinstance(source_files, list) or any(not isinstance(name, str) for name in source_files):
@@ -56,66 +57,119 @@ def load_catalog(path):
             raise ValueError(f"{name}: 必须为验收项数组")
         catalog.setdefault("cases", []).extend(additional)
         catalog.setdefault("catalog_sources", {})[name] = hashlib.sha256(data).hexdigest()
+    return catalog
+
+
+def validate_catalog(catalog):
+    """Return every problem found; an empty list means the catalog is valid.
+
+    Reporting all problems at once matters for a 187-case catalog: the old
+    validator stopped at the first one, so fixing a typo exposed the next.
+    """
+    problems = []
     if catalog.get("version") != 1:
-        raise ValueError("不支持的清单版本")
+        problems.append("不支持的清单版本")
     for section in ("profiles", "tools", "batches"):
-        if not isinstance(catalog.get(section), dict) or not catalog[section]:
-            raise ValueError(f"{section} 必须是非空对象")
-        if any(not ID.fullmatch(key) for key in catalog[section]):
-            raise ValueError(f"{section} 含无效编号")
-    for name, profile in catalog["profiles"].items():
-        if profile.get("os") not in ("windows", "linux"):
-            raise ValueError(f"{name}: 不支持的平台")
-    for name, tool in catalog["tools"].items():
-        argv = tool.get("argv")
-        if not isinstance(argv, list) or not argv or any(not isinstance(v, str) for v in argv):
-            raise ValueError(f"{name}: argv 必须为非空字符串数组")
-        timeout = tool.get("timeout", 60)
-        if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not math.isfinite(timeout) or timeout <= 0:
-            raise ValueError(f"{name}: timeout 必须为有限正数")
-        if not isinstance(tool.get("stage", 0), int):
-            raise ValueError(f"{name}: stage 必须为整数")
+        value = catalog.get(section)
+        if not isinstance(value, dict) or not value:
+            problems.append(f"{section} 必须是非空对象")
+        elif any(not ID.fullmatch(key) for key in value):
+            problems.append(f"{section} 含无效编号")
+    profiles = catalog.get("profiles")
+    if isinstance(profiles, dict):
+        for name, profile in profiles.items():
+            if not isinstance(profile, dict) or profile.get("os") not in ("windows", "linux"):
+                problems.append(f"{name}: 不支持的平台")
+    tools = catalog.get("tools")
+    if isinstance(tools, dict):
+        for name, tool in tools.items():
+            if not isinstance(tool, dict):
+                problems.append(f"{name}: 工具定义必须是对象")
+                continue
+            argv = tool.get("argv")
+            if not isinstance(argv, list) or not argv or any(not isinstance(v, str) for v in argv):
+                problems.append(f"{name}: argv 必须为非空字符串数组")
+            timeout = tool.get("timeout", 60)
+            if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not math.isfinite(timeout) or timeout <= 0:
+                problems.append(f"{name}: timeout 必须为有限正数")
+            if not isinstance(tool.get("stage", 0), int):
+                problems.append(f"{name}: stage 必须为整数")
     cases = catalog.get("cases")
-    if not isinstance(cases, list) or not cases:
-        raise ValueError("cases 必须为非空数组")
     identifiers = set()
-    for case in cases:
-        name = case.get("id", "")
-        if not ID.fullmatch(name) or name in identifiers:
-            raise ValueError(f"验收项编号无效或重复: {name}")
-        identifiers.add(name)
-        if not case.get("title") or not case.get("expected"):
-            raise ValueError(f"{name}: 缺少标题或通过条件")
-        if not case.get("profiles") or set(case["profiles"]) - catalog["profiles"].keys():
-            raise ValueError(f"{name}: 缺少或引用未知平台")
-        if case.get("mode") not in ("planned", "automated"):
-            raise ValueError(f"{name}: mode 必须为 planned 或 automated")
-        checks = case.get("checks", [])
-        if case["mode"] == "automated" and not checks:
-            raise ValueError(f"{name}: 自动验收项必须有实际检查")
-        if case["mode"] == "planned" and checks:
-            raise ValueError(f"{name}: 待实现项不能带自动检查")
-        for check in checks:
-            if check.get("tool") not in catalog["tools"]:
-                raise ValueError(f"{name}: 引用未知工具")
-            if check.get("kind") not in ("json_equals", "stdout_contains", "returncode"):
-                raise ValueError(f"{name}: 未知检查类型")
-            if "expected" not in check:
-                raise ValueError(f"{name}: 检查缺少 expected")
-            if check["kind"] == "json_equals":
-                pointer({}, check.get("pointer"))
-            if check["kind"] == "stdout_contains" and (not isinstance(check["expected"], str) or not check["expected"]):
-                raise ValueError(f"{name}: stdout_contains 需要非空字符串")
-        for comparison in case.get("compare", []):
-            if comparison.get("tool") not in {c["tool"] for c in checks}:
-                raise ValueError(f"{name}: 对照工具必须也用于本项检查")
-            pointer({}, comparison.get("pointer"))
-            if not {"linux", "windows"}.issubset(case["profiles"]):
-                raise ValueError(f"{name}: 双端对照需要 linux 和 windows")
-    for name, batch in catalog["batches"].items():
-        selected = batch.get("cases", [])
-        if not selected or (selected != ["*"] and set(selected) - identifiers):
-            raise ValueError(f"{name}: 批次为空或引用未知验收项")
+    if not isinstance(cases, list) or not cases:
+        problems.append("cases 必须为非空数组")
+    else:
+        for case in cases:
+            if not isinstance(case, dict):
+                problems.append("验收项必须是对象")
+                continue
+            name = case.get("id", "")
+            if not ID.fullmatch(name) or name in identifiers:
+                problems.append(f"验收项编号无效或重复: {name}")
+            identifiers.add(name)
+            if not case.get("title") or not case.get("expected"):
+                problems.append(f"{name}: 缺少标题或通过条件")
+            case_profiles = case.get("profiles")
+            if not case_profiles or not isinstance(profiles, dict) or set(case_profiles) - profiles.keys():
+                problems.append(f"{name}: 缺少或引用未知平台")
+            mode = case.get("mode")
+            if mode not in ("planned", "automated"):
+                problems.append(f"{name}: mode 必须为 planned 或 automated")
+            checks = case.get("checks", [])
+            if not isinstance(checks, list):
+                problems.append(f"{name}: checks 必须是数组")
+                checks = []
+            if mode == "automated" and not checks:
+                problems.append(f"{name}: 自动验收项必须有实际检查")
+            if mode == "planned" and checks:
+                problems.append(f"{name}: 待实现项不能带自动检查")
+            for check in checks:
+                if not isinstance(check, dict):
+                    problems.append(f"{name}: 检查必须是对象")
+                    continue
+                if not isinstance(tools, dict) or check.get("tool") not in tools:
+                    problems.append(f"{name}: 引用未知工具")
+                kind = check.get("kind")
+                if kind not in ("json_equals", "stdout_contains", "returncode"):
+                    problems.append(f"{name}: 未知检查类型")
+                if "expected" not in check:
+                    problems.append(f"{name}: 检查缺少 expected")
+                if kind == "json_equals":
+                    try:
+                        pointer({}, check.get("pointer"))
+                    except ValueError as error:
+                        problems.append(f"{name}: {error}")
+                if kind == "stdout_contains" and (not isinstance(check.get("expected"), str) or not check.get("expected")):
+                    problems.append(f"{name}: stdout_contains 需要非空字符串")
+            comparisons = case.get("compare", [])
+            if not isinstance(comparisons, list):
+                problems.append(f"{name}: compare 必须是数组")
+                comparisons = []
+            check_tools = {c.get("tool") for c in checks if isinstance(c, dict)}
+            for comparison in comparisons:
+                if not isinstance(comparison, dict) or comparison.get("tool") not in check_tools:
+                    problems.append(f"{name}: 对照工具必须也用于本项检查")
+                    continue
+                try:
+                    pointer({}, comparison.get("pointer"))
+                except ValueError as error:
+                    problems.append(f"{name}: {error}")
+                if not isinstance(case_profiles, list) or not {"linux", "windows"}.issubset(case_profiles):
+                    problems.append(f"{name}: 双端对照需要 linux 和 windows")
+    if isinstance(catalog.get("batches"), dict):
+        for name, batch in catalog["batches"].items():
+            selected = batch.get("cases", []) if isinstance(batch, dict) else []
+            if not selected or (selected != ["*"] and set(selected) - identifiers):
+                problems.append(f"{name}: 批次为空或引用未知验收项")
+    return problems
+
+
+def load_catalog(path):
+    """Merged and validated catalog; raises ValueError listing every problem."""
+    catalog = load_cases(path)
+    problems = validate_catalog(catalog)
+    if problems:
+        raise ValueError("\n".join(problems))
     return catalog
 
 
@@ -360,7 +414,13 @@ def main(argv=None):
     parser.add_argument("--jobs", type=int, default=1, help="仅并行声明 parallel_safe 的工具")
     args = parser.parse_args(argv)
     try:
-        catalog = load_catalog(args.catalog)
+        catalog = load_cases(args.catalog)
+        problems = validate_catalog(catalog)
+        if problems:
+            print(f"清单无效，共 {len(problems)} 处：", file=sys.stderr)
+            for problem in problems:
+                print(f"  - {problem}", file=sys.stderr)
+            return 2
         if args.command == "validate":
             print(f"清单有效：{len(catalog['cases'])} 项，{len(catalog['tools'])} 个工具，{len(catalog['batches'])} 个批次")
             return 0

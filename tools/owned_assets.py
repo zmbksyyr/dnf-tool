@@ -30,6 +30,9 @@ def profile():
         raise ValueError(f"Invalid acceptance profile {PROFILE}: {error}") from error
     if not isinstance(data, dict):
         raise ValueError("Acceptance profile must contain a JSON object")
+    uid_keys = {"owned_robot_uid_start", "owned_robot_uid_end"}
+    if len(uid_keys & data.keys()) == 1:
+        raise ValueError("Owned Robot UID range must define both start and end")
     merged = dict(DEFAULTS)
     for key in DEFAULTS:
         if key in data:

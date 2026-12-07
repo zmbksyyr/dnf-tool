@@ -70,6 +70,8 @@ class ProfileFallbackTests(unittest.TestCase):
     def test_invalid_root_and_field_types_fail_closed(self):
         invalid = [
             [],
+            {"owned_robot_uid_start": 42},
+            {"owned_robot_uid_end": 99},
             {"owned_robot_uid_start": True},
             {"owned_robot_uid_end": "17000999"},
             {"owned_robot_uid_start": 20, "owned_robot_uid_end": 10},

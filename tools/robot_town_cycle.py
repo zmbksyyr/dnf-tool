@@ -15,10 +15,15 @@ from robot_create_cycle import snapshot, canonical, HEARTBEAT, PERIODIC_LOG, add
 from robot_scheduler_cycle import disk_configuration
 from robot_web_session import open_robot_page, operation_result, operation_success, wait
 from runtime_context import robot_runtime_session
-from owned_assets import is_owned_uid, is_owned_linux_database
+from owned_assets import owned_uid_range, is_owned_uid, is_owned_linux_database
 
 DUMMY_REQUIRED = ('UID', 'CID', 'function_type', 'curvill', 'curarea', 'curx', 'cury')
 DUMMY_POSITION = ('curvill', 'curarea', 'curx', 'cury')
+
+
+def valid_town_targets(uids, supplied_count, player_uid):
+    return (len(uids) == supplied_count and 1 <= len(uids) <= 5
+            and all(is_owned_uid(uid) for uid in uids) and player_uid not in uids)
 
 
 def dummylist_layout(columns):
@@ -187,7 +192,7 @@ def main():
     args = parser.parse_args()
     workspace, directory = args.workspace.resolve(), args.observation_dir.resolve()
     uids = set(args.uid)
-    if len(uids) != len(args.uid) or not 1 <= len(uids) <= 5 or min(uids) <= 0 or args.player_uid in uids:
+    if not valid_town_targets(uids, len(args.uid), args.player_uid):
         parser.error('Use one to five distinct Robot UIDs, excluding the real client')
     if not directory.is_relative_to(workspace / 'x/dnf-tool') or directory.exists():
         parser.error('Use a fresh observation directory under x/dnf-tool')

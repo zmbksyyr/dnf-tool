@@ -15,6 +15,13 @@ COLUMNS = ["ID", "YID", "UID", "port", "curvill", "curarea", "curx", "cury",
 
 
 class DummylistColumnsTest(unittest.TestCase):
+    def test_town_cycle_requires_owned_robot_uids(self):
+        low, high = robot_town_cycle.owned_uid_range()
+        self.assertTrue(robot_town_cycle.valid_town_targets({low, high}, 2, 1))
+        self.assertFalse(robot_town_cycle.valid_town_targets({low - 1}, 1, 1))
+        self.assertFalse(robot_town_cycle.valid_town_targets({low}, 2, 1))
+        self.assertFalse(robot_town_cycle.valid_town_targets({low}, 1, low))
+
     def row(self, columns, **changes):
         values = {name: index for index, name in enumerate(columns)}
         values.update(UID=17000001, CID=88, function_type="0",

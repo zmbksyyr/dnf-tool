@@ -552,7 +552,7 @@ def main():
         after_purge = database('after-purge')
         for name, keys in (('d_taiwan.accounts', ('UID', uid_targets)), ('taiwan_cain.charac_info', ('charac_no', cids)),
                            ('d_starsky.dummylist', ('UID', uids)), ('d_starsky.robot_registry', ('uid', uids))):
-            table = after_purge['tables'][name]
+            table = table_by_name(after_purge, name)
             index = table['columns'].index(keys[0])
             check('purge_absent_' + name, not any(str(row[index]) in set(map(str, keys[1])) for row in table['rows']))
         facts['roster_after_purge'] = state()

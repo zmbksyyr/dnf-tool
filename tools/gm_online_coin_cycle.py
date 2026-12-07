@@ -10,6 +10,8 @@ import subprocess
 import sys
 import time
 
+from owned_assets import is_owned_linux_database
+
 
 def cycle_matches(facts):
     """Require independent UI commands, game acknowledgements and exact asset restoration."""
@@ -162,7 +164,7 @@ def main():
     try:
         cursor.execute("SELECT @@datadir")
         datadir = str(cursor.fetchone()[0]).replace("\\", "/").rstrip("/")
-        if args.server_platform == "linux" and datadir != "/root/dnf-tool/mysql/data":
+        if args.server_platform == "linux" and not is_owned_linux_database(datadir):
             raise ValueError("The GM does not target the owned Linux database")
         if args.server_platform == "windows" and not Path(datadir).resolve().is_relative_to(Path(runtime["instance"]).resolve()):
             raise ValueError("The GM does not target the owned Windows database")

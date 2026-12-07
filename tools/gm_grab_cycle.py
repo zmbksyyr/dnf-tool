@@ -14,6 +14,7 @@ import time
 from gm_guarded_regress import preserve_configuration, restore_route
 from gm_data_fixture import fingerprint
 from inventory_fixture import occupied, unpack_inventory
+from owned_assets import is_owned_linux_database
 from product_checks import run
 from runtime_context import runtime_session
 
@@ -81,7 +82,7 @@ def main():
         with connection.cursor() as cursor:
             cursor.execute('SELECT @@datadir')
             actual = str(cursor.fetchone()[0]).replace('\\', '/').rstrip('/')
-            if (args.server_platform == 'linux' and actual != '/root/dnf-tool/mysql/data'
+            if (args.server_platform == 'linux' and not is_owned_linux_database(actual)
                     or args.server_platform == 'windows' and
                     not Path(actual).resolve().is_relative_to(Path(runtime['instance']).resolve())):
                 raise ValueError('GM is not connected to the owned server database')

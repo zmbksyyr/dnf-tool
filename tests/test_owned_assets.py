@@ -1,5 +1,7 @@
 """The owned-asset guard must keep real accounts out and accept our fixtures."""
 import sys
+import json
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -47,6 +49,42 @@ class ProfileFallbackTests(unittest.TestCase):
             self.assertEqual(owned_assets.profile(), owned_assets.DEFAULTS)
         finally:
             owned_assets.PROFILE = original
+
+    def profile_from(self, value):
+        original = owned_assets.PROFILE
+        temporary = tempfile.TemporaryDirectory()
+        path = Path(temporary.name) / "acceptance-profile.json"
+        if isinstance(value, str):
+            path.write_text(value, encoding="utf-8")
+        else:
+            path.write_text(json.dumps(value), encoding="utf-8")
+        owned_assets.PROFILE = path
+        self.addCleanup(temporary.cleanup)
+        self.addCleanup(setattr, owned_assets, "PROFILE", original)
+        return owned_assets.profile()
+
+    def test_malformed_existing_profile_fails_closed(self):
+        with self.assertRaisesRegex(ValueError, "Invalid acceptance profile"):
+            self.profile_from("{")
+
+    def test_invalid_root_and_field_types_fail_closed(self):
+        invalid = [
+            [],
+            {"owned_robot_uid_start": True},
+            {"owned_robot_uid_end": "17000999"},
+            {"owned_robot_uid_start": 20, "owned_robot_uid_end": 10},
+            {"owned_database_root": ""},
+            {"owned_database_root": 123},
+        ]
+        for value in invalid:
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                self.profile_from(value)
+
+    def test_custom_database_root_is_used_by_shared_guard(self):
+        values = dict(owned_assets.DEFAULTS, owned_database_root="/srv/private/mysql")
+        self.profile_from(values)
+        self.assertTrue(owned_assets.is_owned_linux_database("/srv/private/mysql/"))
+        self.assertFalse(owned_assets.is_owned_linux_database(owned_assets.DEFAULTS["owned_database_root"]))
 
 
 if __name__ == "__main__":

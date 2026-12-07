@@ -12,6 +12,7 @@ import time
 
 from browser_cdp import Browser
 from gm_data_fixture import fingerprint, source_fingerprints
+from owned_assets import is_owned_linux_database
 from robot_web_session import open_robot_page, wait
 from runtime_context import robot_runtime_session
 
@@ -90,7 +91,7 @@ def restore_candidate(conn, fixture, human_row):
         raise ValueError("The saved human candidate row no longer matches its receipt")
     with conn.cursor() as cur:
         cur.execute("SELECT @@datadir AS datadir")
-        if cur.fetchone()["datadir"].rstrip("/") != "/root/dnf-tool/mysql/data":
+        if not is_owned_linux_database(cur.fetchone()["datadir"]):
             raise ValueError("Expected the owned Linux database")
         uids = [row["uid"] for row in fixture["roster_before"]]
         cur.execute("SELECT COUNT(*) AS online FROM taiwan_login.login_account_3 WHERE login_status<>0 AND m_id IN (" + ",".join(["%s"] * len(uids)) + ")", tuple(uids))
@@ -159,7 +160,7 @@ def main():
     try:
         with conn.cursor() as cur:
             cur.execute("SELECT @@datadir AS datadir")
-            if cur.fetchone()["datadir"].rstrip("/") != "/root/dnf-tool/mysql/data":
+            if not is_owned_linux_database(cur.fetchone()["datadir"]):
                 raise ValueError("Expected the owned Linux database")
             cur.execute("SELECT UID AS uid FROM d_taiwan.accounts WHERE accountname=%s", (login_name,))
             accounts = cur.fetchall()

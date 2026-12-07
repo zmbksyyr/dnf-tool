@@ -1,11 +1,13 @@
 """Dummylist access must not depend on physical column order or table-name case."""
-import re
+import sys
 import unittest
 
 from dnf_tool.runner import ROOT
 
-TOWN = ROOT / "tools" / "robot_town_cycle.py"
 CREATE = ROOT / "tools" / "robot_create_cycle.py"
+sys.path.insert(0, str(ROOT / "tools"))
+import robot_create_cycle  # noqa: E402
+import robot_town_cycle  # noqa: E402
 
 # Column order of the CREATE TABLE in dnf-robot/internal/scheduler/repository/repository.go
 COLUMNS = ["ID", "YID", "UID", "port", "curvill", "curarea", "curx", "cury",
@@ -13,21 +15,33 @@ COLUMNS = ["ID", "YID", "UID", "port", "curvill", "curarea", "curx", "cury",
 
 
 class DummylistColumnsTest(unittest.TestCase):
-    def setUp(self):
-        self.text = TOWN.read_text(encoding="utf-8")
+    def row(self, columns, **changes):
+        values = {name: index for index, name in enumerate(columns)}
+        values.update(UID=17000001, CID=88, function_type="0",
+                      curvill="1", curarea="2", curx="3", cury="4")
+        values.update(changes)
+        return tuple(values[name] for name in columns)
 
-    def test_no_select_star_on_dummylist(self):
-        self.assertNotIn("SELECT * FROM d_starsky.Dummylist", self.text)
+    def test_projection_covers_actual_columns_in_physical_order(self):
+        columns = [*COLUMNS, "site_extension"]
+        projection = robot_town_cycle.dummylist_projection(columns)
+        self.assertEqual(projection.split(","), [f"`{name}`" for name in columns])
 
-    def test_explicit_column_list_covers_every_column(self):
-        match = re.search(r'^DUMMY_COLUMNS = "([^"]+)"$', self.text, re.M)
-        self.assertIsNotNone(match, "DUMMY_COLUMNS must stay a module-level constant")
-        self.assertEqual(match.group(1).split(","), COLUMNS)
+    def test_restore_accepts_only_coordinate_changes(self):
+        columns = [*COLUMNS, "site_extension"]
+        original = [self.row(columns, site_extension="kept")]
+        current = [self.row(columns, curvill="9", curx="10", site_extension="kept")]
+        self.assertEqual(
+            robot_town_cycle.candidate_position_restore_plan(columns, original, current),
+            [("1", "2", "3", "4", 17000001, "9", "2", "10", "4")],
+        )
 
-    def test_restore_skips_only_position_columns(self):
-        # restoring positions must keep every other column under comparison
-        self.assertIn("a[:DM_VILL]+a[DM_Y+1:]", self.text)
-        self.assertIn("row[DM_VILL:DM_Y+1]+(row[DM_UID],)", self.text)
+    def test_restore_rejects_added_column_change_before_update(self):
+        columns = [*COLUMNS, "site_extension"]
+        original = [self.row(columns, site_extension="before")]
+        current = [self.row(columns, curvill="9", site_extension="changed")]
+        with self.assertRaisesRegex(ValueError, "Non-position candidate data changed"):
+            robot_town_cycle.candidate_position_restore_plan(columns, original, current)
 
 
 class SnapshotLookupTest(unittest.TestCase):
@@ -38,6 +52,23 @@ class SnapshotLookupTest(unittest.TestCase):
         self.assertNotIn("after_cid['tables'][table]", text)
         self.assertIn("table_by_name(before_cid, table)", text)
         self.assertIn("table_by_name(after_cid, table)", text)
+        self.assertIn("table_by_name(after_purge, name)", text)
+
+    def test_mixed_case_snapshots_support_cid_and_uid_checks(self):
+        before = {"tables": {"d_starsky.Dummylist": {
+            "columns": ["UID", "CID"], "rows": [[17000001, 81], [17000002, 82]]}}}
+        after_cid = {"tables": {"d_starsky.Dummylist": {
+            "columns": ["UID", "CID"], "rows": [[17000002, 82]]}}}
+        initial = robot_create_cycle.table_by_name(before, "d_starsky.dummylist")
+        current = robot_create_cycle.table_by_name(after_cid, "d_starsky.dummylist")
+        cid_index = initial["columns"].index("CID")
+        self.assertEqual([row for row in initial["rows"] if row[cid_index] != 81], current["rows"])
+
+        after_uid = {"tables": {"d_starsky.Dummylist": {
+            "columns": ["UID", "CID"], "rows": []}}}
+        final = robot_create_cycle.table_by_name(after_uid, "d_starsky.dummylist")
+        uid_index = final["columns"].index("UID")
+        self.assertFalse(any(row[uid_index] in {17000001, 17000002} for row in final["rows"]))
 
 
 if __name__ == "__main__":

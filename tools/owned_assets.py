@@ -21,21 +21,34 @@ DEFAULTS = {
 
 
 def profile():
-    """Profile values with defaults filled in; never raises on a missing file."""
+    """Return validated ownership settings, defaulting only when the file is absent."""
     try:
         data = json.loads(PROFILE.read_text(encoding="utf-8"))
-    except (FileNotFoundError, ValueError):
+    except FileNotFoundError:
         return dict(DEFAULTS)
+    except (UnicodeError, json.JSONDecodeError) as error:
+        raise ValueError(f"Invalid acceptance profile {PROFILE}: {error}") from error
+    if not isinstance(data, dict):
+        raise ValueError("Acceptance profile must contain a JSON object")
     merged = dict(DEFAULTS)
     for key in DEFAULTS:
         if key in data:
             merged[key] = data[key]
+    low = merged["owned_robot_uid_start"]
+    high = merged["owned_robot_uid_end"]
+    if (not isinstance(low, int) or isinstance(low, bool) or
+            not isinstance(high, int) or isinstance(high, bool) or
+            low <= 0 or high < low):
+        raise ValueError("Owned Robot UID range must contain positive integers in ascending order")
+    root = merged["owned_database_root"]
+    if not isinstance(root, str) or not root.strip() or not normalize_datadir(root):
+        raise ValueError("Owned database root must be a non-empty path string")
     return merged
 
 
 def owned_uid_range():
     values = profile()
-    return int(values["owned_robot_uid_start"]), int(values["owned_robot_uid_end"])
+    return values["owned_robot_uid_start"], values["owned_robot_uid_end"]
 
 
 def is_owned_uid(uid):

@@ -13,6 +13,7 @@ import sys
 
 from gm_data_fixture import fingerprint
 from gm_guarded_regress import preserve_configuration, restore_route
+from owned_assets import is_owned_linux_database
 from product_checks import gm_build_identity
 from runtime_context import file_hash, runtime_session
 from session_files import save_json as save
@@ -61,7 +62,7 @@ def main():
                           '@@system_time_zone AS system_zone, @@session.time_zone AS session_zone')
             identity = query.fetchone()
             actual = str(identity['datadir']).replace('\\', '/').rstrip('/')
-            if (args.server_platform == 'linux' and actual != '/root/dnf-tool/mysql/data'
+            if (args.server_platform == 'linux' and not is_owned_linux_database(actual)
                     or args.server_platform == 'windows' and
                     not Path(actual).resolve().is_relative_to(Path(runtime['instance']).resolve())):
                 raise ValueError('The selected database is not the owned runtime')

@@ -120,7 +120,7 @@ def main():
     with conn.cursor() as cur:
         cur.execute('SELECT @@datadir')
         actual = cur.fetchone()[0].replace('\\','/').rstrip('/')
-        if (args.server_platform == 'linux' and actual != '/root/dnf-tool/mysql/data' or
+        if (args.server_platform == 'linux' and not is_owned_linux_database(actual) or
                 args.server_platform == 'windows' and not Path(actual).resolve().is_relative_to(Path(runtime['instance']).resolve())):
             raise ValueError('Database is outside the owned session')
     env = dict(os.environ, PYTHONIOENCODING='utf-8', PYTHONDONTWRITEBYTECODE='1')

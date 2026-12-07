@@ -24,6 +24,9 @@
 
 ### Changed
 
+- 归属配置仅在文件缺失时使用默认值；损坏 JSON、错误类型或范围会在写操作前失败。
+- Robot 城镇恢复按数据库实际列核对所有非坐标字段；清理核验与快照表名大小写无关。
+- Linux 数据库目录检查统一使用 `owned_assets` 配置，支持非默认隔离目录。
 - 文档重组：`PLAYBOOK.md` 与旧 README 正文合并为 `docs/runbook.md`，`progress.md` 归档到 `docs/archive/`，README 改为权威入口。
 - Dummylist 读写改为显式列名（不再依赖 `SELECT *` 的物理列序）；快照表名查找大小写不敏感。
 - `runner.py` 拆分 `load_cases` / `validate_catalog`，一次报告全部清单问题。

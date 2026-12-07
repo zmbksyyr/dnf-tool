@@ -17,11 +17,66 @@ from robot_web_session import open_robot_page, operation_result, operation_succe
 from runtime_context import robot_runtime_session
 from owned_assets import is_owned_uid, is_owned_linux_database
 
-# Dummylist 的列序属于物理表细节：明确列出用到的列，下标不会随加列/换引擎漂移。
-# 列序按建表语句（repository.go 的 CREATE TABLE）显式固定，恢复时只跳过坐标四列。
-DUMMY_COLUMNS = "ID,YID,UID,port,curvill,curarea,curx,cury,CID,ip,function_type,discost"
-(DM_ID, DM_YID, DM_UID, DM_PORT, DM_VILL, DM_AREA, DM_X, DM_Y,
- DM_CID, DM_IP, DM_FUNCTION, DM_DISCOST) = range(12)
+DUMMY_REQUIRED = ('UID', 'CID', 'function_type', 'curvill', 'curarea', 'curx', 'cury')
+DUMMY_POSITION = ('curvill', 'curarea', 'curx', 'cury')
+
+
+def dummylist_layout(columns):
+    """Map required fields while retaining every actual column for restoration guards."""
+    names = tuple(columns)
+    lowered = [str(name).lower() for name in names]
+    if len(set(lowered)) != len(lowered):
+        raise ValueError('Dummylist has ambiguous case-insensitive column names')
+    indices = {name: lowered.index(name.lower()) for name in DUMMY_REQUIRED
+               if name.lower() in lowered}
+    missing = [name for name in DUMMY_REQUIRED if name not in indices]
+    if missing:
+        raise ValueError('Dummylist is missing required columns: ' + ','.join(missing))
+    return names, indices
+
+
+def dummylist_columns(conn):
+    with conn.cursor() as cur:
+        cur.execute("SELECT COLUMN_NAME FROM information_schema.COLUMNS "
+                    "WHERE TABLE_SCHEMA=%s AND TABLE_NAME=%s ORDER BY ORDINAL_POSITION",
+                    ('d_starsky', 'Dummylist'))
+        columns = [row[0] for row in cur.fetchall()]
+    return dummylist_layout(columns)[0]
+
+
+def dummylist_projection(columns):
+    names, _ = dummylist_layout(columns)
+    return ','.join('`' + name.replace('`', '``') + '`' for name in names)
+
+
+def candidate_position_restore_plan(columns, original, current):
+    """Reject any non-position change before returning guarded coordinate updates."""
+    names, indices = dummylist_layout(columns)
+    uid_index = indices['UID']
+    position_indices = [indices[name] for name in DUMMY_POSITION]
+    stable_indices = [index for index in range(len(names)) if index not in position_indices]
+
+    def keyed(rows):
+        result = {}
+        for row in rows:
+            if len(row) != len(names) or row[uid_index] in result:
+                raise ValueError('Dummylist candidate identity or column count changed')
+            result[row[uid_index]] = tuple(row)
+        return result
+
+    old, now = keyed(original), keyed(current)
+    if not old or set(old) != set(now):
+        raise ValueError('Dummylist candidate identity changed')
+    plan = []
+    for uid in old:
+        before, after = old[uid], now[uid]
+        if tuple(before[index] for index in stable_indices) != tuple(after[index] for index in stable_indices):
+            raise ValueError('Non-position candidate data changed; preserve it')
+        old_position = tuple(before[index] for index in position_indices)
+        new_position = tuple(after[index] for index in position_indices)
+        if old_position != new_position:
+            plan.append((*old_position, uid, *new_position))
+    return plan
 
 
 
@@ -144,6 +199,9 @@ def main():
     cfg.read(workspace / 'x/dnf-tool/sessions/gm/config/settings.ini', encoding='utf-8-sig')
     conn = pymysql.connect(host=cfg.get('db','host'), port=cfg.getint('db','port'), user=cfg.get('db','user'),
                            password=cfg.get('db','pwd'), charset='utf8mb4', autocommit=True)
+    dummy_columns = dummylist_columns(conn)
+    dummy_projection = dummylist_projection(dummy_columns)
+    _, dummy_index = dummylist_layout(dummy_columns)
     directory.mkdir(parents=True)
     facts = {'started_at': datetime.now(timezone.utc).isoformat(), 'runtime': runtime,
              'uids': sorted(uids), 'player_uid': args.player_uid, 'player_cid': args.player_cid,
@@ -251,13 +309,13 @@ def main():
         facts['disk_before']=disk_configuration(runtime,directory/'config-before.private.ini')
         before=snapshot(conn)
         (directory/'before.private.json').write_text(json.dumps(before,ensure_ascii=False,indent=2),encoding='utf-8')
-        original_rows=query('SELECT '+DUMMY_COLUMNS+' FROM d_starsky.Dummylist WHERE UID IN ('+holders+') ORDER BY CAST(UID AS UNSIGNED)',tuple(sorted(uids)))
-        check('owned_normal_candidates',len(original_rows)==len(uids) and all(str(row[DM_FUNCTION])=='0' for row in original_rows))
+        original_rows=query('SELECT '+dummy_projection+' FROM d_starsky.Dummylist WHERE UID IN ('+holders+') ORDER BY CAST(UID AS UNSIGNED)',tuple(sorted(uids)))
+        check('owned_normal_candidates',len(original_rows)==len(uids) and all(str(row[dummy_index['function_type']])=='0' for row in original_rows))
         facts['original_candidates']=encoded(original_rows)
-        cids = sorted(int(row[DM_CID]) for row in original_rows)
+        cids = sorted(int(row[dummy_index['CID']]) for row in original_rows)
         cid_holders = ','.join(['%s'] * len(cids))
         owners = query('SELECT charac_no,m_id FROM taiwan_cain.charac_info WHERE charac_no IN ('+cid_holders+') ORDER BY charac_no',tuple(cids))
-        check('candidate_character_ownership',dict(owners)=={int(row[DM_CID]):int(row[DM_UID]) for row in original_rows})
+        check('candidate_character_ownership',dict(owners)=={int(row[dummy_index['CID']]):int(row[dummy_index['UID']]) for row in original_rows})
         original_locations=query('SELECT charac_no,village,village_prev FROM taiwan_cain.charac_stat WHERE charac_no IN ('+cid_holders+') ORDER BY charac_no',tuple(cids))
         check('complete_character_locations',len(original_locations)==len(uids))
         facts['original_character_locations']=encoded(original_locations)
@@ -274,7 +332,7 @@ def main():
             for index,uid in enumerate(sorted(uids)):
                 cur.execute('UPDATE d_starsky.Dummylist SET curvill=%s,curarea=%s,curx=%s,cury=%s WHERE UID=%s',
                             (str(player['village']),str(player['area']),str(max(0,player['x']+(-60 if index%2==0 else 60))),str(player['y']+10),str(uid)))
-        applied_rows=query('SELECT '+DUMMY_COLUMNS+' FROM d_starsky.Dummylist WHERE UID IN ('+holders+') ORDER BY CAST(UID AS UNSIGNED)',tuple(sorted(uids)))
+        applied_rows=query('SELECT '+dummy_projection+' FROM d_starsky.Dummylist WHERE UID IN ('+holders+') ORDER BY CAST(UID AS UNSIGNED)',tuple(sorted(uids)))
         facts['applied_candidates']=encoded(applied_rows)
         save()
         selected_action('robotsOnlineAsync',True)
@@ -357,13 +415,15 @@ def main():
                 if any(row.get('actor_attached') for row in current['robots'] if row['uid'] in uids):
                     selected_action('robotsLogoutAsync',False)
                 check('target_accounts_offline',not query('SELECT m_id FROM taiwan_login.login_account_3 WHERE login_status<>0 AND m_id IN ('+holders+')',tuple(sorted(uids))))
-                actual=query('SELECT '+DUMMY_COLUMNS+' FROM d_starsky.Dummylist WHERE UID IN ('+holders+') ORDER BY CAST(UID AS UNSIGNED)',tuple(sorted(uids)))
-                if len(actual)!=len(original_rows) or any(tuple(a[:DM_VILL]+a[DM_Y+1:])!=tuple(b[:DM_VILL]+b[DM_Y+1:]) for a,b in zip(actual,original_rows)):
-                    raise ValueError('Non-position candidate data changed; preserve it')
+                actual=query('SELECT '+dummy_projection+' FROM d_starsky.Dummylist WHERE UID IN ('+holders+') ORDER BY CAST(UID AS UNSIGNED)',tuple(sorted(uids)))
+                restore_plan = candidate_position_restore_plan(dummy_columns, original_rows, actual)
                 with conn.cursor() as cur:
-                    for row in original_rows:
-                        cur.execute('UPDATE d_starsky.Dummylist SET curvill=%s,curarea=%s,curx=%s,cury=%s WHERE UID=%s',row[DM_VILL:DM_Y+1]+(row[DM_UID],))
-                check('candidate_positions_restored',query('SELECT '+DUMMY_COLUMNS+' FROM d_starsky.Dummylist WHERE UID IN ('+holders+') ORDER BY CAST(UID AS UNSIGNED)',tuple(sorted(uids)))==original_rows)
+                    for update in restore_plan:
+                        cur.execute('UPDATE d_starsky.Dummylist SET curvill=%s,curarea=%s,curx=%s,cury=%s '
+                                    'WHERE UID=%s AND curvill<=>%s AND curarea<=>%s AND curx<=>%s AND cury<=>%s', update)
+                        if cur.rowcount != 1:
+                            raise ValueError('Candidate position changed during restoration')
+                check('candidate_positions_restored',query('SELECT '+dummy_projection+' FROM d_starsky.Dummylist WHERE UID IN ('+holders+') ORDER BY CAST(UID AS UNSIGNED)',tuple(sorted(uids)))==original_rows)
                 if original_locations is not None:
                     check('character_locations_restored',restore_character_locations(conn,original_locations,player['village']))
             if template_before is not None:

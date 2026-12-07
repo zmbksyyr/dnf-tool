@@ -1,21 +1,17 @@
-# DNF 三项目收尾交接
+# 2026-12-03 三产品验收交接（v35）
 
-> 本文以下为 2026-12-03 的历史交接。当前用户已重新授权修复、调试与发布；2026-12-07 的问题、实测及 3.0.3 交付见 [本轮审查](REVIEW-3.0.3.md) 和 [实测手册](docs/runbook.md)。历史停止点与旧 PID 不适用于当前任务。
-
-2026-12-03。用户已将当前任务改为“三个仓库收尾、准备交接；交接完成就结束 goal”。交接完成后停止推进，不自动启动下一验收批次。三个项目的全面验收和最终交付仍未完成。
+本页保留 v35 停止时的版本、收据与缺口。2026-12-07 的 3.0.3 修复及交付见[发布审查](REVIEW-3.0.3.md)，操作步骤见[实测手册](docs/runbook.md)。
 
 ## 版本与入口
 
-工作区为 `D:/cache/dnf`，四个独立仓库位于 `src/`，均为 `main`。三个产品本次收尾没有源码修改；工具改动和本文本地提交，不推送。工具完整提交号、四仓库最终干净状态和本文哈希见外部 `x/dnf-tool/sessions/windows-account-v35/closeout.json`，避免在同一提交内自引用提交号。
+工作区为 `D:/cache/dnf`。四仓状态及当轮工具提交见 `x/dnf-tool/sessions/windows-account-v35/closeout.json`。
 
 | 仓库 | 固定产品提交 | 接手阅读入口 |
 |---|---|---|
 | dnf-native | `d250c538338df3a19d352b42ff7f94ab90716ee9` | `AGENTS.md`、`docs/README.md`、`docs/knowledge.md`、`docs/validation.md` |
 | dnf-gm | `2acb18dc45fa1fab784ddb6a817ea2b367af5f5f` | `docs/knowledge.md` 及现有使用/构建文档 |
 | dnf-robot | `96752da015ec0e00eaec9b8b26474de370e240d3` | `AGENTS.md`、`doc/vm.md`、`doc/combat.md`、`doc/windows.md` |
-| dnf-tool | 以本文所在提交及外部收据为准 | 本文、`docs/archive/progress.md` 顶部 v35、`README.md`、`catalog.json`、`coverage.json`、`issues.json` |
-
-桌面原 v30 计划保留为历史审阅稿，不能再按其中“下一步”自动执行；当前状态以本交接和 v35 为准。
+| dnf-tool | `closeout.json` 记录的工具提交 | [进度索引](docs/archive/progress.md)、`catalog.json`、`coverage.json`、`issues.json` |
 
 ## 已停止的现场与恢复边界
 
@@ -40,27 +36,7 @@
 | 原失败与限制 | 首次因固定 CDP 端口冲突在上线前失败；第二次周期完成，但原 guard 将同日聚合统计自然更新当异常，原返回码仍为 1。浏览器顺序交接与精确目标自然统计判据已修正，未重跑完整 live 周期 | 原件保留在 `account-cycle/`、`account-cycle-sequential-browser/`；离线复核不等于新 live PASS |
 | 工具检查 | Windows 127 项：126 通过/1 Linux 专属跳过；Linux 127 全通过；清单 187 项/44 注册工具/71 批次有效 | `operations/closeout-checks-windows/`、`operations/closeout-checks-linux/`、`operations/closeout-validate/` |
 
-本轮总索引为 `acceptance.json`，包含证据 SHA256、工具源码哈希、正式 run 引用及未完成项。私有快照、账号记录和环境配置留在外部本机目录，不纳入 Git。先前结果从 `docs/archive/progress.md` 追溯，v34 总索引为 `../windows-integration-v34/acceptance.json`。各批结果只适用于其记录的平台、版本和具体范围。
-
-## 可复用资产及下次入口
-
-在 `D:/cache/dnf/src/dnf-tool` 执行：
-
-```powershell
-python -B run.py validate
-python -B run.py list
-python -B -m unittest discover -s tests
-```
-
-这三个命令核对工具和清单，不是产品业务验收。注册批次通过 `python -B run.py run --batch <批次名> --profile windows` 调用，先读对应前置条件。清单数量和 79 个功能父项不代表完成率，planned/PENDING 不能算已通过。
-
-当前 Windows 包为 `x/dnf-tool/products/windows/packages/windows-integration-v34/`，运行副本是 `x/dnf-tool/sessions/windows/instance/`，启动入口为包根 `DNF-Native.exe`。该包用于联调，未作“最终正式交付包”结论。工具启动命令为 `python -B tools/windows_session.py start --workspace D:/cache/dnf`，普通重启保持配置；只在安排继续后使用。不能重跑一次性 fresh 准备/注册脚本或重建现有数据库。
-
-Windows robot exe SHA256 为 `2705fc895e0f265d3c929dd42be143101899f5ec6f6aa5d45d8c79d3468a76d3`，GM 为 `c27c0ff80148cc2dc332fe7efff5bc9d97b935fcee7adfa7860ef6f640b0ee78`，构建/打包收据位于 `x/dnf-tool/products/windows/`。Linux 基准为 WSL `dnf-linux` 中原 ELF，game SHA256 `da417c5e65918f655afcddb6edfdaf2fa1e77b2f208e5aa397f021fa23b79979`，PVF `c3dde22a8b19e5deff5c498533e0830d13fec5605e81adeda9373841e6e22dec`。
-
-新增 `tools/robot_account_cycle.py` 直接调用已有 GM/Web/原 ELF/DB 工具，参数为 `--workspace`、`--server-platform`、`--uid`、`--cid`、`--observation-dir`。由 Windows 驱动，要求明确测试账号、手动模式、无在线或附着 actor、新外部输出目录及现有配置中的 Python 依赖路径。尚未注册完整一键批次；guard 修正后只有单元检查与旧真实快照复核，完整 live 重跑待安排。
-
-`robot_web_session.py online-unconfirmed --uid <明确UID>` 专用于未确认上线的负向反馈，保持正向 online 判据；actor 释放、原服务/DB 对照和恢复仍由外层周期负责。
+总索引 `acceptance.json` 记录证据 SHA-256、工具源码、正式 run 与待验项。v34 对照为 `../windows-integration-v34/acceptance.json`。当时使用的联调包是 `x/dnf-tool/products/windows/packages/windows-integration-v34/`，运行副本为 `x/dnf-tool/sessions/windows/instance/`。[当轮工具、产物与用法](https://github.com/zmbksyyr/dnf-tool/blob/828e34a92741436ad9523289f1d5da787b3a6027/HANDOFF.md?plain=1#L45)
 
 ## 留给后续的验收缺口
 
@@ -71,6 +47,4 @@ Windows robot exe SHA256 为 `2705fc895e0f265d3c929dd42be143101899f5ec6f6aa5d45d
 | robot | Web 其余功能与页面本身、社交/交易/内核、真实 loading 暂停、重入保留、活动恢复后完整客户端同步；Windows 客户端实际走跑接敌/停步攻击及简单 HP/MP 规则对照 |
 | 整体 | 历史全局恢复、尚未完整编排的工具、固定最终产品与工具版本后全部适用项完整复跑、最终正式交付包 |
 
-后续先核对当前现场和恢复点，按共享前置合并多项观察，发现影响既有功能的真实问题并修复；新增功能、完整客户端仿真和无依据重构留在边界外。robot 目标仍是自然走/跑接敌、到位停步攻击及简单自有 HP/MP 损耗回复。
-
-切端先确认当前端正常停止、共享端口释放，再启动另一端；Linux 停止顺序为 robot→原服务→数据库。GUI 焦点、固定 CDP 浏览器和共享数据操作顺序执行。命令超时先查原执行会话/句柄，不重复启动；两次没有新证据应换观察方法，不无限调试同一路径。所有新结论须新证据，不复用旧 PASS 或把离线分析写成新实测。
+切端前核对当前服务、实例与端口。Linux 按 Robot → 原服务 → 数据库停机。浏览器、GUI 和共享数据操作顺序执行。

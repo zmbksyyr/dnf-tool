@@ -1,16 +1,6 @@
 # dnf-tool
 
-三个 DNF 项目（`dnf-gm`、`dnf-native`、`dnf-robot`）的**验收编排器**：用声明式清单描述验收项，
-在真实环境里驱动工具、采集证据、按三态判定，并把每轮结果落盘。
-
-- 清单：`catalog.json`（cases / tools / batches）+ `coverage.json`（产品功能覆盖）
-- 运行：`run.py` → 按批次调用 `tools/*.py`，结果写 `x/dnf-tool/runs/<运行编号>/`
-- 判定：`PASS` / `FAIL` / `PENDING`；`planned`、超时、无效输出一律不得 PASS
-
-## 当前状态
-
-已按用户要求收尾交接，入口是 [HANDOFF.md](HANDOFF.md) 与 [docs/archive/progress.md](docs/archive/progress.md)。
-三个产品的全面验收与固定版本完整复跑仍未完成；批次用法见 [docs/runbook.md](docs/runbook.md)。
+`dnf-tool` 编排 GM、Native 和 Robot 的验收。`run.py` 按批次调用工具，将原始输出、事实与判定写入 `x/dnf-tool/runs/<运行编号>/`。完整版本复跑仍待完成。[实测手册](docs/runbook.md)
 
 ## 环境要求
 
@@ -53,22 +43,12 @@ python -B run.py run --batch full           # 现阶段预期返回 3
 | `acceptance-profile.json` | 本轮规模与时限 |
 | `tools/` | 观测/操作命令，标准输出给事实，诊断走标准错误 |
 | `tests/` | 工具自身单元测试 |
-| `docs/runbook.md` | 批次执行手册（含逐工具说明） |
-| `docs/archive/` | 历史进度与评审原文 |
+| `docs/runbook.md` | B0–B12 实测手册 |
+| `docs/archive/` | 历史进度与原文索引 |
 
-## 扩展方式
+## 添加验收项
 
-1. 在 `catalog.json` 的 `cases` 增加验收项（稳定编号、平台、通过条件、checks）。
-2. 需要执行命令时，在 `tools` 增加条目；参数用数组，可引用 `{python}`、`{workspace}`、
-   `{tool_root}`、`{platform}`、`{observation_dir}`。
-3. 在 `batches` 中把共享环境的项组合起来；同一工具每平台每轮只执行一次。
-4. `python -B run.py validate` 通过后再跑；新增结构参考 `docs/runbook.md` 的示例。
-
-## 边界
-
-- 环境检查、源码测试与构建通过，**不代表产品功能验收通过**。
-- `planned` 项不会自动通过；`skip` 不计入通过。
-- 证据（原始 stdout/stderr、事实、收据）必须先于变更落盘；判定内核不允许把不确定结果写成 PASS。
+在 `catalog.json` 中登记稳定用例编号、平台、检查及工具参数，将共用环境的用例编入批次。运行 `run.py validate` 后按批次验证。判定依据为真实入口和有效收据，`planned`、跳过、超时及无效输出均不能计入 PASS。[清单示例](docs/runbook.md#10-运行与扩展)
 
 ## 治理度量
 
@@ -84,9 +64,9 @@ python -B tools/governance_metrics.py --format json
 
 | 文档 | 用途 |
 |---|---|
-| [HANDOFF.md](HANDOFF.md) | 当前交接状态与续做入口 |
-| [docs/runbook.md](docs/runbook.md) | 全量验收手册（合并自 `PLAYBOOK.md` 与旧 README 正文） |
-| [docs/archive/progress.md](docs/archive/progress.md) | 历史执行进度（v1–v35，原文归档） |
+| [交接记录](HANDOFF.md) | 2026-12-03 停止现场与验收缺口 |
+| [实测手册](docs/runbook.md) | 批次、功能清单、恢复步骤与工具扩展示例 |
+| [进度索引](docs/archive/progress.md) | v1–v35 历史结果及原始收据位置 |
 | [REVIEW-3.0.3.md](REVIEW-3.0.3.md) | 3.0.3 缺陷评审记录 |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | 分支、提交与验证约定 |
 | [CHANGELOG.md](CHANGELOG.md) | 变更记录 |
